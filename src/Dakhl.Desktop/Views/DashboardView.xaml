@@ -15,7 +15,7 @@
                                   Accent="{StaticResource InfoBrush}" AccentSoft="{StaticResource InfoSoftBrush}" Margin="0,0,8,0"/>
                 <controls:KpiCard x:Name="KpiCash" Title="موجودی نقدینگی" Value="۰" Caption="جمع بانک و صندوق"
                                   Icon="M3,9 L12,3 L21,9 M5,9 V19 M9,9 V19 M15,9 V19 M19,9 V19 M3,21 H21"
-                                  Accent="{StaticResource PurpleBrush}" AccentSoft="{StaticResource PurpleSoftBrush}" Margin="0,0,8,0"/>
+                                  Accent="{StaticResource TealBrush}" AccentSoft="{StaticResource TealSoftBrush}" Margin="0,0,8,0"/>
                 <controls:KpiCard x:Name="KpiProfit" Title="سود خالص سال" Value="۰" Caption="درآمد منهای هزینه"
                                   Icon="M12,2 V22 M17,6 C17,4 14.5,3 12,3 C9.5,3 7,4.3 7,6.7 C7,9 9,10 12,10.8 C15,11.6 17,12.6 17,15 C17,17.4 14.5,19 12,19 C9.5,19 7,18 7,16"
                                   Accent="{StaticResource AccentBrush}" AccentSoft="{StaticResource AccentSoftBrush}"/>

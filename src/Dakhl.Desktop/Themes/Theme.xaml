@@ -2,15 +2,15 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <!-- =========================================================
-         Design tokens — "Indigo Ink" identity
+         Design tokens — "Deep Blue" identity
          ========================================================= -->
     <Color x:Key="BackgroundColor">#F5F6FA</Color>
     <Color x:Key="SurfaceColor">#FFFFFF</Color>
     <Color x:Key="SurfaceAltColor">#F8F9FC</Color>
     <Color x:Key="SidebarColor">#121826</Color>
     <Color x:Key="SidebarHoverColor">#1E2637</Color>
-    <Color x:Key="PrimaryColor">#4F46E5</Color>
-    <Color x:Key="PrimaryDarkColor">#4338CA</Color>
+    <Color x:Key="PrimaryColor">#2563EB</Color>
+    <Color x:Key="PrimaryDarkColor">#1D4ED8</Color>
     <Color x:Key="AccentColor">#F59E0B</Color>
     <Color x:Key="TextColor">#141824</Color>
     <Color x:Key="MutedColor">#6B7280</Color>
@@ -27,8 +27,8 @@
     <SolidColorBrush x:Key="SidebarHoverBrush" Color="{StaticResource SidebarHoverColor}"/>
     <SolidColorBrush x:Key="PrimaryBrush" Color="{StaticResource PrimaryColor}"/>
     <SolidColorBrush x:Key="PrimaryDarkBrush" Color="{StaticResource PrimaryDarkColor}"/>
-    <SolidColorBrush x:Key="PrimarySoftBrush" Color="#EEF2FF"/>
-    <SolidColorBrush x:Key="PrimaryRingBrush" Color="#C7CDFB"/>
+    <SolidColorBrush x:Key="PrimarySoftBrush" Color="#EFF6FF"/>
+    <SolidColorBrush x:Key="PrimaryRingBrush" Color="#BFDBFE"/>
     <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource AccentColor}"/>
     <SolidColorBrush x:Key="AccentSoftBrush" Color="#FFFBEB"/>
     <SolidColorBrush x:Key="TextBrush" Color="{StaticResource TextColor}"/>
@@ -42,12 +42,12 @@
     <SolidColorBrush x:Key="DangerChipBrush" Color="#FEE2E2"/>
     <SolidColorBrush x:Key="WarningBrush" Color="#D97706"/>
     <SolidColorBrush x:Key="WarningSoftBrush" Color="#FFF7ED"/>
-    <SolidColorBrush x:Key="InfoBrush" Color="#2563EB"/>
-    <SolidColorBrush x:Key="InfoSoftBrush" Color="#EFF6FF"/>
+    <SolidColorBrush x:Key="InfoBrush" Color="#0891B2"/>
+    <SolidColorBrush x:Key="InfoSoftBrush" Color="#ECFEFF"/>
     <SolidColorBrush x:Key="SuccessBrush" Color="#059669"/>
     <SolidColorBrush x:Key="SuccessSoftBrush" Color="#ECFDF5"/>
-    <SolidColorBrush x:Key="PurpleBrush" Color="#7C3AED"/>
-    <SolidColorBrush x:Key="PurpleSoftBrush" Color="#F5F3FF"/>
+    <SolidColorBrush x:Key="TealBrush" Color="#0D9488"/>
+    <SolidColorBrush x:Key="TealSoftBrush" Color="#CCFBF1"/>
     <SolidColorBrush x:Key="SidebarTextBrush" Color="#D5DAE6"/>
     <SolidColorBrush x:Key="SidebarMutedBrush" Color="#8892A6"/>
     <SolidColorBrush x:Key="SidebarCardBrush" Color="#1A2138"/>
@@ -69,13 +69,13 @@
     </LinearGradientBrush>
 
     <LinearGradientBrush x:Key="BrandGradientBrush" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#6366F1" Offset="0"/>
-        <GradientStop Color="#4338CA" Offset="1"/>
+        <GradientStop Color="#3B82F6" Offset="0"/>
+        <GradientStop Color="#1D4ED8" Offset="1"/>
     </LinearGradientBrush>
 
     <LinearGradientBrush x:Key="SalesBarBrush" StartPoint="0,0" EndPoint="0,1">
-        <GradientStop Color="#818CF8" Offset="0"/>
-        <GradientStop Color="#4F46E5" Offset="1"/>
+        <GradientStop Color="#60A5FA" Offset="0"/>
+        <GradientStop Color="#2563EB" Offset="1"/>
     </LinearGradientBrush>
 
     <LinearGradientBrush x:Key="PurchaseBarBrush" StartPoint="0,0" EndPoint="0,1">
@@ -265,7 +265,7 @@
                             <Setter TargetName="bd" Property="Background" Value="{StaticResource PrimaryDarkBrush}"/>
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="bd" Property="Background" Value="#3730A3"/>
+                            <Setter TargetName="bd" Property="Background" Value="#1E40AF"/>
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="bd" Property="Opacity" Value="0.45"/>

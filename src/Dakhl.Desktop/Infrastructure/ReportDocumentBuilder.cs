@@ -15,7 +15,7 @@ public static class ReportDocumentBuilder
     private static readonly Brush Muted = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#6B7280"));
     private static readonly Brush Border = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#E5E8F0"));
     private static readonly Brush Header = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#F8F9FC"));
-    private static readonly Brush Primary = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#4F46E5"));
+    private static readonly Brush Primary = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#2563EB"));
 
     public static FlowDocument Ledger(string title, string subtitle, IEnumerable<LedgerRow> rows,
         decimal periodDebit, decimal periodCredit, decimal closing)
@@ -276,7 +276,7 @@ public static class ReportDocumentBuilder
         totalGroup.Rows.Add(TotalRow("مالیات", invoice.TaxAmount));
         var grand = TotalRow("مبلغ قابل پرداخت", invoice.Total);
         grand.FontWeight = FontWeights.Bold;
-        grand.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#EEF2FF"));
+        grand.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#EFF6FF"));
         totalGroup.Rows.Add(grand);
         doc.Blocks.Add(totals);
 

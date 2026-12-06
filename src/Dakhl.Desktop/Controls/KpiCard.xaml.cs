@@ -16,10 +16,10 @@ public partial class KpiCard : UserControl
         DependencyProperty.Register(nameof(Icon), typeof(string), typeof(KpiCard), new PropertyMetadata(""));
     public static readonly DependencyProperty AccentProperty =
         DependencyProperty.Register(nameof(Accent), typeof(Brush), typeof(KpiCard),
-            new PropertyMetadata(new SolidColorBrush(Color.FromRgb(79, 70, 229))));
+            new PropertyMetadata(new SolidColorBrush(Color.FromRgb(37, 99, 235))));
     public static readonly DependencyProperty AccentSoftProperty =
         DependencyProperty.Register(nameof(AccentSoft), typeof(Brush), typeof(KpiCard),
-            new PropertyMetadata(new SolidColorBrush(Color.FromRgb(238, 242, 255))));
+            new PropertyMetadata(new SolidColorBrush(Color.FromRgb(239, 246, 255))));
 
     public KpiCard() => InitializeComponent();
 

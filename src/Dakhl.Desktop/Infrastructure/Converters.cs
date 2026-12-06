@@ -106,7 +106,7 @@ public sealed class InvoiceTypeBrushConverter : IValueConverter
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
     {
         var isSale = value?.ToString() == "Sale";
-        var hex = UseBackground ? (isSale ? "#EFF6FF" : "#F5F3FF") : (isSale ? "#2563EB" : "#7C3AED");
+        var hex = UseBackground ? (isSale ? "#EFF6FF" : "#F0FDFA") : (isSale ? "#2563EB" : "#0D9488");
         return new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
     }
 
@@ -148,7 +148,7 @@ public sealed class PartyTypeBrushConverter : IValueConverter
         var (fg, bg) = type switch
         {
             "Customer" => ("#2563EB", "#EFF6FF"),
-            "Supplier" => ("#7C3AED", "#F5F3FF"),
+            "Supplier" => ("#0D9488", "#F0FDFA"),
             "Both" => ("#059669", "#ECFDF5"),
             "Employee" => ("#D97706", "#FFF7ED"),
             "Shareholder" => ("#E11D48", "#FFF1F2"),
