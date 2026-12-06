@@ -124,6 +124,29 @@ public partial class ReportsView : UserControl, IRefreshablePage
         new PrintPreviewWindow(doc, "تراز آزمایشی") { Owner = Window.GetWindow(this) }.ShowDialog();
     }
 
+    private void ExportTrialExcel_Click(object sender, RoutedEventArgs e) => ExportTrial("xlsx");
+    private void ExportTrialPdf_Click(object sender, RoutedEventArgs e) => ExportTrial("pdf");
+
+    private void ExportTrial(string kind)
+    {
+        if (_trial.Count == 0) { UiMessage.Info("گزارشی برای خروجی وجود ندارد."); return; }
+        var path = FileExportService.AskSavePath("تراز-آزمایشی", kind);
+        if (path is null) return;
+
+        var asOf = TrialDatePicker.SelectedDate ?? DateTime.Today;
+        var headers = new[] { "کد حساب", "نام حساب", "نوع", "بدهکار", "بستانکار" };
+        var rows = _trial.Select(x => (IReadOnlyList<string>)new List<string>
+        {
+            x.Code, x.Name, x.TypeName, UiFormat.Money(x.Debit), UiFormat.Money(x.Credit)
+        }).ToList();
+        rows.Add(new List<string>
+        {
+            "", "جمع کل", "", UiFormat.Money(_trial.Sum(x => x.Debit)), UiFormat.Money(_trial.Sum(x => x.Credit))
+        });
+
+        RunExport(kind, path, "تراز آزمایشی", "تراز آزمایشی", "تا تاریخ " + UiFormat.Date(asOf), headers, rows);
+    }
+
     private void PrintPl_Click(object sender, RoutedEventArgs e)
     {
         if (_profitLoss is null) { UiMessage.Info("گزارشی برای چاپ وجود ندارد."); return; }
@@ -131,11 +154,76 @@ public partial class ReportsView : UserControl, IRefreshablePage
         new PrintPreviewWindow(doc, "صورت سود و زیان") { Owner = Window.GetWindow(this) }.ShowDialog();
     }
 
+    private void ExportPlExcel_Click(object sender, RoutedEventArgs e) => ExportPl("xlsx");
+    private void ExportPlPdf_Click(object sender, RoutedEventArgs e) => ExportPl("pdf");
+
+    private void ExportPl(string kind)
+    {
+        if (_profitLoss is null) { UiMessage.Info("گزارشی برای خروجی وجود ندارد."); return; }
+        var path = FileExportService.AskSavePath("صورت-سود-و-زیان", kind);
+        if (path is null) return;
+
+        var headers = new[] { "بخش", "کد", "حساب", "مبلغ" };
+        var rows = new List<IReadOnlyList<string>>();
+        rows.AddRange(_revenueRows.Select(x => Row("درآمد", x.Code, x.Name, x.Amount)));
+        rows.AddRange(_expenseRows.Select(x => Row("هزینه", x.Code, x.Name, x.Amount)));
+        rows.Add(Row("", "", "جمع درآمدها", _profitLoss.Revenue));
+        rows.Add(Row("", "", "جمع هزینه‌ها", _profitLoss.Expenses));
+        var profit = _profitLoss.Revenue - _profitLoss.Expenses;
+        rows.Add(Row("", "", profit >= 0 ? "سود دوره" : "زیان دوره", Math.Abs(profit)));
+
+        var subtitle = $"از {UiFormat.Date(_profitLoss.FromDate)} تا {UiFormat.Date(_profitLoss.ToDate)}";
+        RunExport(kind, path, "سود و زیان", "صورت سود و زیان", subtitle, headers, rows);
+    }
+
     private void PrintBs_Click(object sender, RoutedEventArgs e)
     {
         if (_balanceSheet is null) { UiMessage.Info("گزارشی برای چاپ وجود ندارد."); return; }
         var doc = ReportDocumentBuilder.BalanceSheet(_balanceSheet);
         new PrintPreviewWindow(doc, "ترازنامه") { Owner = Window.GetWindow(this) }.ShowDialog();
+    }
+
+    private void ExportBsExcel_Click(object sender, RoutedEventArgs e) => ExportBs("xlsx");
+    private void ExportBsPdf_Click(object sender, RoutedEventArgs e) => ExportBs("pdf");
+
+    private void ExportBs(string kind)
+    {
+        if (_balanceSheet is null) { UiMessage.Info("گزارشی برای خروجی وجود ندارد."); return; }
+        var path = FileExportService.AskSavePath("ترازنامه", kind);
+        if (path is null) return;
+
+        var headers = new[] { "بخش", "کد", "حساب", "مبلغ" };
+        var rows = _balanceRows
+            .Select(x => Row(x.Group, x.Code, x.Name, x.Amount))
+            .Cast<IReadOnlyList<string>>()
+            .ToList();
+        rows.Add(Row("", "", "جمع دارایی‌ها", _balanceSheet.Assets));
+        rows.Add(Row("", "", "جمع بدهی‌ها", _balanceSheet.Liabilities));
+        rows.Add(Row("", "", "جمع سرمایه", _balanceSheet.Equity));
+        rows.Add(Row("", "", _balanceSheet.Profit >= 0 ? "سود دوره" : "زیان دوره", Math.Abs(_balanceSheet.Profit)));
+
+        var subtitle = "در تاریخ " + UiFormat.Date(_balanceSheet.AsOfDate);
+        RunExport(kind, path, "ترازنامه", "ترازنامه", subtitle, headers, rows);
+    }
+
+    private static IReadOnlyList<string> Row(string group, string code, string name, decimal amount) =>
+        new[] { group, code, name, UiFormat.Money(amount) };
+
+    private static void RunExport(string kind, string path, string sheetName, string title, string subtitle,
+        IReadOnlyList<string> headers, IReadOnlyList<IReadOnlyList<string>> rows)
+    {
+        try
+        {
+            if (kind == "pdf")
+                FileExportService.SavePdf(path, title, subtitle, headers, rows);
+            else
+                FileExportService.SaveExcel(path, sheetName, title, subtitle, headers, rows);
+            UiMessage.Info("گزارش با موفقیت ذخیره شد:\n" + path, "خروجی گزارش");
+        }
+        catch (Exception ex)
+        {
+            UiMessage.Error("ذخیره گزارش ناموفق بود:\n" + ex.Message);
+        }
     }
 }
 
