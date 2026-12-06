@@ -677,7 +677,7 @@
         </Setter>
     </Style>
 
-    <Style x:Key="TabControlStyle" TargetType="TabControl">
+    <Style TargetType="TabControl">
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="Template">
@@ -689,10 +689,10 @@
                             <RowDefinition Height="*"/>
                         </Grid.RowDefinitions>
                         <Border Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource BorderBrush}"
-                                BorderThickness="1" CornerRadius="12" Padding="4" HorizontalAlignment="Right">
+                                BorderThickness="1" CornerRadius="12" Padding="4" HorizontalAlignment="Left">
                             <TabPanel IsItemsHost="True"/>
                         </Border>
-                        <ContentPresenter Grid.Row="1" ContentSource="SelectedContent" Margin="0,18,0,0"/>
+                        <ContentPresenter Grid.Row="1" ContentSource="SelectedContent" Margin="0,12,0,0"/>
                     </Grid>
                 </ControlTemplate>
             </Setter.Value>

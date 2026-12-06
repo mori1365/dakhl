@@ -109,9 +109,6 @@ public partial class ReportsView : UserControl, IRefreshablePage
     }
 
     private async void Refresh_Click(object sender, RoutedEventArgs e) => await RefreshAsync();
-    private async void LoadTrial_Click(object sender, RoutedEventArgs e) => await LoadTrialAsync();
-    private async void LoadProfitLoss_Click(object sender, RoutedEventArgs e) => await LoadProfitLossAsync();
-    private async void LoadBalanceSheet_Click(object sender, RoutedEventArgs e) => await LoadBalanceSheetAsync();
     private async void TrialDate_Changed(object sender, SelectionChangedEventArgs e) { if (IsLoaded) await LoadTrialAsync(); }
     private async void PlDate_Changed(object sender, SelectionChangedEventArgs e) { if (IsLoaded) await LoadProfitLossAsync(); }
     private async void BsDate_Changed(object sender, SelectionChangedEventArgs e) { if (IsLoaded) await LoadBalanceSheetAsync(); }
