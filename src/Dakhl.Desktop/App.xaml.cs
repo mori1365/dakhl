@@ -2,12 +2,16 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Markup;
 using System.Windows.Media.Animation;
+using Dakhl.Application;
 using Dakhl.Desktop.Infrastructure;
 
 namespace Dakhl.Desktop;
 
 public partial class App : System.Windows.Application
 {
+    /// <summary>Result of the automatic backup / integrity pass performed at startup.</summary>
+    public static BackupMaintenanceResult? StartupMaintenance { get; private set; }
+
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
@@ -24,6 +28,20 @@ public partial class App : System.Windows.Application
         try
         {
             await AppServices.InitializeAsync();
+
+            try
+            {
+                StartupMaintenance = await AppServices.Maintenance.RunStartupMaintenanceAsync();
+            }
+            catch (Exception ex)
+            {
+                StartupMaintenance = new BackupMaintenanceResult
+                {
+                    IntegrityOk = false,
+                    IntegrityMessage = ex.Message,
+                    Error = ex.Message
+                };
+            }
 
             var window = new MainWindow();
             MainWindow = window;

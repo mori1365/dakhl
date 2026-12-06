@@ -32,6 +32,15 @@ public partial class SettingsView : UserControl, IRefreshablePage
             if (System.Windows.Application.Current.MainWindow is MainWindow main)
                 main.ApplyBusinessIdentity(CompanyNameBox.Text);
 
+            AutoBackupCheck.IsChecked = !string.Equals(Get(settings, "auto_backup_enabled"), "false",
+                StringComparison.OrdinalIgnoreCase);
+            var retention = Get(settings, "backup_retention");
+            RetentionBox.Text = string.IsNullOrWhiteSpace(retention) ? "30" : retention;
+            BackupFolderText.Text = AppServices.Maintenance.BackupFolderPath;
+
+            if (App.StartupMaintenance is { } startup)
+                SetIntegrityState(startup.IntegrityOk, startup.IntegrityMessage);
+
             var info = new FileInfo(AppServices.DatabasePath);
             SizeText.Text = info.Exists ? FormatSize(info.Length) : "—";
 
@@ -244,11 +253,79 @@ public partial class SettingsView : UserControl, IRefreshablePage
         }
     }
 
+    private async void SaveAutoBackup_Click(object sender, RoutedEventArgs e)
+    {
+        if (!int.TryParse(RetentionBox.Text?.Trim(), out var retention) || retention < 3 || retention > 500)
+        {
+            UiMessage.Error("تعداد نسخه‌های نگهداری‌شده باید عددی بین ۳ و ۵۰۰ باشد.");
+            RetentionBox.Focus();
+            return;
+        }
+
+        SaveAutoBackupButton.IsEnabled = false;
+        try
+        {
+            var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["auto_backup_enabled"] = AutoBackupCheck.IsChecked == true ? "true" : "false",
+                ["backup_retention"] = retention.ToString()
+            };
+            await AppServices.Maintenance.SaveSettingsAsync(values);
+            var pruned = AppServices.Maintenance.PruneBackups(retention);
+            AutoBackupHint.Text = pruned > 0
+                ? $"تنظیمات ذخیره شد و {pruned} نسخه قدیمی پاک‌سازی شد."
+                : "تنظیمات پشتیبان خودکار ذخیره شد.";
+            await RefreshAsync();
+        }
+        catch (Exception ex)
+        {
+            UiMessage.Error("ذخیره تنظیمات پشتیبان خودکار ناموفق بود:\n" + ex.Message);
+        }
+        finally
+        {
+            SaveAutoBackupButton.IsEnabled = true;
+        }
+    }
+
+    private async void CheckIntegrity_Click(object sender, RoutedEventArgs e)
+    {
+        CheckIntegrityButton.IsEnabled = false;
+        IntegrityText.Text = "در حال بررسی...";
+        try
+        {
+            var result = await AppServices.Maintenance.CheckIntegrityAsync();
+            SetIntegrityState(result.Success, result.Error ?? "ok");
+            if (result.Success)
+                UiMessage.Info("پایگاه داده سالم است و هیچ خطایی پیدا نشد.", "بررسی سلامت");
+            else
+                UiMessage.Error("بررسی سلامت پایگاه داده مشکل پیدا کرد:\n" + (result.Error ?? "نامشخص"));
+        }
+        catch (Exception ex)
+        {
+            SetIntegrityState(false, ex.Message);
+            UiMessage.Error("بررسی سلامت پایگاه داده ناموفق بود:\n" + ex.Message);
+        }
+        finally
+        {
+            CheckIntegrityButton.IsEnabled = true;
+        }
+    }
+
+    private void SetIntegrityState(bool ok, string message)
+    {
+        if (IntegrityText is null) return;
+        IntegrityText.Text = ok ? "سالم" : "مشکل";
+        IntegrityText.Foreground = (System.Windows.Media.Brush)FindResource(ok ? "SuccessBrush" : "DangerBrush");
+        if (IntegrityDot is not null)
+            IntegrityDot.Fill = (System.Windows.Media.Brush)FindResource(ok ? "SuccessBrush" : "DangerBrush");
+        IntegrityText.ToolTip = ok ? "سلامت پایگاه داده تایید شد." : message;
+    }
+
     private void OpenFolder_Click(object sender, RoutedEventArgs e)
     {
         try
         {
-            var folder = Path.GetDirectoryName(AppServices.DatabasePath)!;
+            var folder = AppServices.Maintenance.BackupFolderPath;
             Directory.CreateDirectory(folder);
             Process.Start(new ProcessStartInfo("explorer.exe", folder) { UseShellExecute = true });
         }
@@ -258,8 +335,7 @@ public partial class SettingsView : UserControl, IRefreshablePage
         }
     }
 
-    private static string BackupFolder() => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Dakhl", "backups");
+    private static string BackupFolder() => AppServices.Maintenance.BackupFolderPath;
 
     private async void Refresh_Click(object sender, RoutedEventArgs e) => await RefreshAsync();
 }

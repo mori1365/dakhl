@@ -57,7 +57,7 @@ public sealed class DatabaseInitializer : IDatabaseInitializer
 
     public async Task<string> BackupAsync(string prefix)
     {
-        var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Dakhl", "backups");
+        var folder = StoragePaths.BackupFolder;
         Directory.CreateDirectory(folder);
         var target = Path.Combine(folder, $"{prefix}-{DateTime.Now:yyyyMMdd-HHmmss-fff}.db");
         await using var source = await _database.OpenAsync();

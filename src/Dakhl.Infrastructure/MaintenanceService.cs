@@ -17,8 +17,13 @@ public sealed class MaintenanceService : IMaintenanceService
     private static readonly HashSet<string> AllowedSettingKeys = new(StringComparer.OrdinalIgnoreCase)
     {
         "company_name", "company_phone", "company_economic_code",
-        "company_address", "invoice_footer"
+        "company_address", "invoice_footer",
+        "auto_backup_enabled", "backup_retention", "reminders_dismissed_date"
     };
+
+    private const int DefaultRetention = 30;
+    private const int MinRetention = 3;
+    private const int MaxRetention = 500;
 
     private readonly SqliteDatabase _database;
     private readonly DatabaseInitializer _initializer;
@@ -29,8 +34,9 @@ public sealed class MaintenanceService : IMaintenanceService
         _initializer = initializer;
     }
 
-    private static string BackupFolder => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Dakhl", "backups");
+    private static string BackupFolder => StoragePaths.BackupFolder;
+
+    public string BackupFolderPath => BackupFolder;
 
     public async Task<Dictionary<string, string>> GetSettingsAsync()
     {
@@ -86,6 +92,131 @@ public sealed class MaintenanceService : IMaintenanceService
         foreach (var ch in Path.GetInvalidFileNameChars()) safe = safe.Replace(ch, '-');
         return await _initializer.BackupAsync(safe);
     }
+
+    /// <summary>
+    /// Runs once at application startup: performs an integrity check, creates a
+    /// daily automatic backup (at most one per calendar day), and prunes old
+    /// backups according to the configured retention policy.
+    /// </summary>
+    public async Task<BackupMaintenanceResult> RunStartupMaintenanceAsync()
+    {
+        var result = new BackupMaintenanceResult();
+        var settings = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            settings = await GetSettingsAsync();
+        }
+        catch
+        {
+            // A missing or damaged settings table must not block startup.
+        }
+
+        var autoEnabled = !settings.TryGetValue("auto_backup_enabled", out var enabledValue)
+                          || !string.Equals(enabledValue?.Trim(), "false", StringComparison.OrdinalIgnoreCase);
+        var retention = ParseRetention(settings.TryGetValue("backup_retention", out var retentionValue)
+            ? retentionValue
+            : null);
+
+        try
+        {
+            var integrity = await CheckIntegrityAsync();
+            result.IntegrityOk = integrity.Success;
+            result.IntegrityMessage = integrity.Success ? "ok" : integrity.Error ?? "نامشخص";
+        }
+        catch (Exception ex)
+        {
+            result.IntegrityOk = false;
+            result.IntegrityMessage = ex.Message;
+        }
+
+        try
+        {
+            Directory.CreateDirectory(BackupFolder);
+            var files = new DirectoryInfo(BackupFolder).GetFiles("*.db", SearchOption.TopDirectoryOnly);
+            if (autoEnabled && files.All(f => !IsAutoBackupForDay(f, DateTime.Today)))
+            {
+                result.AutoBackupPath = await CreateBackupAsync("auto");
+                result.AutoBackupCreated = true;
+            }
+
+            result.PrunedCount = PruneBackups(retention);
+
+            var refreshed = new DirectoryInfo(BackupFolder)
+                .GetFiles("*.db", SearchOption.TopDirectoryOnly)
+                .OrderByDescending(f => f.LastWriteTime)
+                .ToList();
+            result.TotalBackups = refreshed.Count;
+            result.LastBackupAt = refreshed.Count == 0 ? null : refreshed[0].LastWriteTime;
+        }
+        catch (Exception ex)
+        {
+            result.Error = ex.Message;
+        }
+
+        return result;
+    }
+
+    public async Task<ServiceResult> CheckIntegrityAsync()
+    {
+        try
+        {
+            await using var c = await _database.OpenAsync();
+            await using var cmd = c.CreateCommand();
+            cmd.CommandText = "PRAGMA integrity_check;";
+            var value = Convert.ToString(await cmd.ExecuteScalarAsync(), CultureInfo.InvariantCulture);
+            return string.Equals(value, "ok", StringComparison.OrdinalIgnoreCase)
+                ? ServiceResult.Ok()
+                : ServiceResult.Fail(value ?? "پایگاه داده پاسخ نامعتبر داد.");
+        }
+        catch (Exception ex)
+        {
+            return ServiceResult.Fail("بررسی سلامت پایگاه داده ناموفق بود: " + ex.Message);
+        }
+    }
+
+    /// <summary>
+    /// Deletes the oldest backups so that at most <paramref name="keep"/>
+    /// regular backups remain. Files created automatically right before a
+    /// restore or reset are never removed.
+    /// </summary>
+    public int PruneBackups(int keep)
+    {
+        keep = Math.Clamp(keep, MinRetention, MaxRetention);
+        Directory.CreateDirectory(BackupFolder);
+        var candidates = new DirectoryInfo(BackupFolder)
+            .GetFiles("*.db", SearchOption.TopDirectoryOnly)
+            .Where(f => !f.Name.StartsWith("before-", StringComparison.OrdinalIgnoreCase))
+            .OrderByDescending(f => f.LastWriteTime)
+            .Skip(keep)
+            .ToList();
+
+        var removed = 0;
+        foreach (var file in candidates)
+        {
+            try
+            {
+                file.Delete();
+                removed++;
+            }
+            catch
+            {
+                // A backup that is locked or already gone is skipped; the next
+                // startup will retry pruning.
+            }
+        }
+        return removed;
+    }
+
+    private static int ParseRetention(string? value)
+    {
+        if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed))
+            return Math.Clamp(parsed, MinRetention, MaxRetention);
+        return DefaultRetention;
+    }
+
+    private static bool IsAutoBackupForDay(FileInfo file, DateTime day) =>
+        file.Name.StartsWith("auto-", StringComparison.OrdinalIgnoreCase)
+        && file.LastWriteTime.Date == day.Date;
 
     public async Task<ServiceResult<string>> RestoreAsync(string backupPath)
     {

@@ -105,6 +105,18 @@ public sealed class BackupFileInfo
     };
 }
 
+public sealed class BackupMaintenanceResult
+{
+    public bool AutoBackupCreated { get; set; }
+    public string? AutoBackupPath { get; set; }
+    public int PrunedCount { get; set; }
+    public bool IntegrityOk { get; set; } = true;
+    public string IntegrityMessage { get; set; } = "ok";
+    public DateTime? LastBackupAt { get; set; }
+    public int TotalBackups { get; set; }
+    public string? Error { get; set; }
+}
+
 public sealed class ProductStatementRow
 {
     public DateTime Date { get; set; }

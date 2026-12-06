@@ -115,10 +115,14 @@ public interface IRelatedService
 
 public interface IMaintenanceService
 {
+    string BackupFolderPath { get; }
     Task<Dictionary<string, string>> GetSettingsAsync();
     Task SaveSettingsAsync(IReadOnlyDictionary<string, string> settings);
     Task<List<BackupFileInfo>> GetBackupsAsync();
     Task<string> CreateBackupAsync(string prefix = "manual");
     Task<ServiceResult<string>> RestoreAsync(string backupPath);
     Task<ServiceResult<string>> ResetAllAsync();
+    Task<BackupMaintenanceResult> RunStartupMaintenanceAsync();
+    Task<ServiceResult> CheckIntegrityAsync();
+    int PruneBackups(int keep);
 }
