@@ -112,6 +112,36 @@ public partial class SettingsView : UserControl, IRefreshablePage
         }
     }
 
+    private async void ExportBackup_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new SaveFileDialog
+        {
+            Title = "ذخیره نسخه پشتیبان در محل دلخواه",
+            Filter = "فایل پایگاه داده (*.db)|*.db|همه فایل‌ها (*.*)|*.*",
+            FileName = $"dakhl-backup-{DateTime.Now:yyyyMMdd-HHmmss}.db",
+            InitialDirectory = BackupFolder(),
+            AddExtension = true,
+            DefaultExt = ".db",
+            OverwritePrompt = true
+        };
+        if (dialog.ShowDialog() != true) return;
+
+        IsEnabled = false;
+        try
+        {
+            var backup = await AppServices.Maintenance.CreateBackupAsync("export");
+            File.Copy(backup, dialog.FileName, true);
+            IsEnabled = true;
+            UiMessage.Info("نسخه پشتیبان با موفقیت در مسیر انتخاب‌شده ذخیره شد:\n" + dialog.FileName, "پشتیبان‌گیری");
+            await RefreshAsync();
+        }
+        catch (Exception ex)
+        {
+            IsEnabled = true;
+            UiMessage.Error("ذخیره نسخه پشتیبان در محل دلخواه ناموفق بود:\n" + ex.Message);
+        }
+    }
+
     private async void RestoreFile_Click(object sender, RoutedEventArgs e)
     {
         var dialog = new OpenFileDialog
