@@ -18,7 +18,7 @@
                 </StackPanel>
                 <Button Style="{StaticResource GhostButton}" HorizontalAlignment="Left" Click="Refresh_Click">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="↻" FontSize="14" Foreground="{StaticResource PrimaryBrush}" Margin="0,0,5,0"
+                        <TextBlock Text="↻" FontSize="14" Foreground="{DynamicResource PrimaryBrush}" Margin="0,0,5,0"
                                    VerticalAlignment="Center"/>
                         <TextBlock Text="به‌روزرسانی گزارش‌ها" FontSize="10.5" VerticalAlignment="Center"/>
                     </StackPanel>
@@ -52,7 +52,7 @@
                                         Click="ExportTrialPdf_Click" Margin="0,0,6,0"/>
                                 <Button Style="{StaticResource GhostButton}" Width="105" Click="PrintTrial_Click">
                                     <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="⎙" FontSize="13" Foreground="{StaticResource PrimaryBrush}"
+                                        <TextBlock Text="⎙" FontSize="13" Foreground="{DynamicResource PrimaryBrush}"
                                                    Margin="0,0,5,0" VerticalAlignment="Center"/>
                                         <TextBlock Text="چاپ" VerticalAlignment="Center"/>
                                     </StackPanel>
@@ -80,7 +80,7 @@
                             <StackPanel>
                                 <TextBlock Text="وضعیت تراز" Style="{StaticResource MutedText}"/>
                                 <TextBlock x:Name="TrialBalanceText" Text="متوازن" FontSize="13" FontWeight="Bold"
-                                           Margin="0,8,0,0" Foreground="{StaticResource SuccessBrush}"/>
+                                           Margin="0,8,0,0" Foreground="{DynamicResource SuccessBrush}"/>
                             </StackPanel>
                         </Border>
                     </UniformGrid>
@@ -96,7 +96,7 @@
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <TextBlock Text="{Binding TypeName}" FontSize="10"
-                                                       Foreground="{StaticResource MutedBrush}"/>
+                                                       Foreground="{DynamicResource MutedBrush}"/>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
@@ -136,7 +136,7 @@
                                         Click="ExportPlPdf_Click" Margin="0,0,6,0"/>
                                 <Button Style="{StaticResource GhostButton}" Width="105" Click="PrintPl_Click">
                                     <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="⎙" FontSize="13" Foreground="{StaticResource PrimaryBrush}" Margin="0,0,5,0"
+                                        <TextBlock Text="⎙" FontSize="13" Foreground="{DynamicResource PrimaryBrush}" Margin="0,0,5,0"
                                                    VerticalAlignment="Center"/>
                                         <TextBlock Text="چاپ" VerticalAlignment="Center"/>
                                     </StackPanel>
@@ -150,7 +150,7 @@
                             <StackPanel>
                                 <TextBlock Text="جمع درآمدها" Style="{StaticResource MutedText}"/>
                                 <TextBlock x:Name="RevenueTotalText" Text="۰" FontSize="16" FontWeight="Bold"
-                                           Margin="0,6,0,0" Foreground="{StaticResource SuccessBrush}"
+                                           Margin="0,6,0,0" Foreground="{DynamicResource SuccessBrush}"
                                            FlowDirection="LeftToRight" TextAlignment="Right"/>
                             </StackPanel>
                         </Border>
@@ -158,7 +158,7 @@
                             <StackPanel>
                                 <TextBlock Text="جمع هزینه‌ها" Style="{StaticResource MutedText}"/>
                                 <TextBlock x:Name="ExpenseTotalText" Text="۰" FontSize="16" FontWeight="Bold"
-                                           Margin="0,6,0,0" Foreground="{StaticResource DangerBrush}"
+                                           Margin="0,6,0,0" Foreground="{DynamicResource DangerBrush}"
                                            FlowDirection="LeftToRight" TextAlignment="Right"/>
                             </StackPanel>
                         </Border>
@@ -166,7 +166,7 @@
                             <StackPanel>
                                 <TextBlock x:Name="ProfitCaptionText" Text="سود دوره" Style="{StaticResource MutedText}"/>
                                 <TextBlock x:Name="ProfitTotalText" Text="۰" FontSize="16" FontWeight="Bold"
-                                           Margin="0,6,0,0" Foreground="{StaticResource PrimaryDarkBrush}"
+                                           Margin="0,6,0,0" Foreground="{DynamicResource PrimaryDarkBrush}"
                                            FlowDirection="LeftToRight" TextAlignment="Right"/>
                             </StackPanel>
                         </Border>
@@ -184,9 +184,9 @@
                                     <RowDefinition Height="Auto"/>
                                     <RowDefinition Height="*"/>
                                 </Grid.RowDefinitions>
-                                <Border Background="{StaticResource SuccessSoftBrush}" Padding="14,9" CornerRadius="12,12,0,0">
+                                <Border Background="{DynamicResource SuccessSoftBrush}" Padding="14,9" CornerRadius="12,12,0,0">
                                     <TextBlock Text="درآمدها" FontSize="11" FontWeight="SemiBold"
-                                               Foreground="{StaticResource SuccessBrush}"/>
+                                               Foreground="{DynamicResource SuccessBrush}"/>
                                 </Border>
                                 <DataGrid x:Name="RevenueGrid" Grid.Row="1" RowHeight="42">
                                     <DataGrid.Columns>
@@ -206,9 +206,9 @@
                                     <RowDefinition Height="Auto"/>
                                     <RowDefinition Height="*"/>
                                 </Grid.RowDefinitions>
-                                <Border Background="{StaticResource DangerSoftBrush}" Padding="14,9" CornerRadius="12,12,0,0">
+                                <Border Background="{DynamicResource DangerSoftBrush}" Padding="14,9" CornerRadius="12,12,0,0">
                                     <TextBlock Text="هزینه‌ها" FontSize="11" FontWeight="SemiBold"
-                                               Foreground="{StaticResource DangerBrush}"/>
+                                               Foreground="{DynamicResource DangerBrush}"/>
                                 </Border>
                                 <DataGrid x:Name="ExpenseGrid" Grid.Row="1" RowHeight="42">
                                     <DataGrid.Columns>
@@ -251,7 +251,7 @@
                                         Click="ExportBsPdf_Click" Margin="0,0,6,0"/>
                                 <Button Style="{StaticResource GhostButton}" Width="105" Click="PrintBs_Click">
                                     <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="⎙" FontSize="13" Foreground="{StaticResource PrimaryBrush}"
+                                        <TextBlock Text="⎙" FontSize="13" Foreground="{DynamicResource PrimaryBrush}"
                                                    Margin="0,0,5,0" VerticalAlignment="Center"/>
                                         <TextBlock Text="چاپ" VerticalAlignment="Center"/>
                                     </StackPanel>
@@ -272,7 +272,7 @@
                             <StackPanel>
                                 <TextBlock Text="جمع بدهی‌ها" Style="{StaticResource MutedText}"/>
                                 <TextBlock x:Name="BsLiabilitiesText" Text="۰" FontSize="15" FontWeight="Bold" Margin="0,6,0,0"
-                                           Foreground="{StaticResource DangerBrush}" FlowDirection="LeftToRight"
+                                           Foreground="{DynamicResource DangerBrush}" FlowDirection="LeftToRight"
                                            TextAlignment="Right"/>
                             </StackPanel>
                         </Border>
@@ -287,7 +287,7 @@
                             <StackPanel>
                                 <TextBlock Text="سود دوره" Style="{StaticResource MutedText}"/>
                                 <TextBlock x:Name="BsProfitText" Text="۰" FontSize="15" FontWeight="Bold" Margin="0,6,0,0"
-                                           Foreground="{StaticResource SuccessBrush}" FlowDirection="LeftToRight"
+                                           Foreground="{DynamicResource SuccessBrush}" FlowDirection="LeftToRight"
                                            TextAlignment="Right"/>
                             </StackPanel>
                         </Border>

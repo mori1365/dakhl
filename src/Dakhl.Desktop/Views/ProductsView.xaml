@@ -40,11 +40,11 @@
                 <Grid>
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                     <StackPanel>
-                        <TextBlock Text="کالا و خدمات فعال" FontSize="10.5" Foreground="{StaticResource MutedBrush}"/>
+                        <TextBlock Text="کالا و خدمات فعال" FontSize="10.5" Foreground="{DynamicResource MutedBrush}"/>
                         <TextBlock x:Name="TotalCountText" Text="۰" FontSize="19" FontWeight="Bold" Margin="0,5,0,0"/>
                     </StackPanel>
-                    <Border Grid.Column="1" Width="30" Height="30" CornerRadius="9" Background="{StaticResource PrimarySoftBrush}">
-                        <TextBlock Text="ک" Foreground="{StaticResource PrimaryDarkBrush}" FontWeight="Bold"
+                    <Border Grid.Column="1" Width="30" Height="30" CornerRadius="9" Background="{DynamicResource PrimarySoftBrush}">
+                        <TextBlock Text="ک" Foreground="{DynamicResource PrimaryDarkBrush}" FontWeight="Bold"
                                    HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>
                 </Grid>
@@ -53,11 +53,11 @@
                 <Grid>
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                     <StackPanel>
-                        <TextBlock Text="کالاها" FontSize="10.5" Foreground="{StaticResource MutedBrush}"/>
+                        <TextBlock Text="کالاها" FontSize="10.5" Foreground="{DynamicResource MutedBrush}"/>
                         <TextBlock x:Name="GoodsCountText" Text="۰" FontSize="19" FontWeight="Bold" Margin="0,5,0,0"/>
                     </StackPanel>
-                    <Border Grid.Column="1" Width="30" Height="30" CornerRadius="9" Background="{StaticResource InfoSoftBrush}">
-                        <TextBlock Text="▣" Foreground="{StaticResource InfoBrush}" FontWeight="Bold"
+                    <Border Grid.Column="1" Width="30" Height="30" CornerRadius="9" Background="{DynamicResource InfoSoftBrush}">
+                        <TextBlock Text="▣" Foreground="{DynamicResource InfoBrush}" FontWeight="Bold"
                                    HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>
                 </Grid>
@@ -66,11 +66,11 @@
                 <Grid>
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                     <StackPanel>
-                        <TextBlock Text="خدمات" FontSize="10.5" Foreground="{StaticResource MutedBrush}"/>
+                        <TextBlock Text="خدمات" FontSize="10.5" Foreground="{DynamicResource MutedBrush}"/>
                         <TextBlock x:Name="ServicesCountText" Text="۰" FontSize="19" FontWeight="Bold" Margin="0,5,0,0"/>
                     </StackPanel>
-                    <Border Grid.Column="1" Width="30" Height="30" CornerRadius="9" Background="{StaticResource SuccessSoftBrush}">
-                        <TextBlock Text="⚒" Foreground="{StaticResource SuccessBrush}" FontWeight="Bold"
+                    <Border Grid.Column="1" Width="30" Height="30" CornerRadius="9" Background="{DynamicResource SuccessSoftBrush}">
+                        <TextBlock Text="⚒" Foreground="{DynamicResource SuccessBrush}" FontWeight="Bold"
                                    HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>
                 </Grid>
@@ -79,11 +79,11 @@
                 <Grid>
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                     <StackPanel>
-                        <TextBlock Text="غیرفعال" FontSize="10.5" Foreground="{StaticResource MutedBrush}"/>
+                        <TextBlock Text="غیرفعال" FontSize="10.5" Foreground="{DynamicResource MutedBrush}"/>
                         <TextBlock x:Name="InactiveCountText" Text="۰" FontSize="19" FontWeight="Bold" Margin="0,5,0,0"/>
                     </StackPanel>
-                    <Border Grid.Column="1" Width="30" Height="30" CornerRadius="9" Background="{StaticResource WarningSoftBrush}">
-                        <TextBlock Text="!" Foreground="{StaticResource WarningBrush}" FontWeight="Bold"
+                    <Border Grid.Column="1" Width="30" Height="30" CornerRadius="9" Background="{DynamicResource WarningSoftBrush}">
+                        <TextBlock Text="!" Foreground="{DynamicResource WarningBrush}" FontWeight="Bold"
                                    HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>
                 </Grid>
@@ -103,15 +103,15 @@
                                             <ColumnDefinition Width="Auto"/>
                                             <ColumnDefinition Width="*"/>
                                         </Grid.ColumnDefinitions>
-                                        <Border Width="32" Height="32" CornerRadius="9" Background="{StaticResource PrimarySoftBrush}">
+                                        <Border Width="32" Height="32" CornerRadius="9" Background="{DynamicResource PrimarySoftBrush}">
                                             <TextBlock Text="{Binding Name, Converter={StaticResource FirstLetter}}"
-                                                       Foreground="{StaticResource PrimaryDarkBrush}" FontWeight="Bold" FontSize="13"
+                                                       Foreground="{DynamicResource PrimaryDarkBrush}" FontWeight="Bold" FontSize="13"
                                                        HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                         </Border>
                                         <StackPanel Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center">
                                             <TextBlock Text="{Binding Name}" FontSize="11.5" FontWeight="SemiBold"
                                                        TextTrimming="CharacterEllipsis"/>
-                                            <TextBlock Text="{Binding Code}" FontSize="9.5" Foreground="{StaticResource MutedBrush}"
+                                            <TextBlock Text="{Binding Code}" FontSize="9.5" Foreground="{DynamicResource MutedBrush}"
                                                        FlowDirection="LeftToRight" HorizontalAlignment="Right" Margin="0,2,0,0"/>
                                         </StackPanel>
                                     </Grid>
@@ -121,8 +121,8 @@
                         <DataGridTemplateColumn Header="نوع" Width="75">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <Border Style="{StaticResource Badge}" Background="{StaticResource InfoSoftBrush}">
-                                        <TextBlock Text="{Binding TypeName}" FontSize="10" Foreground="{StaticResource InfoBrush}"/>
+                                    <Border Style="{StaticResource Badge}" Background="{DynamicResource InfoSoftBrush}">
+                                        <TextBlock Text="{Binding TypeName}" FontSize="10" Foreground="{DynamicResource InfoBrush}"/>
                                     </Border>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
@@ -163,7 +163,7 @@
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBlock Text="{Binding SalesAccountDisplay}" FontSize="10"
-                                               Foreground="{StaticResource MutedBrush}" TextTrimming="CharacterEllipsis"
+                                               Foreground="{DynamicResource MutedBrush}" TextTrimming="CharacterEllipsis"
                                                VerticalAlignment="Center"/>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
@@ -190,7 +190,7 @@
                                                 Tag="{Binding Id}" Click="Toggle_Click" Margin="2,0,0,0"/>
                                         <Button Style="{StaticResource GhostButton}" Content="حذف" FontSize="10"
                                                 Tag="{Binding Id}" Click="Delete_Click" Margin="2,0,0,0"
-                                                Foreground="{StaticResource DangerBrush}"/>
+                                                Foreground="{DynamicResource DangerBrush}"/>
                                     </StackPanel>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
@@ -198,10 +198,10 @@
                     </DataGrid.Columns>
                 </DataGrid>
 
-                <Border x:Name="EmptyPanel" Background="{StaticResource SurfaceBrush}" Visibility="Collapsed">
+                <Border x:Name="EmptyPanel" Background="{DynamicResource SurfaceBrush}" Visibility="Collapsed">
                     <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                        <Border Width="58" Height="58" CornerRadius="18" Background="{StaticResource PrimarySoftBrush}">
-                            <TextBlock Text="ک" FontSize="24" FontWeight="Bold" Foreground="{StaticResource PrimaryBrush}"
+                        <Border Width="58" Height="58" CornerRadius="18" Background="{DynamicResource PrimarySoftBrush}">
+                            <TextBlock Text="ک" FontSize="24" FontWeight="Bold" Foreground="{DynamicResource PrimaryBrush}"
                                        HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <TextBlock Text="کالا یا خدمتی یافت نشد" FontSize="14" FontWeight="SemiBold" Margin="0,14,0,0"

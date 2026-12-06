@@ -20,7 +20,7 @@
                 </Button>
                 <Button Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Click="Refresh_Click">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="↻" FontSize="15" Foreground="{StaticResource PrimaryBrush}" Margin="0,0,6,0"
+                        <TextBlock Text="↻" FontSize="15" Foreground="{DynamicResource PrimaryBrush}" Margin="0,0,6,0"
                                    VerticalAlignment="Center"/>
                         <TextBlock Text="به‌روزرسانی" VerticalAlignment="Center"/>
                     </StackPanel>
@@ -47,34 +47,34 @@
         <UniformGrid Grid.Row="1" Columns="4" Margin="0,0,0,14">
             <Border Style="{StaticResource SoftCard}" Margin="0,0,6,0">
                 <StackPanel>
-                    <TextBlock Text="چک‌های دریافتی در جریان" FontSize="10.5" Foreground="{StaticResource MutedBrush}"/>
+                    <TextBlock Text="چک‌های دریافتی در جریان" FontSize="10.5" Foreground="{DynamicResource MutedBrush}"/>
                     <TextBlock x:Name="ReceivedCountText" Text="۰" FontSize="19" FontWeight="Bold" Margin="0,5,0,0"/>
-                    <TextBlock x:Name="ReceivedAmountText" Text="۰" FontSize="10.5" Foreground="{StaticResource SuccessBrush}"
+                    <TextBlock x:Name="ReceivedAmountText" Text="۰" FontSize="10.5" Foreground="{DynamicResource SuccessBrush}"
                                FlowDirection="LeftToRight" TextAlignment="Right" Margin="0,2,0,0"/>
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource SoftCard}" Margin="6,0">
                 <StackPanel>
-                    <TextBlock Text="چک‌های پرداختی در جریان" FontSize="10.5" Foreground="{StaticResource MutedBrush}"/>
+                    <TextBlock Text="چک‌های پرداختی در جریان" FontSize="10.5" Foreground="{DynamicResource MutedBrush}"/>
                     <TextBlock x:Name="IssuedCountText" Text="۰" FontSize="19" FontWeight="Bold" Margin="0,5,0,0"/>
-                    <TextBlock x:Name="IssuedAmountText" Text="۰" FontSize="10.5" Foreground="{StaticResource DangerBrush}"
+                    <TextBlock x:Name="IssuedAmountText" Text="۰" FontSize="10.5" Foreground="{DynamicResource DangerBrush}"
                                FlowDirection="LeftToRight" TextAlignment="Right" Margin="0,2,0,0"/>
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource SoftCard}" Margin="6,0">
                 <StackPanel>
-                    <TextBlock Text="چک‌های سررسید گذشته" FontSize="10.5" Foreground="{StaticResource MutedBrush}"/>
+                    <TextBlock Text="چک‌های سررسید گذشته" FontSize="10.5" Foreground="{DynamicResource MutedBrush}"/>
                     <TextBlock x:Name="OverdueCountText" Text="۰" FontSize="19" FontWeight="Bold" Margin="0,5,0,0"
-                               Foreground="{StaticResource WarningBrush}"/>
-                    <TextBlock x:Name="OverdueAmountText" Text="۰" FontSize="10.5" Foreground="{StaticResource WarningBrush}"
+                               Foreground="{DynamicResource WarningBrush}"/>
+                    <TextBlock x:Name="OverdueAmountText" Text="۰" FontSize="10.5" Foreground="{DynamicResource WarningBrush}"
                                FlowDirection="LeftToRight" TextAlignment="Right" Margin="0,2,0,0"/>
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource SoftCard}" Margin="6,0,0,0">
                 <StackPanel>
-                    <TextBlock Text="مبلغ چک‌های وصول‌شده" FontSize="10.5" Foreground="{StaticResource MutedBrush}"/>
+                    <TextBlock Text="مبلغ چک‌های وصول‌شده" FontSize="10.5" Foreground="{DynamicResource MutedBrush}"/>
                     <TextBlock x:Name="ClearedText" Text="۰" FontSize="15" FontWeight="Bold" Margin="0,7,0,0"
-                               Foreground="{StaticResource InfoBrush}" FlowDirection="LeftToRight" TextAlignment="Right"/>
+                               Foreground="{DynamicResource InfoBrush}" FlowDirection="LeftToRight" TextAlignment="Right"/>
                 </StackPanel>
             </Border>
         </UniformGrid>
@@ -89,7 +89,7 @@
                                     <StackPanel>
                                         <TextBlock Text="{Binding Number}" FontSize="11" FontWeight="SemiBold"
                                                    FlowDirection="LeftToRight" TextAlignment="Right"/>
-                                        <TextBlock Text="{Binding Serial}" FontSize="9" Foreground="{StaticResource MutedBrush}"
+                                        <TextBlock Text="{Binding Serial}" FontSize="9" Foreground="{DynamicResource MutedBrush}"
                                                    FlowDirection="LeftToRight" TextAlignment="Right" Margin="0,2,0,0"/>
                                     </StackPanel>
                                 </DataTemplate>
@@ -117,7 +117,7 @@
                                 <DataTemplate>
                                     <StackPanel>
                                         <TextBlock Text="{Binding BankName}" FontSize="10.5" TextTrimming="CharacterEllipsis"/>
-                                        <TextBlock Text="{Binding AccountNumber}" FontSize="9" Foreground="{StaticResource MutedBrush}"
+                                        <TextBlock Text="{Binding AccountNumber}" FontSize="9" Foreground="{DynamicResource MutedBrush}"
                                                    FlowDirection="LeftToRight" TextAlignment="Right" Margin="0,2,0,0"/>
                                     </StackPanel>
                                 </DataTemplate>
@@ -129,10 +129,10 @@
                                     <StackPanel>
                                         <TextBlock Text="{Binding DueDate, StringFormat={}{0:yyyy/MM/dd}}" FontSize="10.5"
                                                    FlowDirection="LeftToRight"/>
-                                        <Border Background="{StaticResource WarningSoftBrush}" CornerRadius="20" Padding="5,1"
+                                        <Border Background="{DynamicResource WarningSoftBrush}" CornerRadius="20" Padding="5,1"
                                                 Margin="0,3,0,0" HorizontalAlignment="Right"
                                                 Visibility="{Binding IsOverdue, Converter={StaticResource BoolVisibility}}">
-                                            <TextBlock Text="معوق" FontSize="8.5" Foreground="{StaticResource WarningBrush}"/>
+                                            <TextBlock Text="معوق" FontSize="8.5" Foreground="{DynamicResource WarningBrush}"/>
                                         </Border>
                                     </StackPanel>
                                 </DataTemplate>
@@ -166,14 +166,14 @@
                                         <Button Style="{StaticResource GhostButton}" Content="صورت‌حساب" Tag="{Binding Id}"
                                                 Click="Related_Click" Margin="0,0,2,0"/>
                                         <Button Style="{StaticResource GhostButton}" Content="حذف" Tag="{Binding Id}"
-                                                Click="Delete_Click" Margin="0,0,2,0" Foreground="{StaticResource DangerBrush}"
+                                                Click="Delete_Click" Margin="0,0,2,0" Foreground="{DynamicResource DangerBrush}"
                                                 Visibility="{Binding Status, Converter={StaticResource EqualVisibility}, ConverterParameter=Pending}"/>
                                         <Button Style="{StaticResource GhostButton}" Content="وصول" Tag="{Binding Id}"
                                                 Click="Clear_Click" Margin="0,0,2,0"
                                                 Visibility="{Binding Status, Converter={StaticResource EqualVisibility}, ConverterParameter=Pending}"/>
                                         <Button Style="{StaticResource GhostButton}" Content="برگشت" Tag="{Binding Id}"
                                                 Click="Bounce_Click" Margin="0,0,2,0"
-                                                Foreground="{StaticResource DangerBrush}"
+                                                Foreground="{DynamicResource DangerBrush}"
                                                 Visibility="{Binding Status, Converter={StaticResource EqualVisibility}, ConverterParameter=Pending}"/>
                                         <Button Style="{StaticResource GhostButton}" Content="ابطال" Tag="{Binding Id}"
                                                 Click="Cancel_Click"
@@ -184,11 +184,11 @@
                         </DataGridTemplateColumn>
                     </DataGrid.Columns>
                 </DataGrid>
-                <Border x:Name="EmptyPanel" Background="{StaticResource SurfaceBrush}" Visibility="Collapsed">
+                <Border x:Name="EmptyPanel" Background="{DynamicResource SurfaceBrush}" Visibility="Collapsed">
                     <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                        <Border Width="60" Height="60" CornerRadius="18" Background="{StaticResource PrimarySoftBrush}"
+                        <Border Width="60" Height="60" CornerRadius="18" Background="{DynamicResource PrimarySoftBrush}"
                                 HorizontalAlignment="Center">
-                            <TextBlock Text="چ" FontSize="24" FontWeight="Bold" Foreground="{StaticResource PrimaryBrush}"
+                            <TextBlock Text="چ" FontSize="24" FontWeight="Bold" Foreground="{DynamicResource PrimaryBrush}"
                                        HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <TextBlock Text="چکی یافت نشد" FontSize="14" FontWeight="SemiBold" Margin="0,14,0,0"

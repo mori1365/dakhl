@@ -21,7 +21,7 @@
                 </Button>
                 <Button Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Click="NewJournal_Click">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="◧" FontSize="14" Foreground="{StaticResource PrimaryBrush}" Margin="0,0,6,0"
+                        <TextBlock Text="◧" FontSize="14" Foreground="{DynamicResource PrimaryBrush}" Margin="0,0,6,0"
                                    VerticalAlignment="Center"/>
                         <TextBlock Text="سند دستی" VerticalAlignment="Center"/>
                     </StackPanel>
@@ -30,7 +30,7 @@
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
                 <Button Style="{StaticResource GhostButton}" Click="Refresh_Click">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="↻" FontSize="14" Foreground="{StaticResource PrimaryBrush}" Margin="0,0,5,0"
+                        <TextBlock Text="↻" FontSize="14" Foreground="{DynamicResource PrimaryBrush}" Margin="0,0,5,0"
                                    VerticalAlignment="Center"/>
                         <TextBlock Text="به‌روزرسانی" FontSize="10.5" VerticalAlignment="Center"/>
                     </StackPanel>
@@ -41,28 +41,28 @@
         <UniformGrid Grid.Row="1" Columns="4" Margin="0,0,0,14">
             <Border Style="{StaticResource SoftCard}" Margin="0,0,6,0">
                 <StackPanel>
-                    <TextBlock Text="جمع دارایی‌ها" FontSize="10.5" Foreground="{StaticResource MutedBrush}"/>
+                    <TextBlock Text="جمع دارایی‌ها" FontSize="10.5" Foreground="{DynamicResource MutedBrush}"/>
                     <TextBlock x:Name="AssetsText" Text="۰" FontSize="16" FontWeight="Bold" Margin="0,7,0,0"
                                FlowDirection="LeftToRight" TextAlignment="Right"/>
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource SoftCard}" Margin="6,0">
                 <StackPanel>
-                    <TextBlock Text="جمع بدهی‌ها" FontSize="10.5" Foreground="{StaticResource MutedBrush}"/>
+                    <TextBlock Text="جمع بدهی‌ها" FontSize="10.5" Foreground="{DynamicResource MutedBrush}"/>
                     <TextBlock x:Name="LiabilitiesText" Text="۰" FontSize="16" FontWeight="Bold" Margin="0,7,0,0"
-                               Foreground="{StaticResource DangerBrush}" FlowDirection="LeftToRight" TextAlignment="Right"/>
+                               Foreground="{DynamicResource DangerBrush}" FlowDirection="LeftToRight" TextAlignment="Right"/>
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource SoftCard}" Margin="6,0">
                 <StackPanel>
-                    <TextBlock Text="سرمایه و سود" FontSize="10.5" Foreground="{StaticResource MutedBrush}"/>
+                    <TextBlock Text="سرمایه و سود" FontSize="10.5" Foreground="{DynamicResource MutedBrush}"/>
                     <TextBlock x:Name="EquityText" Text="۰" FontSize="16" FontWeight="Bold" Margin="0,7,0,0"
-                               Foreground="{StaticResource SuccessBrush}" FlowDirection="LeftToRight" TextAlignment="Right"/>
+                               Foreground="{DynamicResource SuccessBrush}" FlowDirection="LeftToRight" TextAlignment="Right"/>
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource SoftCard}" Margin="6,0,0,0">
                 <StackPanel>
-                    <TextBlock Text="تعداد حساب‌ها / اسناد" FontSize="10.5" Foreground="{StaticResource MutedBrush}"/>
+                    <TextBlock Text="تعداد حساب‌ها / اسناد" FontSize="10.5" Foreground="{DynamicResource MutedBrush}"/>
                     <TextBlock x:Name="CountText" Text="۰ / ۰" FontSize="17" FontWeight="Bold" Margin="0,5,0,0"
                                FlowDirection="LeftToRight" TextAlignment="Right"/>
                 </StackPanel>
@@ -123,7 +123,7 @@
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <TextBlock Text="{Binding IsPostable, Converter={StaticResource ActiveName}}"
-                                                       FontSize="9.5" Foreground="{StaticResource MutedBrush}"
+                                                       FontSize="9.5" Foreground="{DynamicResource MutedBrush}"
                                                        HorizontalAlignment="Center"/>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
@@ -150,7 +150,7 @@
                                                 <Button Style="{StaticResource GhostButton}" Content="ویرایش" Tag="{Binding Id}"
                                                         Click="EditAccount_Click" Margin="0,0,2,0"/>
                                                 <Button Style="{StaticResource GhostButton}" Content="حذف" Tag="{Binding Id}"
-                                                        Click="DeleteAccount_Click" Foreground="{StaticResource DangerBrush}"/>
+                                                        Click="DeleteAccount_Click" Foreground="{DynamicResource DangerBrush}"/>
                                             </StackPanel>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
@@ -219,7 +219,7 @@
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <TextBlock Text="{Binding Source, Converter={StaticResource SourceName}}"
-                                                       FontSize="10" Foreground="{StaticResource MutedBrush}"/>
+                                                       FontSize="10" Foreground="{DynamicResource MutedBrush}"/>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
@@ -252,7 +252,7 @@
                                                         Click="ReverseJournal_Click" Margin="0,0,2,0"
                                                         Visibility="{Binding Status, Converter={StaticResource EqualVisibility}, ConverterParameter=Posted}"/>
                                                 <Button Style="{StaticResource GhostButton}" Content="حذف" Tag="{Binding Id}"
-                                                        Click="DeleteJournal_Click" Foreground="{StaticResource DangerBrush}"
+                                                        Click="DeleteJournal_Click" Foreground="{DynamicResource DangerBrush}"
                                                         Visibility="{Binding Status, Converter={StaticResource EqualVisibility}, ConverterParameter=Draft}"/>
                                             </StackPanel>
                                         </DataTemplate>

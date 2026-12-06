@@ -5,9 +5,9 @@
         Background="Transparent" ResizeMode="CanResize" WindowStartupLocation="CenterOwner"
         ShowInTaskbar="False" FlowDirection="RightToLeft" FontFamily="{StaticResource AppFont}"
         PreviewKeyDown="Window_PreviewKeyDown">
-    <Border Background="{StaticResource BackgroundBrush}" CornerRadius="16" BorderBrush="{StaticResource DialogBorderBrush}" BorderThickness="1">
+    <Border Background="{DynamicResource BackgroundBrush}" CornerRadius="16" BorderBrush="{DynamicResource DialogBorderBrush}" BorderThickness="1">
         <Border.Effect>
-            <DropShadowEffect BlurRadius="30" ShadowDepth="6" Opacity="0.22" Color="{StaticResource ShadowColor}"/>
+            <DropShadowEffect BlurRadius="30" ShadowDepth="6" Opacity="0.22" Color="{DynamicResource ShadowColor}"/>
         </Border.Effect>
         <Grid>
             <Grid.RowDefinitions>
@@ -16,7 +16,7 @@
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
 
-            <Border Grid.Row="0" Background="{StaticResource SurfaceBrush}" CornerRadius="16,16,0,0" Padding="22,15"
+            <Border Grid.Row="0" Background="{DynamicResource SurfaceBrush}" CornerRadius="16,16,0,0" Padding="22,15"
                     MouseLeftButtonDown="Header_MouseLeftButtonDown">
                 <Grid>
                     <StackPanel HorizontalAlignment="Right">
@@ -28,15 +28,15 @@
                 </Grid>
             </Border>
 
-            <Border Grid.Row="1" Background="{StaticResource TrackBrush}" Padding="20" CornerRadius="0">
+            <Border Grid.Row="1" Background="{DynamicResource TrackBrush}" Padding="20" CornerRadius="0">
                 <Border Background="White" CornerRadius="4">
                     <FlowDocumentReader x:Name="Viewer" ViewingMode="Scroll" Zoom="100"
                                         Background="White" BorderThickness="0"/>
                 </Border>
             </Border>
 
-            <Border Grid.Row="2" Background="{StaticResource SurfaceBrush}" CornerRadius="0,0,16,16" Padding="22,14"
-                    BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0">
+            <Border Grid.Row="2" Background="{DynamicResource SurfaceBrush}" CornerRadius="0,0,16,16" Padding="22,14"
+                    BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0">
                 <Grid>
                     <TextBlock Text="مقیاس نمایش را می‌توانید از نوار ابزار سند تغییر دهید" Style="{StaticResource MutedText}"
                                VerticalAlignment="Center"/>

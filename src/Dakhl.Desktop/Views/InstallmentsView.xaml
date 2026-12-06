@@ -26,7 +26,7 @@
                 </ComboBox>
                 <Button Style="{StaticResource GhostButton}" Margin="8,0,0,0" Click="Refresh_Click">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="↻" FontSize="14" Foreground="{StaticResource PrimaryBrush}" Margin="0,0,5,0"
+                        <TextBlock Text="↻" FontSize="14" Foreground="{DynamicResource PrimaryBrush}" Margin="0,0,5,0"
                                    VerticalAlignment="Center"/>
                         <TextBlock Text="به‌روزرسانی" FontSize="10.5" VerticalAlignment="Center"/>
                     </StackPanel>
@@ -37,30 +37,30 @@
         <UniformGrid Grid.Row="1" Columns="4" Margin="0,0,0,14">
             <Border Style="{StaticResource SoftCard}" Margin="0,0,6,0">
                 <StackPanel>
-                    <TextBlock Text="مانده اقساط دریافتنی" FontSize="10.5" Foreground="{StaticResource MutedBrush}"/>
+                    <TextBlock Text="مانده اقساط دریافتنی" FontSize="10.5" Foreground="{DynamicResource MutedBrush}"/>
                     <TextBlock x:Name="ReceivableText" Text="۰" FontSize="16" FontWeight="Bold" Margin="0,7,0,0"
                                FlowDirection="LeftToRight" TextAlignment="Right"/>
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource SoftCard}" Margin="6,0">
                 <StackPanel>
-                    <TextBlock Text="اقساط معوق" FontSize="10.5" Foreground="{StaticResource MutedBrush}"/>
+                    <TextBlock Text="اقساط معوق" FontSize="10.5" Foreground="{DynamicResource MutedBrush}"/>
                     <TextBlock x:Name="OverdueText" Text="۰" FontSize="16" FontWeight="Bold" Margin="0,7,0,0"
-                               Foreground="{StaticResource DangerBrush}" FlowDirection="LeftToRight" TextAlignment="Right"/>
+                               Foreground="{DynamicResource DangerBrush}" FlowDirection="LeftToRight" TextAlignment="Right"/>
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource SoftCard}" Margin="6,0">
                 <StackPanel>
-                    <TextBlock Text="طرح‌های فعال" FontSize="10.5" Foreground="{StaticResource MutedBrush}"/>
+                    <TextBlock Text="طرح‌های فعال" FontSize="10.5" Foreground="{DynamicResource MutedBrush}"/>
                     <TextBlock x:Name="ActivePlansText" Text="۰" FontSize="19" FontWeight="Bold" Margin="0,5,0,0"/>
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource SoftCard}" Margin="6,0,0,0">
                 <StackPanel>
-                    <TextBlock Text="اقساط پرداخت‌شده" FontSize="10.5" Foreground="{StaticResource MutedBrush}"/>
+                    <TextBlock Text="اقساط پرداخت‌شده" FontSize="10.5" Foreground="{DynamicResource MutedBrush}"/>
                     <TextBlock x:Name="PaidCountText" Text="۰" FontSize="19" FontWeight="Bold" Margin="0,5,0,0"
-                               Foreground="{StaticResource SuccessBrush}"/>
-                    <TextBlock x:Name="PendingCountText" Text="۰" FontSize="9" Foreground="{StaticResource MutedBrush}"
+                               Foreground="{DynamicResource SuccessBrush}"/>
+                    <TextBlock x:Name="PendingCountText" Text="۰" FontSize="9" Foreground="{DynamicResource MutedBrush}"
                                Margin="0,1,0,0"/>
                 </StackPanel>
             </Border>
@@ -76,7 +76,7 @@
                                     <StackPanel>
                                         <TextBlock Text="{Binding Number}" FontSize="11" FontWeight="SemiBold"
                                                    FlowDirection="LeftToRight" TextAlignment="Right"/>
-                                        <TextBlock Text="{Binding InvoiceNumber}" FontSize="9" Foreground="{StaticResource MutedBrush}"
+                                        <TextBlock Text="{Binding InvoiceNumber}" FontSize="9" Foreground="{DynamicResource MutedBrush}"
                                                    FlowDirection="LeftToRight" TextAlignment="Right" Margin="0,2,0,0"/>
                                     </StackPanel>
                                 </DataTemplate>
@@ -87,9 +87,9 @@
                                 <DataTemplate>
                                     <StackPanel>
                                         <TextBlock Text="{Binding PartyName}" FontSize="11" TextTrimming="CharacterEllipsis"/>
-                                        <Border Style="{StaticResource Badge}" Background="{StaticResource SurfaceAltBrush}" Margin="0,3,0,0">
+                                        <Border Style="{StaticResource Badge}" Background="{DynamicResource SurfaceAltBrush}" Margin="0,3,0,0">
                                             <TextBlock Text="{Binding DirectionName}" FontSize="8.5"
-                                                       Foreground="{StaticResource MutedBrush}"/>
+                                                       Foreground="{DynamicResource MutedBrush}"/>
                                         </Border>
                                     </StackPanel>
                                 </DataTemplate>
@@ -107,7 +107,7 @@
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBlock Text="{Binding PaidAmount, Converter={StaticResource Money}}" FontSize="11"
-                                               Foreground="{StaticResource SuccessBrush}" VerticalAlignment="Center"
+                                               Foreground="{DynamicResource SuccessBrush}" VerticalAlignment="Center"
                                                FlowDirection="LeftToRight" TextAlignment="Right"/>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
@@ -116,7 +116,7 @@
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBlock Text="{Binding Remaining, Converter={StaticResource Money}}" FontSize="11.5"
-                                               FontWeight="SemiBold" Foreground="{StaticResource WarningBrush}"
+                                               FontWeight="SemiBold" Foreground="{DynamicResource WarningBrush}"
                                                VerticalAlignment="Center" FlowDirection="LeftToRight" TextAlignment="Right"/>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
@@ -127,7 +127,7 @@
                                     <StackPanel VerticalAlignment="Center">
                                         <ProgressBar Value="{Binding Progress, Mode=OneWay}" Maximum="100" Height="7"/>
                                         <TextBlock Text="{Binding Progress, Converter={StaticResource Percent}}" FontSize="9"
-                                                   Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Left"
+                                                   Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Left"
                                                    Margin="0,3,0,0"/>
                                     </StackPanel>
                                 </DataTemplate>
@@ -165,18 +165,18 @@
                                         <Button Style="{StaticResource GhostButton}" Content="صورت‌حساب" Tag="{Binding Id}"
                                                 Click="Related_Click" Margin="0,0,2,0"/>
                                         <Button Style="{StaticResource GhostButton}" Content="حذف" Tag="{Binding Id}"
-                                                Click="Delete_Click" Foreground="{StaticResource DangerBrush}"/>
+                                                Click="Delete_Click" Foreground="{DynamicResource DangerBrush}"/>
                                     </StackPanel>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
                     </DataGrid.Columns>
                 </DataGrid>
-                <Border x:Name="EmptyPanel" Background="{StaticResource SurfaceBrush}" Visibility="Collapsed">
+                <Border x:Name="EmptyPanel" Background="{DynamicResource SurfaceBrush}" Visibility="Collapsed">
                     <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                        <Border Width="60" Height="60" CornerRadius="18" Background="{StaticResource PrimarySoftBrush}"
+                        <Border Width="60" Height="60" CornerRadius="18" Background="{DynamicResource PrimarySoftBrush}"
                                 HorizontalAlignment="Center">
-                            <TextBlock Text="ق" FontSize="24" FontWeight="Bold" Foreground="{StaticResource PrimaryBrush}"
+                            <TextBlock Text="ق" FontSize="24" FontWeight="Bold" Foreground="{DynamicResource PrimaryBrush}"
                                        HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <TextBlock Text="طرح اقساطی یافت نشد" FontSize="14" FontWeight="SemiBold" Margin="0,14,0,0"

@@ -6,9 +6,9 @@
         Background="Transparent" ResizeMode="CanResize" WindowStartupLocation="CenterOwner"
         ShowInTaskbar="False" FlowDirection="RightToLeft" FontFamily="{StaticResource AppFont}"
         PreviewKeyDown="Window_PreviewKeyDown">
-    <Border Background="{StaticResource BackgroundBrush}" CornerRadius="16" BorderBrush="{StaticResource DialogBorderBrush}" BorderThickness="1">
+    <Border Background="{DynamicResource BackgroundBrush}" CornerRadius="16" BorderBrush="{DynamicResource DialogBorderBrush}" BorderThickness="1">
         <Border.Effect>
-            <DropShadowEffect BlurRadius="30" ShadowDepth="6" Opacity="0.22" Color="{StaticResource ShadowColor}"/>
+            <DropShadowEffect BlurRadius="30" ShadowDepth="6" Opacity="0.22" Color="{DynamicResource ShadowColor}"/>
         </Border.Effect>
         <Grid>
             <Grid.RowDefinitions>
@@ -18,7 +18,7 @@
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
 
-            <Border Grid.Row="0" Background="{StaticResource SurfaceBrush}" CornerRadius="16,16,0,0" Padding="24,17"
+            <Border Grid.Row="0" Background="{DynamicResource SurfaceBrush}" CornerRadius="16,16,0,0" Padding="24,17"
                     MouseLeftButtonDown="Header_MouseLeftButtonDown">
                 <Grid>
                     <StackPanel HorizontalAlignment="Right">
@@ -30,8 +30,8 @@
                 </Grid>
             </Border>
 
-            <Border Grid.Row="1" Background="{StaticResource SurfaceBrush}" Padding="24,0,24,16"
-                    BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1">
+            <Border Grid.Row="1" Background="{DynamicResource SurfaceBrush}" Padding="24,0,24,16"
+                    BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto"/>
@@ -66,28 +66,28 @@
                 <UniformGrid Grid.Row="0" Columns="4" Margin="0,0,0,12">
                     <Border Style="{StaticResource SoftCard}" Margin="0,0,6,0">
                         <StackPanel>
-                            <TextBlock Text="جمع بدهکار دوره" FontSize="10.5" Foreground="{StaticResource MutedBrush}"/>
+                            <TextBlock Text="جمع بدهکار دوره" FontSize="10.5" Foreground="{DynamicResource MutedBrush}"/>
                             <TextBlock x:Name="DebitText" Text="۰" FontSize="15" FontWeight="Bold" Margin="0,6,0,0"
                                        FlowDirection="LeftToRight" TextAlignment="Right"/>
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource SoftCard}" Margin="6,0">
                         <StackPanel>
-                            <TextBlock Text="جمع بستانکار دوره" FontSize="10.5" Foreground="{StaticResource MutedBrush}"/>
+                            <TextBlock Text="جمع بستانکار دوره" FontSize="10.5" Foreground="{DynamicResource MutedBrush}"/>
                             <TextBlock x:Name="CreditText" Text="۰" FontSize="15" FontWeight="Bold" Margin="0,6,0,0"
                                        FlowDirection="LeftToRight" TextAlignment="Right"/>
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource SoftCard}" Margin="6,0">
                         <StackPanel>
-                            <TextBlock Text="مانده پایان دوره" FontSize="10.5" Foreground="{StaticResource MutedBrush}"/>
+                            <TextBlock Text="مانده پایان دوره" FontSize="10.5" Foreground="{DynamicResource MutedBrush}"/>
                             <TextBlock x:Name="ClosingText" Text="۰" FontSize="15" FontWeight="Bold" Margin="0,6,0,0"
                                        FlowDirection="LeftToRight" TextAlignment="Right"/>
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource SoftCard}" Margin="6,0,0,0">
                         <StackPanel>
-                            <TextBlock Text="وضعیت حساب" FontSize="10.5" Foreground="{StaticResource MutedBrush}"/>
+                            <TextBlock Text="وضعیت حساب" FontSize="10.5" Foreground="{DynamicResource MutedBrush}"/>
                             <TextBlock x:Name="StatusText" Text="—" FontSize="13" FontWeight="SemiBold" Margin="0,7,0,0"/>
                         </StackPanel>
                     </Border>
@@ -101,7 +101,7 @@
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <TextBlock Text="{Binding Date, StringFormat={}{0:yyyy/MM/dd}}" FontSize="10.5"
-                                                       FlowDirection="LeftToRight" Foreground="{StaticResource MutedBrush}"/>
+                                                       FlowDirection="LeftToRight" Foreground="{DynamicResource MutedBrush}"/>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
@@ -109,7 +109,7 @@
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <TextBlock Text="{Binding EntryNumber}" FontSize="10.5" FlowDirection="LeftToRight"
-                                                       TextAlignment="Right" Foreground="{StaticResource MutedBrush}"/>
+                                                       TextAlignment="Right" Foreground="{DynamicResource MutedBrush}"/>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
@@ -147,14 +147,14 @@
                             </DataGrid.Columns>
                         </DataGrid>
                         <TextBlock x:Name="EmptyText" Text="گردش حسابی در بازه انتخاب شده وجود ندارد"
-                                   Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Center"
+                                   Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Center"
                                    VerticalAlignment="Center" Visibility="Collapsed"/>
                     </Grid>
                 </Border>
             </Grid>
 
-            <Border Grid.Row="3" Background="{StaticResource SurfaceBrush}" CornerRadius="0,0,16,16" Padding="24,13"
-                    BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0">
+            <Border Grid.Row="3" Background="{DynamicResource SurfaceBrush}" CornerRadius="0,0,16,16" Padding="24,13"
+                    BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0">
                 <Grid>
                     <TextBlock Text="مانده مثبت به معنای بدهکار بودن شخص به شماست" Style="{StaticResource MutedText}"
                                VerticalAlignment="Center"/>

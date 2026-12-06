@@ -5,10 +5,10 @@
         Background="Transparent" ResizeMode="NoResize" WindowStartupLocation="CenterOwner"
         ShowInTaskbar="False" FlowDirection="RightToLeft" FontFamily="{StaticResource AppFont}"
         PreviewKeyDown="Window_PreviewKeyDown">
-    <Border Background="{StaticResource SurfaceBrush}" CornerRadius="18"
-            BorderBrush="{StaticResource DialogBorderBrush}" BorderThickness="1">
+    <Border Background="{DynamicResource SurfaceBrush}" CornerRadius="18"
+            BorderBrush="{DynamicResource DialogBorderBrush}" BorderThickness="1">
         <Border.Effect>
-            <DropShadowEffect BlurRadius="34" ShadowDepth="8" Opacity="0.24" Color="{StaticResource ShadowColor}"/>
+            <DropShadowEffect BlurRadius="34" ShadowDepth="8" Opacity="0.24" Color="{DynamicResource ShadowColor}"/>
         </Border.Effect>
         <Grid>
             <Grid.RowDefinitions>
@@ -17,21 +17,21 @@
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
 
-            <Border Grid.Row="0" Padding="20,16" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1">
+            <Border Grid.Row="0" Padding="20,16" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
-                    <Border Width="38" Height="38" CornerRadius="12" Background="{StaticResource WarningSoftBrush}">
+                    <Border Width="38" Height="38" CornerRadius="12" Background="{DynamicResource WarningSoftBrush}">
                         <TextBlock Text="🔔" FontSize="17" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>
                     <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
                         <TextBlock Text="یادآوری سررسیدها" FontSize="15" FontWeight="SemiBold"
-                                   Foreground="{StaticResource TextBrush}"/>
+                                   Foreground="{DynamicResource TextBrush}"/>
                         <TextBlock x:Name="HeadlineText" Text="" FontSize="10.5"
-                                   Foreground="{StaticResource MutedBrush}" Margin="0,3,0,0"/>
+                                   Foreground="{DynamicResource MutedBrush}" Margin="0,3,0,0"/>
                     </StackPanel>
                     <Button Grid.Column="2" Style="{StaticResource WindowButton}" Content="✕"
                             Click="Close_Click" VerticalAlignment="Top"/>
@@ -57,11 +57,11 @@
                                         <ControlTemplate.Triggers>
                                             <Trigger Property="IsMouseOver" Value="True">
                                                 <Setter TargetName="ItemRoot" Property="Background"
-                                                        Value="{StaticResource SurfaceAltBrush}"/>
+                                                        Value="{DynamicResource SurfaceAltBrush}"/>
                                             </Trigger>
                                             <Trigger Property="IsSelected" Value="True">
                                                 <Setter TargetName="ItemRoot" Property="Background"
-                                                        Value="{StaticResource PrimarySoftBrush}"/>
+                                                        Value="{DynamicResource PrimarySoftBrush}"/>
                                             </Trigger>
                                         </ControlTemplate.Triggers>
                                     </ControlTemplate>
@@ -77,30 +77,30 @@
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
-                                <Border Grid.Column="0" Background="{StaticResource SurfaceAltBrush}" CornerRadius="7"
-                                        Padding="8,4" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
+                                <Border Grid.Column="0" Background="{DynamicResource SurfaceAltBrush}" CornerRadius="7"
+                                        Padding="8,4" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
                                         VerticalAlignment="Center" MinWidth="78">
                                     <TextBlock Text="{Binding Badge}" FontSize="9.5"
-                                               Foreground="{StaticResource MutedBrush}" TextAlignment="Center"/>
+                                               Foreground="{DynamicResource MutedBrush}" TextAlignment="Center"/>
                                 </Border>
                                 <StackPanel Grid.Column="1" Margin="11,0,0,0" VerticalAlignment="Center">
                                     <TextBlock Text="{Binding Title}" FontSize="12.5" FontWeight="SemiBold"
-                                               Foreground="{StaticResource TextBrush}"/>
+                                               Foreground="{DynamicResource TextBrush}"/>
                                     <TextBlock Text="{Binding Subtitle}" FontSize="10"
-                                               Foreground="{StaticResource MutedBrush}" Margin="0,2,0,0"
+                                               Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0"
                                                TextTrimming="CharacterEllipsis"/>
                                 </StackPanel>
                                 <StackPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Left">
                                     <TextBlock Text="{Binding AmountText}" FontSize="11.5" FontWeight="SemiBold"
-                                               Foreground="{StaticResource TextBrush}" HorizontalAlignment="Left"/>
+                                               Foreground="{DynamicResource TextBrush}" HorizontalAlignment="Left"/>
                                     <TextBlock Text="{Binding DueText}" FontSize="9.5"
                                                HorizontalAlignment="Left" Margin="0,2,0,0">
                                         <TextBlock.Style>
                                             <Style TargetType="TextBlock">
-                                                <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+                                                <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding IsOverdue}" Value="True">
-                                                        <Setter Property="Foreground" Value="{StaticResource DangerBrush}"/>
+                                                        <Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/>
                                                         <Setter Property="FontWeight" Value="SemiBold"/>
                                                     </DataTrigger>
                                                 </Style.Triggers>
@@ -114,20 +114,20 @@
                 </ListBox>
                 <StackPanel x:Name="EmptyPanel" VerticalAlignment="Center" HorizontalAlignment="Center"
                             Visibility="Collapsed">
-                    <TextBlock Text="✓" FontSize="34" Foreground="{StaticResource SuccessBrush}"
+                    <TextBlock Text="✓" FontSize="34" Foreground="{DynamicResource SuccessBrush}"
                                HorizontalAlignment="Center"/>
                     <TextBlock Text="همه چیز مرتب است" FontSize="13" FontWeight="SemiBold" Margin="0,8,0,0"
                                HorizontalAlignment="Center"/>
                     <TextBlock Text="در روزهای آینده هیچ سررسید باز یا گذشته‌ای وجود ندارد."
-                               FontSize="10.5" Foreground="{StaticResource MutedBrush}" Margin="0,4,0,0"
+                               FontSize="10.5" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,0"
                                HorizontalAlignment="Center"/>
                 </StackPanel>
             </Grid>
 
-            <Border Grid.Row="2" Padding="20,12" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0">
+            <Border Grid.Row="2" Padding="20,12" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0">
                 <Grid>
                     <TextBlock Text="روی هر مورد دوبار کلیک کنید تا به صفحه مربوطه بروید."
-                               FontSize="10" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"/>
+                               FontSize="10" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
                     <Button Style="{StaticResource SecondaryButton}" Content="بستن" Width="90"
                             HorizontalAlignment="Left" Click="Close_Click"/>
                 </Grid>

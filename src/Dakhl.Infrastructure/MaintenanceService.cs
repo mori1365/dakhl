@@ -18,7 +18,8 @@ public sealed class MaintenanceService : IMaintenanceService
     {
         "company_name", "company_phone", "company_economic_code",
         "company_address", "invoice_footer",
-        "auto_backup_enabled", "backup_retention", "reminders_dismissed_date"
+        "auto_backup_enabled", "backup_retention", "reminders_dismissed_date",
+        "theme", "animations"
     };
 
     private const int DefaultRetention = 30;

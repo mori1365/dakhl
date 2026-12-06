@@ -18,8 +18,8 @@
                 <Border Grid.Column="0" Style="{StaticResource Card}" Padding="20">
                     <StackPanel>
                         <StackPanel Orientation="Horizontal">
-                            <Border Width="36" Height="36" CornerRadius="11" Background="{StaticResource PrimarySoftBrush}">
-                                <TextBlock Text="▤" FontSize="17" Foreground="{StaticResource PrimaryBrush}"
+                            <Border Width="36" Height="36" CornerRadius="11" Background="{DynamicResource PrimarySoftBrush}">
+                                <TextBlock Text="▤" FontSize="17" Foreground="{DynamicResource PrimaryBrush}"
                                            HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Border>
                             <StackPanel Margin="10,0,0,0">
@@ -76,8 +76,8 @@
                 <Border Grid.Column="2" Style="{StaticResource Card}" Padding="20">
                     <StackPanel>
                         <StackPanel Orientation="Horizontal">
-                            <Border Width="36" Height="36" CornerRadius="11" Background="{StaticResource InfoSoftBrush}">
-                                <TextBlock Text="▥" FontSize="17" Foreground="{StaticResource InfoBrush}"
+                            <Border Width="36" Height="36" CornerRadius="11" Background="{DynamicResource InfoSoftBrush}">
+                                <TextBlock Text="▥" FontSize="17" Foreground="{DynamicResource InfoBrush}"
                                            HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Border>
                             <StackPanel Margin="10,0,0,0">
@@ -88,7 +88,7 @@
                         </StackPanel>
 
                         <TextBlock Text="مسیر فایل پایگاه داده" Style="{StaticResource FieldLabel}" Margin="0,18,0,0"/>
-                        <Border Background="{StaticResource SurfaceAltBrush}" CornerRadius="9" Padding="11,9">
+                        <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="9" Padding="11,9">
                             <TextBlock x:Name="DatabasePathText" Text="" FontSize="9.5" TextWrapping="Wrap"
                                        FlowDirection="LeftToRight" TextAlignment="Left"/>
                         </Border>
@@ -140,6 +140,60 @@
             </Grid>
 
             <!-- ============================================================
+                 Appearance
+                 ============================================================ -->
+            <Border Style="{StaticResource Card}" Padding="20" Margin="0,16,0,0">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <Grid>
+                        <StackPanel Orientation="Horizontal">
+                            <Border Width="36" Height="36" CornerRadius="11" Background="{DynamicResource PrimarySoftBrush}">
+                                <TextBlock Text="◐" FontSize="17" Foreground="{DynamicResource PrimaryBrush}"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <StackPanel Margin="10,0,0,0">
+                                <TextBlock Text="ظاهر برنامه" FontSize="13" FontWeight="SemiBold"/>
+                                <TextBlock Text="حالت رنگی و انیمیشن‌ها بلافاصله اعمال و ذخیره می‌شوند"
+                                           Style="{StaticResource MutedText}" Margin="0,3,0,0"/>
+                            </StackPanel>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
+                            <RadioButton x:Name="LightThemeOption" GroupName="AppTheme" Style="{StaticResource OptionCard}"
+                                         Width="148" Margin="0,0,8,0" Checked="Theme_Changed">
+                                <StackPanel>
+                                    <TextBlock Text="روشن" FontSize="12" FontWeight="SemiBold"/>
+                                    <TextBlock Text="پیش‌فرض روز" Style="{StaticResource MutedText}" FontSize="9.5"
+                                               Margin="0,2,0,0"/>
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton x:Name="DarkThemeOption" GroupName="AppTheme" Style="{StaticResource OptionCard}"
+                                         Width="148" Checked="Theme_Changed">
+                                <StackPanel>
+                                    <TextBlock Text="تیره" FontSize="12" FontWeight="SemiBold"/>
+                                    <TextBlock Text="مناسب نور کم" Style="{StaticResource MutedText}" FontSize="9.5"
+                                               Margin="0,2,0,0"/>
+                                </StackPanel>
+                            </RadioButton>
+                        </StackPanel>
+                    </Grid>
+                    <Grid Grid.Row="1" Margin="0,14,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <CheckBox x:Name="AnimationsCheck" FontSize="11.5" VerticalAlignment="Center"
+                                  Content="انیمیشن‌های نرم برای جابه‌جایی صفحه‌ها و باز شدن پنجره‌ها"
+                                  Checked="Animations_Changed" Unchecked="Animations_Changed"/>
+                        <TextBlock Grid.Column="1" x:Name="AppearanceHint" Text="" Style="{StaticResource MutedText}"
+                                   Margin="12,0,0,0" VerticalAlignment="Center"/>
+                    </Grid>
+                </Grid>
+            </Border>
+
+            <!-- ============================================================
                  Backup + restore
                  ============================================================ -->
             <Border Style="{StaticResource Card}" Padding="0" Margin="0,16,0,0">
@@ -151,8 +205,8 @@
 
                     <Grid Grid.Row="0" Margin="20,18,20,0">
                         <StackPanel Orientation="Horizontal">
-                            <Border Width="36" Height="36" CornerRadius="11" Background="{StaticResource PrimarySoftBrush}">
-                                <TextBlock Text="⇅" FontSize="17" Foreground="{StaticResource PrimaryBrush}"
+                            <Border Width="36" Height="36" CornerRadius="11" Background="{DynamicResource PrimarySoftBrush}">
+                                <TextBlock Text="⇅" FontSize="17" Foreground="{DynamicResource PrimaryBrush}"
                                            HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Border>
                             <StackPanel Margin="10,0,0,0">
@@ -174,8 +228,8 @@
                         <Border Grid.Column="0" Style="{StaticResource SoftCard}" Padding="16">
                             <StackPanel>
                                 <StackPanel Orientation="Horizontal">
-                                    <Border Width="30" Height="30" CornerRadius="9" Background="{StaticResource SurfaceBrush}">
-                                        <TextBlock Text="⇩" FontSize="14" Foreground="{StaticResource PrimaryBrush}"
+                                    <Border Width="30" Height="30" CornerRadius="9" Background="{DynamicResource SurfaceBrush}">
+                                        <TextBlock Text="⇩" FontSize="14" Foreground="{DynamicResource PrimaryBrush}"
                                                    HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                     </Border>
                                     <StackPanel Margin="9,0,0,0" VerticalAlignment="Center">
@@ -194,7 +248,7 @@
                                 <Button Style="{StaticResource SecondaryButton}" Margin="0,8,0,0"
                                         Content="ذخیره در محل دلخواه" Click="ExportBackup_Click"/>
                                 <TextBlock Text="نسخه‌ها به‌صورت پیش‌فرض در پوشه پشتیبان‌ها ذخیره می‌شوند."
-                                           FontSize="9.5" Foreground="{StaticResource MutedBrush}"
+                                           FontSize="9.5" Foreground="{DynamicResource MutedBrush}"
                                            TextWrapping="Wrap" Margin="0,10,0,0"/>
                             </StackPanel>
                         </Border>
@@ -203,8 +257,8 @@
                         <Border Grid.Column="2" Style="{StaticResource SoftCard}" Padding="16">
                             <StackPanel>
                                 <StackPanel Orientation="Horizontal">
-                                    <Border Width="30" Height="30" CornerRadius="9" Background="{StaticResource SurfaceBrush}">
-                                        <TextBlock Text="⇧" FontSize="14" Foreground="{StaticResource InfoBrush}"
+                                    <Border Width="30" Height="30" CornerRadius="9" Background="{DynamicResource SurfaceBrush}">
+                                        <TextBlock Text="⇧" FontSize="14" Foreground="{DynamicResource InfoBrush}"
                                                    HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                     </Border>
                                     <StackPanel Margin="9,0,0,0" VerticalAlignment="Center">
@@ -218,9 +272,9 @@
                                         Content="بازیابی از فایل" Click="RestoreFile_Click"/>
                                 <Button Style="{StaticResource GhostButton}" Margin="0,8,0,0"
                                         Content="بازکردن پوشه پشتیبان‌ها" Click="OpenFolder_Click"/>
-                                <Border Background="{StaticResource SurfaceBrush}" CornerRadius="8" Padding="10,8" Margin="0,10,0,0">
+                                <Border Background="{DynamicResource SurfaceBrush}" CornerRadius="8" Padding="10,8" Margin="0,10,0,0">
                                     <TextBlock Text="پیش از هر بازیابی، به‌صورت خودکار از داده فعلی نسخه پشتیبان ساخته می‌شود."
-                                               FontSize="9.5" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"/>
+                                               FontSize="9.5" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"/>
                                 </Border>
                             </StackPanel>
                         </Border>
@@ -234,8 +288,8 @@
             <Border Style="{StaticResource Card}" Padding="20" Margin="0,16,0,0">
                 <StackPanel>
                     <StackPanel Orientation="Horizontal">
-                        <Border Width="36" Height="36" CornerRadius="11" Background="{StaticResource TealSoftBrush}">
-                            <TextBlock Text="↻" FontSize="17" Foreground="{StaticResource TealBrush}"
+                        <Border Width="36" Height="36" CornerRadius="11" Background="{DynamicResource TealSoftBrush}">
+                            <TextBlock Text="↻" FontSize="17" Foreground="{DynamicResource TealBrush}"
                                        HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <StackPanel Margin="10,0,0,0">
@@ -264,7 +318,7 @@
                         </StackPanel>
                     </Grid>
 
-                    <Border Background="{StaticResource SurfaceAltBrush}" CornerRadius="10" Padding="12,10" Margin="0,14,0,0">
+                    <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="10" Padding="12,10" Margin="0,14,0,0">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto"/>
@@ -272,7 +326,7 @@
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <Ellipse x:Name="IntegrityDot" Grid.Column="0" Width="9" Height="9"
-                                     Fill="{StaticResource SuccessBrush}" VerticalAlignment="Center"/>
+                                     Fill="{DynamicResource SuccessBrush}" VerticalAlignment="Center"/>
                             <StackPanel Grid.Column="1" Margin="8,0,0,0">
                                 <TextBlock Text="سلامت پایگاه داده" Style="{StaticResource MutedText}"/>
                                 <TextBlock x:Name="IntegrityText" Text="—" FontSize="11" FontWeight="SemiBold"
@@ -323,8 +377,8 @@
                     </Grid.RowDefinitions>
                     <Grid Grid.Row="0" Margin="20,16,20,12">
                         <StackPanel Orientation="Horizontal">
-                            <Border Width="34" Height="34" CornerRadius="10" Background="{StaticResource WarningSoftBrush}">
-                                <TextBlock Text="◷" FontSize="16" Foreground="{StaticResource WarningBrush}"
+                            <Border Width="34" Height="34" CornerRadius="10" Background="{DynamicResource WarningSoftBrush}">
+                                <TextBlock Text="◷" FontSize="16" Foreground="{DynamicResource WarningBrush}"
                                            HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Border>
                             <StackPanel Margin="10,0,0,0">
@@ -335,7 +389,7 @@
                         </StackPanel>
                         <Button Style="{StaticResource GhostButton}" HorizontalAlignment="Left" Click="Refresh_Click">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="↻" FontSize="13" Foreground="{StaticResource PrimaryBrush}" Margin="0,0,5,0"
+                                <TextBlock Text="↻" FontSize="13" Foreground="{DynamicResource PrimaryBrush}" Margin="0,0,5,0"
                                            VerticalAlignment="Center"/>
                                 <TextBlock Text="به‌روزرسانی" FontSize="10.5" VerticalAlignment="Center"/>
                             </StackPanel>
@@ -357,19 +411,24 @@
                                                 <Button Style="{StaticResource GhostButton}" Content="بازیابی" Tag="{Binding Path}"
                                                         Click="RestoreSelected_Click" Margin="0,0,2,0"/>
                                                 <Button Style="{StaticResource GhostButton}" Content="حذف" Tag="{Binding Path}"
-                                                        Click="DeleteBackup_Click" Foreground="{StaticResource DangerBrush}"/>
+                                                        Click="DeleteBackup_Click" Foreground="{DynamicResource DangerBrush}"/>
                                             </StackPanel>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
                             </DataGrid.Columns>
                         </DataGrid>
-                        <Border x:Name="BackupEmptyPanel" Background="{StaticResource SurfaceBrush}" Visibility="Collapsed">
+                        <Border x:Name="BackupEmptyPanel" Background="{DynamicResource SurfaceBrush}" Visibility="Collapsed">
                             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                                <TextBlock Text="هنوز نسخه پشتیبانی ساخته نشده است" Style="{StaticResource MutedText}"
-                                           HorizontalAlignment="Center"/>
+                                <Border Width="52" Height="52" CornerRadius="16" Background="{DynamicResource PrimarySoftBrush}"
+                                        HorizontalAlignment="Center">
+                                    <TextBlock Text="پ" FontSize="21" FontWeight="Bold" Foreground="{DynamicResource PrimaryBrush}"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <TextBlock Text="هنوز نسخه پشتیبانی ساخته نشده است" FontSize="13" FontWeight="SemiBold"
+                                           Margin="0,12,0,0" HorizontalAlignment="Center"/>
                                 <TextBlock Text="با دکمه «ایجاد نسخه پشتیبان» اولین نسخه را بسازید"
-                                           FontSize="9.5" Foreground="{StaticResource MutedBrush}" Margin="0,5,0,0"
+                                           Style="{StaticResource MutedText}" Margin="0,4,0,0"
                                            HorizontalAlignment="Center"/>
                             </StackPanel>
                         </Border>
@@ -380,7 +439,7 @@
             <!-- ============================================================
                  Danger zone: reset
                  ============================================================ -->
-            <Border Background="{StaticResource DangerSoftBrush}" BorderBrush="{StaticResource DangerBorderBrush}" BorderThickness="1" CornerRadius="14"
+            <Border Background="{DynamicResource DangerSoftBrush}" BorderBrush="{DynamicResource DangerBorderBrush}" BorderThickness="1" CornerRadius="14"
                     Padding="20" Margin="0,16,0,0">
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -388,16 +447,16 @@
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
-                    <Border Grid.Column="0" Width="40" Height="40" CornerRadius="12" Background="{StaticResource DangerChipBrush}"
+                    <Border Grid.Column="0" Width="40" Height="40" CornerRadius="12" Background="{DynamicResource DangerChipBrush}"
                             VerticalAlignment="Top">
-                        <TextBlock Text="!" FontSize="19" FontWeight="Bold" Foreground="{StaticResource DangerBrush}"
+                        <TextBlock Text="!" FontSize="19" FontWeight="Bold" Foreground="{DynamicResource DangerBrush}"
                                    HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>
                     <StackPanel Grid.Column="1" Margin="12,0,0,0">
                         <TextBlock Text="ریست کلی داده‌ها" FontSize="13" FontWeight="SemiBold"
-                                   Foreground="{StaticResource DangerBrush}"/>
+                                   Foreground="{DynamicResource DangerBrush}"/>
                         <TextBlock Text="تمام فاکتورها، اسناد، تراکنش‌ها، چک‌ها، اقساط و اطلاعات کسب‌وکار پاک می‌شوند و فقط حساب‌های پایه و کالاهای نمونه بازسازی می‌شوند. این عملیات قابل بازگشت نیست، اما پیش از اجرا یک نسخه پشتیبان خودکار ساخته می‌شود."
-                                   FontSize="10.5" Foreground="{StaticResource TextBrush}" TextWrapping="Wrap"
+                                   FontSize="10.5" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap"
                                    LineHeight="22" Margin="0,5,0,0"/>
                     </StackPanel>
                     <Button Grid.Column="2" Style="{StaticResource DangerButton}" Width="150" Content="ریست کلی"
@@ -412,7 +471,7 @@
                 <StackPanel>
                     <TextBlock Text="درباره سامانه" FontSize="13" FontWeight="SemiBold"/>
                     <TextBlock Text="دخل یک سامانه حسابداری یکپارچه و کاملاً محلی برای مدیریت حساب‌ها، طرف‌حساب‌ها، فاکتورها، چک‌ها، اقساط و خزانه است. تمام اسناد به‌صورت خودکار با اصول دفترداری دوطرفه ثبت می‌شوند."
-                               FontSize="10.5" Foreground="{StaticResource TextBrush}" TextWrapping="Wrap"
+                               FontSize="10.5" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap"
                                Margin="0,10,0,0" LineHeight="23"/>
                     <Grid Margin="0,12,0,0">
                         <Grid.ColumnDefinitions>

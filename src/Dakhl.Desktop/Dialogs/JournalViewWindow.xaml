@@ -5,9 +5,9 @@
         Background="Transparent" ResizeMode="CanResize" WindowStartupLocation="CenterOwner"
         MinWidth="780" MinHeight="560" ShowInTaskbar="False" FlowDirection="RightToLeft"
         FontFamily="{StaticResource AppFont}" PreviewKeyDown="Window_PreviewKeyDown">
-    <Border Background="{StaticResource BackgroundBrush}" CornerRadius="16" BorderBrush="{StaticResource DialogBorderBrush}" BorderThickness="1">
+    <Border Background="{DynamicResource BackgroundBrush}" CornerRadius="16" BorderBrush="{DynamicResource DialogBorderBrush}" BorderThickness="1">
         <Border.Effect>
-            <DropShadowEffect BlurRadius="30" ShadowDepth="5" Opacity="0.22" Color="{StaticResource ShadowColor}"/>
+            <DropShadowEffect BlurRadius="30" ShadowDepth="5" Opacity="0.22" Color="{DynamicResource ShadowColor}"/>
         </Border.Effect>
         <Grid>
             <Grid.RowDefinitions>
@@ -15,7 +15,7 @@
                 <RowDefinition Height="*"/>
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
-            <Border Grid.Row="0" Background="{StaticResource SurfaceBrush}" CornerRadius="16,16,0,0" Padding="22,15"
+            <Border Grid.Row="0" Background="{DynamicResource SurfaceBrush}" CornerRadius="16,16,0,0" Padding="22,15"
                     MouseLeftButtonDown="Header_MouseLeftButtonDown">
                 <Grid>
                     <StackPanel>
@@ -79,8 +79,8 @@
                 </Border>
             </Grid>
 
-            <Border Grid.Row="2" Background="{StaticResource SurfaceBrush}" CornerRadius="0,0,16,16" Padding="22,13"
-                    BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0">
+            <Border Grid.Row="2" Background="{DynamicResource SurfaceBrush}" CornerRadius="0,0,16,16" Padding="22,13"
+                    BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0">
                 <Grid>
                     <TextBlock x:Name="FooterText" Style="{StaticResource MutedText}" VerticalAlignment="Center"/>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
@@ -88,7 +88,7 @@
                                 Click="Reverse_Click" Margin="0,0,8,0"/>
                         <Button Style="{StaticResource SecondaryButton}" Width="115" Click="Print_Click" Margin="0,0,8,0">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="⎙" FontSize="14" Foreground="{StaticResource PrimaryBrush}" Margin="0,0,5,0"
+                                <TextBlock Text="⎙" FontSize="14" Foreground="{DynamicResource PrimaryBrush}" Margin="0,0,5,0"
                                            VerticalAlignment="Center"/>
                                 <TextBlock Text="چاپ" VerticalAlignment="Center"/>
                             </StackPanel>

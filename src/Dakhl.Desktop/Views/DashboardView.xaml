@@ -9,16 +9,16 @@
             <UniformGrid Columns="4" Margin="0,0,0,16">
                 <controls:KpiCard x:Name="KpiSales" Title="فروش امروز" Value="۰" Caption="در مقایسه با دیروز"
                                   Icon="M4,20 V10 M10,20 V4 M16,20 V14 M22,20 H2"
-                                  Accent="{StaticResource PrimaryBrush}" AccentSoft="{StaticResource PrimarySoftBrush}" Margin="0,0,8,0"/>
+                                  Accent="{DynamicResource PrimaryBrush}" AccentSoft="{DynamicResource PrimarySoftBrush}" Margin="0,0,8,0"/>
                 <controls:KpiCard x:Name="KpiReceivable" Title="مانده مطالبات" Value="۰" Caption="حساب‌های دریافتنی"
                                   Icon="M4,7 H20 M16,3 L20,7 L16,11 M20,17 H4 M8,13 L4,17 L8,21"
-                                  Accent="{StaticResource InfoBrush}" AccentSoft="{StaticResource InfoSoftBrush}" Margin="0,0,8,0"/>
+                                  Accent="{DynamicResource InfoBrush}" AccentSoft="{DynamicResource InfoSoftBrush}" Margin="0,0,8,0"/>
                 <controls:KpiCard x:Name="KpiCash" Title="موجودی نقدینگی" Value="۰" Caption="جمع بانک و صندوق"
                                   Icon="M3,9 L12,3 L21,9 M5,9 V19 M9,9 V19 M15,9 V19 M19,9 V19 M3,21 H21"
-                                  Accent="{StaticResource TealBrush}" AccentSoft="{StaticResource TealSoftBrush}" Margin="0,0,8,0"/>
+                                  Accent="{DynamicResource TealBrush}" AccentSoft="{DynamicResource TealSoftBrush}" Margin="0,0,8,0"/>
                 <controls:KpiCard x:Name="KpiProfit" Title="سود خالص سال" Value="۰" Caption="درآمد منهای هزینه"
                                   Icon="M12,2 V22 M17,6 C17,4 14.5,3 12,3 C9.5,3 7,4.3 7,6.7 C7,9 9,10 12,10.8 C15,11.6 17,12.6 17,15 C17,17.4 14.5,19 12,19 C9.5,19 7,18 7,16"
-                                  Accent="{StaticResource AccentBrush}" AccentSoft="{StaticResource AccentSoftBrush}"/>
+                                  Accent="{DynamicResource AccentBrush}" AccentSoft="{DynamicResource AccentSoftBrush}"/>
             </UniformGrid>
 
             <Grid Margin="0,0,0,16">
@@ -41,22 +41,22 @@
                                 <TextBlock Text="شش ماه اخیر — مبالغ به تومان" Style="{StaticResource MutedText}" Margin="0,4,0,0"/>
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Top">
-                                <Border Background="{StaticResource PrimarySoftBrush}" CornerRadius="20" Padding="9,4">
+                                <Border Background="{DynamicResource PrimarySoftBrush}" CornerRadius="20" Padding="9,4">
                                     <StackPanel Orientation="Horizontal">
-                                        <Ellipse Width="7" Height="7" Fill="{StaticResource PrimaryBrush}" VerticalAlignment="Center"/>
-                                        <TextBlock Text="فروش" FontSize="10.5" Foreground="{StaticResource PrimaryDarkBrush}" Margin="5,0,0,0"/>
+                                        <Ellipse Width="7" Height="7" Fill="{DynamicResource PrimaryBrush}" VerticalAlignment="Center"/>
+                                        <TextBlock Text="فروش" FontSize="10.5" Foreground="{DynamicResource PrimaryDarkBrush}" Margin="5,0,0,0"/>
                                     </StackPanel>
                                 </Border>
-                                <Border Background="{StaticResource AccentSoftBrush}" CornerRadius="20" Padding="9,4" Margin="6,0,0,0">
+                                <Border Background="{DynamicResource AccentSoftBrush}" CornerRadius="20" Padding="9,4" Margin="6,0,0,0">
                                     <StackPanel Orientation="Horizontal">
-                                        <Ellipse Width="7" Height="7" Fill="{StaticResource AccentBrush}" VerticalAlignment="Center"/>
-                                        <TextBlock Text="خرید" FontSize="10.5" Foreground="{StaticResource WarningBrush}" Margin="5,0,0,0"/>
+                                        <Ellipse Width="7" Height="7" Fill="{DynamicResource AccentBrush}" VerticalAlignment="Center"/>
+                                        <TextBlock Text="خرید" FontSize="10.5" Foreground="{DynamicResource WarningBrush}" Margin="5,0,0,0"/>
                                     </StackPanel>
                                 </Border>
                             </StackPanel>
                         </Grid>
 
-                        <Border Grid.Row="1" Background="{StaticResource SurfaceAltBrush}" BorderBrush="{StaticResource DividerBrush}"
+                        <Border Grid.Row="1" Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource DividerBrush}"
                                 BorderThickness="1" CornerRadius="12" Margin="0,16,0,0" Padding="16,14,16,8" MinHeight="230">
                             <Grid>
                                 <Grid.RowDefinitions>
@@ -70,10 +70,10 @@
                                         <RowDefinition Height="*"/>
                                         <RowDefinition Height="*"/>
                                     </Grid.RowDefinitions>
-                                    <Border Grid.Row="0" BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,0,0,1"/>
-                                    <Border Grid.Row="1" BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,0,0,1"/>
-                                    <Border Grid.Row="2" BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,0,0,1"/>
-                                    <Border Grid.Row="3" BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,0,0,1"/>
+                                    <Border Grid.Row="0" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1"/>
+                                    <Border Grid.Row="1" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1"/>
+                                    <Border Grid.Row="2" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1"/>
+                                    <Border Grid.Row="3" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1"/>
                                     <ItemsControl x:Name="ChartItems" Grid.RowSpan="4" VerticalAlignment="Stretch"
                                                   FlowDirection="LeftToRight" Margin="0,6,0,0">
                                         <ItemsControl.ItemsPanel>
@@ -92,23 +92,33 @@
                                                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center"
                                                                     VerticalAlignment="Bottom">
                                                             <Border Width="17" Height="{Binding SalesHeight}" CornerRadius="5,5,0,0"
-                                                                    Background="{StaticResource SalesBarBrush}" Margin="0,0,4,0"
+                                                                    Background="{DynamicResource SalesBarBrush}" Margin="0,0,4,0"
                                                                     ToolTip="{Binding SalesText}"/>
                                                             <Border Width="17" Height="{Binding PurchaseHeight}" CornerRadius="5,5,0,0"
-                                                                    Background="{StaticResource PurchaseBarBrush}" ToolTip="{Binding PurchaseText}"/>
+                                                                    Background="{DynamicResource PurchaseBarBrush}" ToolTip="{Binding PurchaseText}"/>
                                                         </StackPanel>
                                                     </Grid>
                                                     <TextBlock Grid.Row="1" Text="{Binding Label}" FontSize="10.5"
-                                                               Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Center"
+                                                               Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Center"
                                                                VerticalAlignment="Bottom" FlowDirection="RightToLeft"/>
                                                 </Grid>
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
                                 </Grid>
-                                <TextBlock x:Name="ChartEmptyText" Grid.Row="0" Text="داده‌ای برای نمایش وجود ندارد"
-                                           Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Center"
-                                           VerticalAlignment="Center" Visibility="Collapsed"/>
+                                <StackPanel x:Name="ChartEmptyText" Grid.Row="0" Visibility="Collapsed"
+                                            HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <Border Width="46" Height="46" CornerRadius="14" Background="{DynamicResource PrimarySoftBrush}"
+                                            HorizontalAlignment="Center">
+                                        <TextBlock Text="ن" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource PrimaryBrush}"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <TextBlock Text="داده کافی برای نمودار نیست" FontSize="12.5" FontWeight="SemiBold"
+                                               Margin="0,10,0,0" HorizontalAlignment="Center"/>
+                                    <TextBlock Text="با ثبت فاکتور، روند خرید و فروش اینجا شکل می‌گیرد"
+                                               Style="{StaticResource MutedText}" Margin="0,4,0,0"
+                                               HorizontalAlignment="Center"/>
+                                </StackPanel>
                             </Grid>
                         </Border>
 
@@ -139,36 +149,36 @@
 
                         <Grid Grid.Row="2" Margin="0,20,0,0">
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                                <Border Width="24" Height="24" CornerRadius="8" Background="{StaticResource InfoSoftBrush}">
-                                    <TextBlock Text="ب" FontSize="10.5" FontWeight="Bold" Foreground="{StaticResource InfoBrush}"
+                                <Border Width="24" Height="24" CornerRadius="8" Background="{DynamicResource InfoSoftBrush}">
+                                    <TextBlock Text="ب" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource InfoBrush}"
                                                HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </Border>
-                                <TextBlock Text="موجودی بانک‌ها" FontSize="11" Foreground="{StaticResource MutedBrush}"
+                                <TextBlock Text="موجودی بانک‌ها" FontSize="11" Foreground="{DynamicResource MutedBrush}"
                                            Margin="7,0,0,0" VerticalAlignment="Center"/>
                             </StackPanel>
                             <TextBlock x:Name="BankAmountText" HorizontalAlignment="Left" FontSize="12.5" FontWeight="SemiBold"
                                        VerticalAlignment="Center" FlowDirection="LeftToRight"
                                        ToolTip="{Binding RelativeSource={RelativeSource Self}, Path=Text}"/>
                         </Grid>
-                        <ProgressBar x:Name="BankBar" Grid.Row="3" Height="7" Margin="0,8,0,14" Foreground="{StaticResource InfoBrush}"/>
+                        <ProgressBar x:Name="BankBar" Grid.Row="3" Height="7" Margin="0,8,0,14" Foreground="{DynamicResource InfoBrush}"/>
 
                         <Grid Grid.Row="4" Margin="0,0,0,0">
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                                <Border Width="24" Height="24" CornerRadius="8" Background="{StaticResource PrimarySoftBrush}">
-                                    <TextBlock Text="ص" FontSize="10.5" FontWeight="Bold" Foreground="{StaticResource PrimaryDarkBrush}"
+                                <Border Width="24" Height="24" CornerRadius="8" Background="{DynamicResource PrimarySoftBrush}">
+                                    <TextBlock Text="ص" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource PrimaryDarkBrush}"
                                                HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </Border>
-                                <TextBlock Text="موجودی صندوق‌ها" FontSize="11" Foreground="{StaticResource MutedBrush}"
+                                <TextBlock Text="موجودی صندوق‌ها" FontSize="11" Foreground="{DynamicResource MutedBrush}"
                                            Margin="7,0,0,0" VerticalAlignment="Center"/>
                             </StackPanel>
                             <TextBlock x:Name="CashAmountText" HorizontalAlignment="Left" FontSize="12.5" FontWeight="SemiBold"
                                        VerticalAlignment="Center" FlowDirection="LeftToRight"
                                        ToolTip="{Binding RelativeSource={RelativeSource Self}, Path=Text}"/>
                         </Grid>
-                        <ProgressBar x:Name="CashBar" Grid.Row="5" Height="7" Margin="0,8,0,0" Foreground="{StaticResource PrimaryBrush}"/>
+                        <ProgressBar x:Name="CashBar" Grid.Row="5" Height="7" Margin="0,8,0,0" Foreground="{DynamicResource PrimaryBrush}"/>
 
                         <StackPanel Grid.Row="6" Margin="0,20,0,0" VerticalAlignment="Bottom">
-                            <Border Background="{StaticResource SurfaceAltBrush}" BorderBrush="{StaticResource BorderBrush}"
+                            <Border Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource BorderBrush}"
                                     BorderThickness="1" CornerRadius="12" Padding="10" Margin="0,0,0,8">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
@@ -176,15 +186,15 @@
                                         <ColumnDefinition Width="*"/>
                                         <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
-                                    <Border Width="30" Height="30" CornerRadius="10" Background="{StaticResource WarningSoftBrush}">
+                                    <Border Width="30" Height="30" CornerRadius="10" Background="{DynamicResource WarningSoftBrush}">
                                         <Path Width="15" Height="15" Stretch="Uniform"
                                               Data="M4,3 H20 V21 H4 Z M7,7 H17 M7,12 H17 M7,16 H13"
-                                              Stroke="{StaticResource WarningBrush}" StrokeThickness="1.6"
+                                              Stroke="{DynamicResource WarningBrush}" StrokeThickness="1.6"
                                               StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
                                               Fill="Transparent" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                     </Border>
                                     <StackPanel Grid.Column="1" Margin="8,0,4,0" VerticalAlignment="Center">
-                                        <TextBlock Text="چک‌های در جریان" FontSize="10.5" Foreground="{StaticResource MutedBrush}"/>
+                                        <TextBlock Text="چک‌های در جریان" FontSize="10.5" Foreground="{DynamicResource MutedBrush}"/>
                                         <TextBlock x:Name="PendingChequeText" FontSize="11.5" FontWeight="SemiBold" Margin="0,2,0,0"
                                                    TextTrimming="CharacterEllipsis"
                                                    ToolTip="{Binding RelativeSource={RelativeSource Self}, Path=Text}"/>
@@ -194,7 +204,7 @@
                                 </Grid>
                             </Border>
 
-                            <Border Background="{StaticResource SurfaceAltBrush}" BorderBrush="{StaticResource BorderBrush}"
+                            <Border Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource BorderBrush}"
                                     BorderThickness="1" CornerRadius="12" Padding="10">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
@@ -202,15 +212,15 @@
                                         <ColumnDefinition Width="*"/>
                                         <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
-                                    <Border Width="30" Height="30" CornerRadius="10" Background="{StaticResource DangerSoftBrush}">
+                                    <Border Width="30" Height="30" CornerRadius="10" Background="{DynamicResource DangerSoftBrush}">
                                         <Path Width="15" Height="15" Stretch="Uniform"
                                               Data="M5,4 H19 V20 H5 Z M8,2 V6 M16,2 V6 M5,9 H19 M8,13 H16 M8,17 H13"
-                                              Stroke="{StaticResource DangerBrush}" StrokeThickness="1.6"
+                                              Stroke="{DynamicResource DangerBrush}" StrokeThickness="1.6"
                                               StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
                                               Fill="Transparent" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                     </Border>
                                     <StackPanel Grid.Column="1" Margin="8,0,4,0" VerticalAlignment="Center">
-                                        <TextBlock Text="اقساط معوق" FontSize="10.5" Foreground="{StaticResource MutedBrush}"/>
+                                        <TextBlock Text="اقساط معوق" FontSize="10.5" Foreground="{DynamicResource MutedBrush}"/>
                                         <TextBlock x:Name="OverdueInstallmentText" FontSize="11.5" FontWeight="SemiBold" Margin="0,2,0,0"
                                                    TextTrimming="CharacterEllipsis"
                                                    ToolTip="{Binding RelativeSource={RelativeSource Self}, Path=Text}"/>
@@ -250,7 +260,7 @@
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <TextBlock Text="{Binding Number}" FontSize="11" FlowDirection="LeftToRight"
-                                                       TextAlignment="Right" Foreground="{StaticResource MutedBrush}"/>
+                                                       TextAlignment="Right" Foreground="{DynamicResource MutedBrush}"/>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
@@ -265,7 +275,7 @@
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <TextBlock Text="{Binding InvoiceDate, StringFormat={}{0:yyyy/MM/dd}}" FontSize="10.5"
-                                                       Foreground="{StaticResource MutedBrush}" FlowDirection="LeftToRight"/>
+                                                       Foreground="{DynamicResource MutedBrush}" FlowDirection="LeftToRight"/>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
@@ -289,9 +299,19 @@
                                 </DataGridTemplateColumn>
                             </DataGrid.Columns>
                         </DataGrid>
-                        <TextBlock x:Name="InvoicesEmptyText" Grid.Row="1" Text="هنوز فاکتوری ثبت نشده است"
-                                   Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Center"
-                                   VerticalAlignment="Center" Visibility="Collapsed"/>
+                        <StackPanel x:Name="InvoicesEmptyText" Grid.Row="1" Visibility="Collapsed"
+                                    HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <Border Width="44" Height="44" CornerRadius="13" Background="{DynamicResource PrimarySoftBrush}"
+                                    HorizontalAlignment="Center">
+                                <TextBlock Text="ف" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource PrimaryBrush}"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <TextBlock Text="هنوز فاکتوری ثبت نشده است" FontSize="12.5" FontWeight="SemiBold"
+                                       Margin="0,9,0,0" HorizontalAlignment="Center"/>
+                            <TextBlock Text="اولین فاکتور را از صفحه فاکتورها صادر کنید"
+                                       Style="{StaticResource MutedText}" Margin="0,4,0,0"
+                                       HorizontalAlignment="Center"/>
+                        </StackPanel>
                     </Grid>
                 </Border>
 
@@ -309,7 +329,7 @@
                             <ItemsControl x:Name="UpcomingInstallmentsList">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Border BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,0,0,1" Padding="0,10">
+                                        <Border BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1" Padding="0,10">
                                             <Grid>
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="Auto"/>
@@ -317,15 +337,15 @@
                                                     <ColumnDefinition Width="Auto"/>
                                                 </Grid.ColumnDefinitions>
                                                 <Border Grid.Column="0" Width="30" Height="30" CornerRadius="9"
-                                                        Background="{StaticResource PrimarySoftBrush}" VerticalAlignment="Top">
+                                                        Background="{DynamicResource PrimarySoftBrush}" VerticalAlignment="Top">
                                                     <TextBlock Text="{Binding Sequence}" FontSize="12" FontWeight="Bold"
-                                                               Foreground="{StaticResource PrimaryDarkBrush}"
+                                                               Foreground="{DynamicResource PrimaryDarkBrush}"
                                                                HorizontalAlignment="Center" VerticalAlignment="Center"
                                                                FlowDirection="LeftToRight"/>
                                                 </Border>
                                                 <StackPanel Grid.Column="1" HorizontalAlignment="Right" Margin="9,0,0,0">
                                                     <TextBlock Text="{Binding PartyName}" FontSize="11.5" FontWeight="SemiBold"/>
-                                                    <TextBlock FontSize="10" Foreground="{StaticResource MutedBrush}" Margin="0,3,0,0">
+                                                    <TextBlock FontSize="10" Foreground="{DynamicResource MutedBrush}" Margin="0,3,0,0">
                                                         <Run Text="قسط "/><Run Text="{Binding Sequence, Mode=OneWay}"/>
                                                         <Run Text=" — سررسید "/><Run Text="{Binding DueDate, StringFormat={}{0:yyyy/MM/dd}, Mode=OneWay}"/>
                                                     </TextBlock>
@@ -345,9 +365,19 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
                         </ScrollViewer>
-                        <TextBlock x:Name="InstallmentsEmptyText" Grid.Row="1" Text="قسطی در پیش نیست"
-                                   Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Center"
-                                   VerticalAlignment="Center" Visibility="Collapsed"/>
+                        <StackPanel x:Name="InstallmentsEmptyText" Grid.Row="1" Visibility="Collapsed"
+                                    HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <Border Width="44" Height="44" CornerRadius="13" Background="{DynamicResource WarningSoftBrush}"
+                                    HorizontalAlignment="Center">
+                                <TextBlock Text="ق" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource WarningBrush}"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <TextBlock Text="قسطی در پیش نیست" FontSize="12.5" FontWeight="SemiBold"
+                                       Margin="0,9,0,0" HorizontalAlignment="Center"/>
+                            <TextBlock Text="اقساط سررسیدشده و نزدیک سررسید اینجا نمایش داده می‌شوند"
+                                       Style="{StaticResource MutedText}" Margin="0,4,0,0"
+                                       HorizontalAlignment="Center"/>
+                        </StackPanel>
                     </Grid>
                 </Border>
             </Grid>

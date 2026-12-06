@@ -5,16 +5,16 @@
     <Border Height="42" CornerRadius="21" Padding="13,0">
         <Border.Style>
             <Style TargetType="Border">
-                <Setter Property="Background" Value="{StaticResource SurfaceAltBrush}"/>
-                <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
+                <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
                 <Setter Property="BorderThickness" Value="1"/>
                 <Style.Triggers>
                     <Trigger Property="IsMouseOver" Value="True">
-                        <Setter Property="BorderBrush" Value="{StaticResource PrimaryRingBrush}"/>
+                        <Setter Property="BorderBrush" Value="{DynamicResource PrimaryRingBrush}"/>
                     </Trigger>
                     <DataTrigger Binding="{Binding IsKeyboardFocused, ElementName=Input}" Value="True">
-                        <Setter Property="BorderBrush" Value="{StaticResource PrimaryBrush}"/>
-                        <Setter Property="Background" Value="{StaticResource SurfaceBrush}"/>
+                        <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+                        <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
                     </DataTrigger>
                 </Style.Triggers>
             </Style>
@@ -27,17 +27,17 @@
             </Grid.ColumnDefinitions>
             <Path Grid.Column="0" Width="15" Height="15" Stretch="Uniform"
                   Data="M10.5,4 A6.5,6.5 0 1 0 10.5,17 A6.5,6.5 0 1 0 10.5,4 M15.2,15.2 L20,20"
-                  Stroke="{StaticResource MutedBrush}" StrokeThickness="1.6" StrokeStartLineCap="Round"
+                  Stroke="{DynamicResource MutedBrush}" StrokeThickness="1.6" StrokeStartLineCap="Round"
                   StrokeEndLineCap="Round" VerticalAlignment="Center"/>
             <TextBox x:Name="Input" Grid.Column="1" BorderThickness="0" Background="Transparent" Height="36"
                      Padding="9,0" FontSize="11.5" VerticalContentAlignment="Center"
                      TextChanged="Input_TextChanged"/>
             <TextBlock x:Name="PlaceholderText" Grid.Column="1" Text="{Binding Placeholder, ElementName=Root}"
-                       FontSize="11.5" Foreground="{StaticResource MutedBrush}" Margin="9,0,0,0"
+                       FontSize="11.5" Foreground="{DynamicResource MutedBrush}" Margin="9,0,0,0"
                        VerticalAlignment="Center" IsHitTestVisible="False"/>
             <Button x:Name="ClearButton" Grid.Column="2" Width="24" Height="24" Style="{StaticResource IconButton}"
                     Click="Clear_Click" Visibility="Collapsed" ToolTip="پاک کردن">
-                <TextBlock Text="✕" FontSize="10" Foreground="{StaticResource MutedBrush}"/>
+                <TextBlock Text="✕" FontSize="10" Foreground="{DynamicResource MutedBrush}"/>
             </Button>
         </Grid>
     </Border>

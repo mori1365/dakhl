@@ -21,20 +21,20 @@
                 </Button>
                 <Button Style="{StaticResource DangerButton}" Margin="8,0,0,0" Click="Payment_Click">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="↑" FontSize="15" Foreground="{StaticResource DangerBrush}" Margin="0,0,6,0" VerticalAlignment="Center"/>
-                        <TextBlock Text="پرداخت" Foreground="{StaticResource DangerBrush}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                        <TextBlock Text="↑" FontSize="15" Foreground="{DynamicResource DangerBrush}" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                        <TextBlock Text="پرداخت" Foreground="{DynamicResource DangerBrush}" FontWeight="SemiBold" VerticalAlignment="Center"/>
                     </StackPanel>
                 </Button>
                 <Button Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Click="Expense_Click">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="◈" FontSize="13" Foreground="{StaticResource WarningBrush}" Margin="0,0,6,0"
+                        <TextBlock Text="◈" FontSize="13" Foreground="{DynamicResource WarningBrush}" Margin="0,0,6,0"
                                    VerticalAlignment="Center"/>
                         <TextBlock Text="هزینه" VerticalAlignment="Center"/>
                     </StackPanel>
                 </Button>
                 <Button Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Click="Transfer_Click">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="⇄" FontSize="15" Foreground="{StaticResource PrimaryBrush}" Margin="0,0,6,0"
+                        <TextBlock Text="⇄" FontSize="15" Foreground="{DynamicResource PrimaryBrush}" Margin="0,0,6,0"
                                    VerticalAlignment="Center"/>
                         <TextBlock Text="انتقال" VerticalAlignment="Center"/>
                     </StackPanel>
@@ -43,7 +43,7 @@
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
                 <Button Style="{StaticResource GhostButton}" Click="Refresh_Click">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="↻" FontSize="14" Foreground="{StaticResource PrimaryBrush}" Margin="0,0,5,0"
+                        <TextBlock Text="↻" FontSize="14" Foreground="{DynamicResource PrimaryBrush}" Margin="0,0,5,0"
                                    VerticalAlignment="Center"/>
                         <TextBlock Text="به‌روزرسانی" FontSize="10.5" VerticalAlignment="Center"/>
                     </StackPanel>
@@ -54,28 +54,28 @@
         <UniformGrid Grid.Row="1" Columns="4" Margin="0,0,0,14">
             <Border Style="{StaticResource SoftCard}" Margin="0,0,6,0">
                 <StackPanel>
-                    <TextBlock Text="جمع دریافت‌ها" FontSize="10.5" Foreground="{StaticResource MutedBrush}"/>
+                    <TextBlock Text="جمع دریافت‌ها" FontSize="10.5" Foreground="{DynamicResource MutedBrush}"/>
                     <TextBlock x:Name="ReceiptTotalText" Text="۰" FontSize="16" FontWeight="Bold" Margin="0,7,0,0"
-                               Foreground="{StaticResource SuccessBrush}" FlowDirection="LeftToRight" TextAlignment="Right"/>
+                               Foreground="{DynamicResource SuccessBrush}" FlowDirection="LeftToRight" TextAlignment="Right"/>
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource SoftCard}" Margin="6,0">
                 <StackPanel>
-                    <TextBlock Text="جمع پرداخت‌ها" FontSize="10.5" Foreground="{StaticResource MutedBrush}"/>
+                    <TextBlock Text="جمع پرداخت‌ها" FontSize="10.5" Foreground="{DynamicResource MutedBrush}"/>
                     <TextBlock x:Name="PaymentTotalText" Text="۰" FontSize="16" FontWeight="Bold" Margin="0,7,0,0"
-                               Foreground="{StaticResource DangerBrush}" FlowDirection="LeftToRight" TextAlignment="Right"/>
+                               Foreground="{DynamicResource DangerBrush}" FlowDirection="LeftToRight" TextAlignment="Right"/>
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource SoftCard}" Margin="6,0">
                 <StackPanel>
-                    <TextBlock Text="خالص گردش" FontSize="10.5" Foreground="{StaticResource MutedBrush}"/>
+                    <TextBlock Text="خالص گردش" FontSize="10.5" Foreground="{DynamicResource MutedBrush}"/>
                     <TextBlock x:Name="NetText" Text="۰" FontSize="16" FontWeight="Bold" Margin="0,7,0,0"
-                               Foreground="{StaticResource PrimaryDarkBrush}" FlowDirection="LeftToRight" TextAlignment="Right"/>
+                               Foreground="{DynamicResource PrimaryDarkBrush}" FlowDirection="LeftToRight" TextAlignment="Right"/>
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource SoftCard}" Margin="6,0,0,0">
                 <StackPanel>
-                    <TextBlock Text="تعداد تراکنش‌ها" FontSize="10.5" Foreground="{StaticResource MutedBrush}"/>
+                    <TextBlock Text="تعداد تراکنش‌ها" FontSize="10.5" Foreground="{DynamicResource MutedBrush}"/>
                     <TextBlock x:Name="CountText" Text="۰" FontSize="19" FontWeight="Bold" Margin="0,5,0,0"/>
                 </StackPanel>
             </Border>
@@ -154,18 +154,18 @@
                                                 Click="Edit_Click" Margin="0,0,2,0"
                                                 Visibility="{Binding PartyId, Converter={StaticResource NullVisibility}}"/>
                                         <Button Style="{StaticResource GhostButton}" Content="حذف" Tag="{Binding Id}"
-                                                Click="Delete_Click" Foreground="{StaticResource DangerBrush}"/>
+                                                Click="Delete_Click" Foreground="{DynamicResource DangerBrush}"/>
                                     </StackPanel>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
                     </DataGrid.Columns>
                 </DataGrid>
-                <Border x:Name="EmptyPanel" Background="{StaticResource SurfaceBrush}" Visibility="Collapsed">
+                <Border x:Name="EmptyPanel" Background="{DynamicResource SurfaceBrush}" Visibility="Collapsed">
                     <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                        <Border Width="60" Height="60" CornerRadius="18" Background="{StaticResource PrimarySoftBrush}"
+                        <Border Width="60" Height="60" CornerRadius="18" Background="{DynamicResource PrimarySoftBrush}"
                                 HorizontalAlignment="Center">
-                            <TextBlock Text="ت" FontSize="24" FontWeight="Bold" Foreground="{StaticResource PrimaryBrush}"
+                            <TextBlock Text="ت" FontSize="24" FontWeight="Bold" Foreground="{DynamicResource PrimaryBrush}"
                                        HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <TextBlock Text="تراکنشی یافت نشد" FontSize="14" FontWeight="SemiBold" Margin="0,14,0,0"

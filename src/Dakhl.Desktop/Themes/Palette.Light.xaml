@@ -1,0 +1,91 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- =========================================================
+         Palette — Light ("Deep Blue" identity)
+         Key parity with Palette.Dark.xaml is enforced by
+         tools/check-theme-parity.ps1.
+         ========================================================= -->
+    <Color x:Key="BackgroundColor">#F5F6FA</Color>
+    <Color x:Key="SurfaceColor">#FFFFFF</Color>
+    <Color x:Key="SurfaceAltColor">#F8F9FC</Color>
+    <Color x:Key="SidebarColor">#121826</Color>
+    <Color x:Key="SidebarHoverColor">#1E2637</Color>
+    <Color x:Key="PrimaryColor">#2563EB</Color>
+    <Color x:Key="PrimaryDarkColor">#1D4ED8</Color>
+    <Color x:Key="AccentColor">#F59E0B</Color>
+    <Color x:Key="TextColor">#141824</Color>
+    <Color x:Key="MutedColor">#6B7280</Color>
+    <Color x:Key="BorderColor">#E5E8F0</Color>
+    <Color x:Key="ShadowColor">#1B2440</Color>
+
+    <SolidColorBrush x:Key="BackgroundBrush" Color="{StaticResource BackgroundColor}"/>
+    <SolidColorBrush x:Key="SurfaceBrush" Color="{StaticResource SurfaceColor}"/>
+    <SolidColorBrush x:Key="SurfaceAltBrush" Color="{StaticResource SurfaceAltColor}"/>
+    <SolidColorBrush x:Key="SidebarBrush" Color="{StaticResource SidebarColor}"/>
+    <SolidColorBrush x:Key="SidebarHoverBrush" Color="{StaticResource SidebarHoverColor}"/>
+    <SolidColorBrush x:Key="PrimaryBrush" Color="{StaticResource PrimaryColor}"/>
+    <SolidColorBrush x:Key="PrimaryDarkBrush" Color="{StaticResource PrimaryDarkColor}"/>
+    <SolidColorBrush x:Key="PrimaryPressedBrush" Color="#1D4ED8"/>
+    <SolidColorBrush x:Key="PrimarySoftBrush" Color="#EFF6FF"/>
+    <SolidColorBrush x:Key="PrimaryRingBrush" Color="#BFDBFE"/>
+    <SolidColorBrush x:Key="OnPrimaryOverlayBrush" Color="#22FFFFFF"/>
+    <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource AccentColor}"/>
+    <SolidColorBrush x:Key="AccentSoftBrush" Color="#FFFBEB"/>
+    <SolidColorBrush x:Key="TextBrush" Color="{StaticResource TextColor}"/>
+    <SolidColorBrush x:Key="MutedBrush" Color="{StaticResource MutedColor}"/>
+    <SolidColorBrush x:Key="BorderBrush" Color="{StaticResource BorderColor}"/>
+    <SolidColorBrush x:Key="DividerBrush" Color="#EFF1F6"/>
+    <SolidColorBrush x:Key="RowHoverBrush" Color="#F5F6FF"/>
+    <SolidColorBrush x:Key="RowAltBrush" Color="#FAFBFD"/>
+    <SolidColorBrush x:Key="DangerBrush" Color="#DC2626"/>
+    <SolidColorBrush x:Key="DangerSoftBrush" Color="#FEF2F2"/>
+    <SolidColorBrush x:Key="DangerBorderBrush" Color="#FBD5D5"/>
+    <SolidColorBrush x:Key="DangerChipBrush" Color="#FEE2E2"/>
+    <SolidColorBrush x:Key="WarningBrush" Color="#D97706"/>
+    <SolidColorBrush x:Key="WarningSoftBrush" Color="#FFF7ED"/>
+    <SolidColorBrush x:Key="InfoBrush" Color="#0891B2"/>
+    <SolidColorBrush x:Key="InfoSoftBrush" Color="#ECFEFF"/>
+    <SolidColorBrush x:Key="SuccessBrush" Color="#059669"/>
+    <SolidColorBrush x:Key="SuccessSoftBrush" Color="#ECFDF5"/>
+    <SolidColorBrush x:Key="TealBrush" Color="#0D9488"/>
+    <SolidColorBrush x:Key="TealSoftBrush" Color="#CCFBF1"/>
+    <SolidColorBrush x:Key="MutedSoftBrush" Color="#F3F4F6"/>
+    <SolidColorBrush x:Key="SidebarTextBrush" Color="#D5DAE6"/>
+    <SolidColorBrush x:Key="SidebarMutedBrush" Color="#8892A6"/>
+    <SolidColorBrush x:Key="SidebarCardBrush" Color="#1A2138"/>
+    <SolidColorBrush x:Key="SidebarAvatarBrush" Color="#2A3350"/>
+    <SolidColorBrush x:Key="NavActiveBrush" Color="#212A47"/>
+    <SolidColorBrush x:Key="NavIconChipBrush" Color="#14FFFFFF"/>
+    <SolidColorBrush x:Key="SidebarDividerBrush" Color="#243050"/>
+    <SolidColorBrush x:Key="WindowEdgeBrush" Color="#D8DEEA"/>
+    <SolidColorBrush x:Key="DialogBorderBrush" Color="#DCE1EC"/>
+    <SolidColorBrush x:Key="OverlayBrush" Color="#D9F5F6FA"/>
+    <SolidColorBrush x:Key="TrackBrush" Color="#EDEFF6"/>
+    <SolidColorBrush x:Key="ScrollThumbBrush" Color="#CDD3E1"/>
+    <SolidColorBrush x:Key="ScrollThumbHoverBrush" Color="#AAB3C8"/>
+    <SolidColorBrush x:Key="TooltipBackgroundBrush" Color="#141824"/>
+    <SolidColorBrush x:Key="TooltipTextBrush" Color="#FFFFFF"/>
+
+    <LinearGradientBrush x:Key="SidebarGradientBrush" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#1B2140" Offset="0"/>
+        <GradientStop Color="#111729" Offset="0.55"/>
+        <GradientStop Color="#0C101C" Offset="1"/>
+    </LinearGradientBrush>
+
+    <LinearGradientBrush x:Key="BrandGradientBrush" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#3B82F6" Offset="0"/>
+        <GradientStop Color="#1D4ED8" Offset="1"/>
+    </LinearGradientBrush>
+
+    <LinearGradientBrush x:Key="SalesBarBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#60A5FA" Offset="0"/>
+        <GradientStop Color="#2563EB" Offset="1"/>
+    </LinearGradientBrush>
+
+    <LinearGradientBrush x:Key="PurchaseBarBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#FCD34D" Offset="0"/>
+        <GradientStop Color="#F59E0B" Offset="1"/>
+    </LinearGradientBrush>
+
+</ResourceDictionary>

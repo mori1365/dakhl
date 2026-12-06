@@ -6,9 +6,9 @@
         Background="Transparent" ResizeMode="NoResize" WindowStartupLocation="CenterOwner"
         ShowInTaskbar="False" FlowDirection="RightToLeft" FontFamily="{StaticResource AppFont}"
         PreviewKeyDown="Window_PreviewKeyDown">
-    <Border Background="{StaticResource BackgroundBrush}" CornerRadius="16" BorderBrush="{StaticResource DialogBorderBrush}" BorderThickness="1">
+    <Border Background="{DynamicResource BackgroundBrush}" CornerRadius="16" BorderBrush="{DynamicResource DialogBorderBrush}" BorderThickness="1">
         <Border.Effect>
-            <DropShadowEffect BlurRadius="30" ShadowDepth="5" Opacity="0.22" Color="{StaticResource ShadowColor}"/>
+            <DropShadowEffect BlurRadius="30" ShadowDepth="5" Opacity="0.22" Color="{DynamicResource ShadowColor}"/>
         </Border.Effect>
         <Grid>
             <Grid.RowDefinitions>
@@ -16,7 +16,7 @@
                 <RowDefinition Height="*"/>
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
-            <Border Grid.Row="0" Background="{StaticResource SurfaceBrush}" CornerRadius="16,16,0,0" Padding="22,15"
+            <Border Grid.Row="0" Background="{DynamicResource SurfaceBrush}" CornerRadius="16,16,0,0" Padding="22,15"
                     MouseLeftButtonDown="Header_MouseLeftButtonDown">
                 <Grid>
                     <StackPanel>
@@ -111,16 +111,16 @@
                             <TextBox x:Name="DescriptionBox" Height="66" Style="{StaticResource MultilineInput}" MaxLength="400"/>
                         </StackPanel>
 
-                        <Border Background="{StaticResource InfoSoftBrush}" CornerRadius="9" Padding="12,8" Margin="0,14,0,0">
+                        <Border Background="{DynamicResource InfoSoftBrush}" CornerRadius="9" Padding="12,8" Margin="0,14,0,0">
                             <TextBlock Text="ثبت دستی چک، سند حسابداری ایجاد نمی‌کند؛ فقط برای پیگیری در دفتر چک استفاده می‌شود."
-                                       FontSize="10" Foreground="{StaticResource InfoBrush}" TextWrapping="Wrap"/>
+                                       FontSize="10" Foreground="{DynamicResource InfoBrush}" TextWrapping="Wrap"/>
                         </Border>
                     </StackPanel>
                 </Border>
             </ScrollViewer>
 
-            <Border Grid.Row="2" Background="{StaticResource SurfaceBrush}" CornerRadius="0,0,16,16" Padding="22,13"
-                    BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0">
+            <Border Grid.Row="2" Background="{DynamicResource SurfaceBrush}" CornerRadius="0,0,16,16" Padding="22,13"
+                    BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0">
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
                     <Button Style="{StaticResource SecondaryButton}" Content="بستن" Width="90" Click="Close_Click" Margin="0,0,8,0"/>
                     <Button x:Name="SaveButton" Style="{StaticResource PrimaryButton}" Width="160" Click="Save_Click">

@@ -14,8 +14,8 @@
     <local:DirectionBrushConverter x:Key="DirectionBg" UseBackground="True"/>
     <local:InvoiceTypeBrushConverter x:Key="InvoiceTypeFg" UseBackground="False"/>
     <local:InvoiceTypeBrushConverter x:Key="InvoiceTypeBg" UseBackground="True"/>
-    <local:BoolToBrushConverter x:Key="ActiveFg" TrueBrush="#059669" FalseBrush="#DC2626"/>
-    <local:BoolToBrushConverter x:Key="ActiveBg" TrueBrush="#ECFDF5" FalseBrush="#FEF2F2"/>
+    <local:BoolToBrushConverter x:Key="ActiveFg" TrueResourceKey="SuccessBrush" FalseResourceKey="DangerBrush"/>
+    <local:BoolToBrushConverter x:Key="ActiveBg" TrueResourceKey="SuccessSoftBrush" FalseResourceKey="DangerSoftBrush"/>
     <local:FirstLetterConverter x:Key="FirstLetter"/>
     <local:PartyTypeBrushConverter x:Key="PartyTypeFg" UseBackground="False"/>
     <local:PartyTypeBrushConverter x:Key="PartyTypeBg" UseBackground="True"/>

@@ -72,15 +72,17 @@ public sealed class StatusBrushConverter : IValueConverter
         var key = value?.ToString() ?? "";
         return key switch
         {
-            "Posted" or "Cleared" or "Paid" or "Completed" or "Receipt" => Brush(UseBackground ? "#ECFDF5" : "#059669"),
-            "Pending" or "ChequePending" or "Active" or "Draft" or "Transfer" => Brush(UseBackground ? "#FFF7ED" : "#D97706"),
-            "Overdue" or "Bounced" or "Cancelled" or "Reversed" or "Payment" => Brush(UseBackground ? "#FEF2F2" : "#DC2626"),
-            "PartiallyPaid" => Brush(UseBackground ? "#EFF6FF" : "#2563EB"),
-            _ => Brush(UseBackground ? "#F5F6FA" : "#6B7280")
+            "Posted" or "Cleared" or "Paid" or "Completed" or "Receipt" =>
+                ThemeBrushes.Get(UseBackground ? "SuccessSoftBrush" : "SuccessBrush", UseBackground ? "#ECFDF5" : "#059669"),
+            "Pending" or "ChequePending" or "Active" or "Draft" or "Transfer" =>
+                ThemeBrushes.Get(UseBackground ? "WarningSoftBrush" : "WarningBrush", UseBackground ? "#FFF7ED" : "#D97706"),
+            "Overdue" or "Bounced" or "Cancelled" or "Reversed" or "Payment" =>
+                ThemeBrushes.Get(UseBackground ? "DangerSoftBrush" : "DangerBrush", UseBackground ? "#FEF2F2" : "#DC2626"),
+            "PartiallyPaid" =>
+                ThemeBrushes.Get(UseBackground ? "PrimarySoftBrush" : "PrimaryBrush", UseBackground ? "#EFF6FF" : "#2563EB"),
+            _ => ThemeBrushes.Get(UseBackground ? "MutedSoftBrush" : "MutedBrush", UseBackground ? "#F3F4F6" : "#6B7280")
         };
     }
-
-    private static SolidColorBrush Brush(string hex) => new((Color)ColorConverter.ConvertFromString(hex));
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => Binding.DoNothing;
 }
@@ -92,8 +94,9 @@ public sealed class DirectionBrushConverter : IValueConverter
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
     {
         var isReceived = value?.ToString() == "Received";
-        var hex = UseBackground ? (isReceived ? "#ECFDF5" : "#FFF7ED") : (isReceived ? "#059669" : "#D97706");
-        return new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
+        return isReceived
+            ? ThemeBrushes.Get(UseBackground ? "SuccessSoftBrush" : "SuccessBrush", UseBackground ? "#ECFDF5" : "#059669")
+            : ThemeBrushes.Get(UseBackground ? "WarningSoftBrush" : "WarningBrush", UseBackground ? "#FFF7ED" : "#D97706");
     }
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => Binding.DoNothing;
@@ -106,8 +109,9 @@ public sealed class InvoiceTypeBrushConverter : IValueConverter
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
     {
         var isSale = value?.ToString() == "Sale";
-        var hex = UseBackground ? (isSale ? "#EFF6FF" : "#F0FDFA") : (isSale ? "#2563EB" : "#0D9488");
-        return new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
+        return isSale
+            ? ThemeBrushes.Get(UseBackground ? "PrimarySoftBrush" : "PrimaryBrush", UseBackground ? "#EFF6FF" : "#2563EB")
+            : ThemeBrushes.Get(UseBackground ? "TealSoftBrush" : "TealBrush", UseBackground ? "#F0FDFA" : "#0D9488");
     }
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => Binding.DoNothing;
@@ -117,11 +121,13 @@ public sealed class BoolToBrushConverter : IValueConverter
 {
     public string TrueBrush { get; set; } = "#059669";
     public string FalseBrush { get; set; } = "#DC2626";
+    public string? TrueResourceKey { get; set; }
+    public string? FalseResourceKey { get; set; }
 
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
     {
         var b = value is bool v && v;
-        return new SolidColorBrush((Color)ColorConverter.ConvertFromString(b ? TrueBrush : FalseBrush));
+        return ThemeBrushes.Get(b ? TrueResourceKey : FalseResourceKey, b ? TrueBrush : FalseBrush);
     }
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => Binding.DoNothing;
@@ -145,16 +151,16 @@ public sealed class PartyTypeBrushConverter : IValueConverter
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
     {
         var type = value?.ToString() ?? "";
-        var (fg, bg) = type switch
+        var (fgKey, bgKey, fg, bg) = type switch
         {
-            "Customer" => ("#2563EB", "#EFF6FF"),
-            "Supplier" => ("#0D9488", "#F0FDFA"),
-            "Both" => ("#059669", "#ECFDF5"),
-            "Employee" => ("#D97706", "#FFF7ED"),
-            "Shareholder" => ("#E11D48", "#FFF1F2"),
-            _ => ("#6B7280", "#F5F6FA")
+            "Customer" => ("PrimaryBrush", "PrimarySoftBrush", "#2563EB", "#EFF6FF"),
+            "Supplier" => ("TealBrush", "TealSoftBrush", "#0D9488", "#F0FDFA"),
+            "Both" => ("SuccessBrush", "SuccessSoftBrush", "#059669", "#ECFDF5"),
+            "Employee" => ("WarningBrush", "WarningSoftBrush", "#D97706", "#FFF7ED"),
+            "Shareholder" => ("DangerBrush", "DangerSoftBrush", "#E11D48", "#FFF1F2"),
+            _ => ("MutedBrush", "MutedSoftBrush", "#6B7280", "#F5F6FA")
         };
-        return new SolidColorBrush((Color)ColorConverter.ConvertFromString(UseBackground ? bg : fg));
+        return ThemeBrushes.Get(UseBackground ? bgKey : fgKey, UseBackground ? bg : fg);
     }
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => Binding.DoNothing;
@@ -220,15 +226,31 @@ public sealed class CashTransactionTypeBrushConverter : IValueConverter
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
     {
         var type = value?.ToString() ?? "";
-        var (fg, bg) = type switch
+        var (fgKey, bgKey, fg, bg) = type switch
         {
-            "Receipt" or "Deposit" => ("#059669", "#ECFDF5"),
-            "Payment" or "Withdrawal" => ("#DC2626", "#FEF2F2"),
-            "Transfer" => ("#2563EB", "#EFF6FF"),
-            _ => ("#6B7280", "#F5F6FA")
+            "Receipt" or "Deposit" => ("SuccessBrush", "SuccessSoftBrush", "#059669", "#ECFDF5"),
+            "Payment" or "Withdrawal" => ("DangerBrush", "DangerSoftBrush", "#DC2626", "#FEF2F2"),
+            "Transfer" => ("PrimaryBrush", "PrimarySoftBrush", "#2563EB", "#EFF6FF"),
+            _ => ("MutedBrush", "MutedSoftBrush", "#6B7280", "#F5F6FA")
         };
-        return new SolidColorBrush((Color)ColorConverter.ConvertFromString(UseBackground ? bg : fg));
+        return ThemeBrushes.Get(UseBackground ? bgKey : fgKey, UseBackground ? bg : fg);
     }
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => Binding.DoNothing;
+}
+
+internal static class ThemeBrushes
+{
+    /// <summary>
+    /// Resolves a palette brush so converter-driven badges follow the active theme.
+    /// Falls back to the light hex when resources are not ready (designer, startup).
+    /// </summary>
+    public static SolidColorBrush Get(string? key, string fallback)
+    {
+        if (!string.IsNullOrEmpty(key) &&
+            System.Windows.Application.Current?.TryFindResource(key) is SolidColorBrush brush)
+            return brush;
+
+        return new SolidColorBrush((Color)ColorConverter.ConvertFromString(fallback));
+    }
 }

@@ -4,18 +4,19 @@
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         Title="دخل — سامانه حسابداری"
         Icon="Assets/dakhl.ico"
-        Width="1500" Height="940" MinWidth="1180" MinHeight="760"
+        Width="1500" Height="940" MinWidth="1024" MinHeight="600"
         WindowStartupLocation="CenterScreen" WindowStyle="None" ResizeMode="CanResize"
-        Background="{StaticResource BackgroundBrush}" FontFamily="{StaticResource AppFont}"
+        Background="{DynamicResource BackgroundBrush}" FontFamily="{StaticResource AppFont}"
         FlowDirection="RightToLeft" Language="fa-IR"
         UseLayoutRounding="True" SnapsToDevicePixels="True"
-        Loaded="Window_Loaded" StateChanged="Window_StateChanged" PreviewKeyDown="Window_PreviewKeyDown">
+        Loaded="Window_Loaded" StateChanged="Window_StateChanged" SizeChanged="Window_SizeChanged"
+        PreviewKeyDown="Window_PreviewKeyDown">
     <shell:WindowChrome.WindowChrome>
         <shell:WindowChrome CaptionHeight="0" ResizeBorderThickness="6" GlassFrameThickness="0"
                             CornerRadius="0" UseAeroCaptionButtons="False"/>
     </shell:WindowChrome.WindowChrome>
 
-    <Border Background="{StaticResource BackgroundBrush}" BorderBrush="{StaticResource WindowEdgeBrush}"
+    <Border Background="{DynamicResource BackgroundBrush}" BorderBrush="{DynamicResource WindowEdgeBrush}"
             BorderThickness="1">
         <Grid>
             <Grid.ColumnDefinitions>
@@ -24,7 +25,7 @@
             </Grid.ColumnDefinitions>
 
             <!-- Sidebar (right in RTL) -->
-            <Border Grid.Column="0" Background="{StaticResource SidebarGradientBrush}">
+            <Border Grid.Column="0" Background="{DynamicResource SidebarGradientBrush}">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -35,23 +36,23 @@
                     <StackPanel Margin="20,26,20,18">
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                             <Grid Width="46" Height="46">
-                                <Border CornerRadius="15" Background="{StaticResource BrandGradientBrush}">
+                                <Border CornerRadius="15" Background="{DynamicResource BrandGradientBrush}">
                                     <TextBlock Text="د" Foreground="White" FontSize="24" FontWeight="Bold"
                                                HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </Border>
-                                <Border Width="12" Height="12" CornerRadius="6" Background="{StaticResource AccentBrush}"
-                                        BorderBrush="{StaticResource SidebarBrush}" BorderThickness="2"
+                                <Border Width="12" Height="12" CornerRadius="6" Background="{DynamicResource AccentBrush}"
+                                        BorderBrush="{DynamicResource SidebarBrush}" BorderThickness="2"
                                         HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="-3,0,0,-3"/>
                             </Grid>
                             <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
                                 <TextBlock x:Name="BusinessNameText" Text="دخل" Foreground="White" FontSize="20"
                                            FontWeight="Bold"/>
                                 <TextBlock x:Name="BusinessSubtitleText" Text="سامانه حسابداری"
-                                           Foreground="{StaticResource SidebarMutedBrush}"
+                                           Foreground="{DynamicResource SidebarMutedBrush}"
                                            FontSize="10.5" Margin="0,3,0,0"/>
                             </StackPanel>
                         </StackPanel>
-                        <Border Height="1" Background="{StaticResource SidebarDividerBrush}" Margin="0,22,0,0"/>
+                        <Border Height="1" Background="{DynamicResource SidebarDividerBrush}" Margin="0,22,0,0"/>
                     </StackPanel>
 
                     <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
@@ -64,7 +65,7 @@
                                         <ColumnDefinition Width="Auto"/>
                                         <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
-                                    <Border Width="30" Height="30" CornerRadius="9" Background="{StaticResource NavIconChipBrush}">
+                                    <Border Width="30" Height="30" CornerRadius="9" Background="{DynamicResource NavIconChipBrush}">
                                         <Path Style="{StaticResource NavIcon}" Data="M3,11 L12,3 L21,11 M5,10 L5,21 L19,21 L19,10"/>
                                     </Border>
                                     <TextBlock Grid.Column="1" Text="داشبورد" Margin="10,0,0,0" FontSize="12.5"
@@ -79,7 +80,7 @@
                                         <ColumnDefinition Width="Auto"/>
                                         <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
-                                    <Border Width="30" Height="30" CornerRadius="9" Background="{StaticResource NavIconChipBrush}">
+                                    <Border Width="30" Height="30" CornerRadius="9" Background="{DynamicResource NavIconChipBrush}">
                                         <Path Style="{StaticResource NavIcon}" Data="M12,8 A4,4 0 1 0 12,16 A4,4 0 1 0 12,8 M12,2 V5 M12,19 V22 M2,12 H5 M19,12 H22 M5,5 L7,7 M17,17 L19,19 M19,5 L17,7 M7,17 L5,19"/>
                                     </Border>
                                     <TextBlock Grid.Column="1" Text="تنظیمات و پشتیبان‌گیری" Margin="10,0,0,0" FontSize="12.5"
@@ -94,7 +95,7 @@
                                         <ColumnDefinition Width="Auto"/>
                                         <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
-                                    <Border Width="30" Height="30" CornerRadius="9" Background="{StaticResource NavIconChipBrush}">
+                                    <Border Width="30" Height="30" CornerRadius="9" Background="{DynamicResource NavIconChipBrush}">
                                         <Path Style="{StaticResource NavIcon}" Data="M6,3 H18 V21 L15,18 L12,21 L9,18 L6,21 Z M9,8 H15 M9,12 H15"/>
                                     </Border>
                                     <TextBlock Grid.Column="1" Text="فاکتورها و فروش" Margin="10,0,0,0" FontSize="12.5"
@@ -109,7 +110,7 @@
                                         <ColumnDefinition Width="Auto"/>
                                         <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
-                                    <Border Width="30" Height="30" CornerRadius="9" Background="{StaticResource NavIconChipBrush}">
+                                    <Border Width="30" Height="30" CornerRadius="9" Background="{DynamicResource NavIconChipBrush}">
                                         <Path Style="{StaticResource NavIcon}" Data="M4,8 L8,4 H16 L20,8 V18 H4 Z M4,8 H20 M9,12 H15 M9,16 H13"/>
                                     </Border>
                                     <TextBlock Grid.Column="1" Text="کالاها و خدمات" Margin="10,0,0,0" FontSize="12.5"
@@ -124,7 +125,7 @@
                                         <ColumnDefinition Width="Auto"/>
                                         <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
-                                    <Border Width="30" Height="30" CornerRadius="9" Background="{StaticResource NavIconChipBrush}">
+                                    <Border Width="30" Height="30" CornerRadius="9" Background="{DynamicResource NavIconChipBrush}">
                                         <Path Style="{StaticResource NavIcon}" Data="M8,11 A3,3 0 1 0 8,5 A3,3 0 1 0 8,11 M2,20 C2,16 4.5,14 8,14 C11.5,14 14,16 14,20 M16,11 A3,3 0 1 0 16,5 M16,14 C19,14 22,16 22,20"/>
                                     </Border>
                                     <TextBlock Grid.Column="1" Text="اشخاص و طرف حساب‌ها" Margin="10,0,0,0" FontSize="12.5"
@@ -141,7 +142,7 @@
                                         <ColumnDefinition Width="Auto"/>
                                         <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
-                                    <Border Width="30" Height="30" CornerRadius="9" Background="{StaticResource NavIconChipBrush}">
+                                    <Border Width="30" Height="30" CornerRadius="9" Background="{DynamicResource NavIconChipBrush}">
                                         <Path Style="{StaticResource NavIcon}" Data="M4,3 H20 V21 H4 Z M7,7 H17 M7,12 H17 M7,16 H13"/>
                                     </Border>
                                     <TextBlock Grid.Column="1" Text="مدیریت چک‌ها" Margin="10,0,0,0" FontSize="12.5"
@@ -156,7 +157,7 @@
                                         <ColumnDefinition Width="Auto"/>
                                         <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
-                                    <Border Width="30" Height="30" CornerRadius="9" Background="{StaticResource NavIconChipBrush}">
+                                    <Border Width="30" Height="30" CornerRadius="9" Background="{DynamicResource NavIconChipBrush}">
                                         <Path Style="{StaticResource NavIcon}" Data="M5,4 H19 V20 H5 Z M8,2 V6 M16,2 V6 M5,9 H19 M8,13 H16 M8,17 H13"/>
                                     </Border>
                                     <TextBlock Grid.Column="1" Text="دفتر اقساط" Margin="10,0,0,0" FontSize="12.5"
@@ -171,7 +172,7 @@
                                         <ColumnDefinition Width="Auto"/>
                                         <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
-                                    <Border Width="30" Height="30" CornerRadius="9" Background="{StaticResource NavIconChipBrush}">
+                                    <Border Width="30" Height="30" CornerRadius="9" Background="{DynamicResource NavIconChipBrush}">
                                         <Path Style="{StaticResource NavIcon}" Data="M3,9 L12,3 L21,9 M5,9 V19 M9,9 V19 M15,9 V19 M19,9 V19 M3,21 H21"/>
                                     </Border>
                                     <TextBlock Grid.Column="1" Text="بانک و صندوق" Margin="10,0,0,0" FontSize="12.5"
@@ -186,7 +187,7 @@
                                         <ColumnDefinition Width="Auto"/>
                                         <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
-                                    <Border Width="30" Height="30" CornerRadius="9" Background="{StaticResource NavIconChipBrush}">
+                                    <Border Width="30" Height="30" CornerRadius="9" Background="{DynamicResource NavIconChipBrush}">
                                         <Path Style="{StaticResource NavIcon}" Data="M4,7 H20 M16,3 L20,7 L16,11 M20,17 H4 M8,13 L4,17 L8,21"/>
                                     </Border>
                                     <TextBlock Grid.Column="1" Text="تراکنش‌های مالی" Margin="10,0,0,0" FontSize="12.5"
@@ -203,7 +204,7 @@
                                         <ColumnDefinition Width="Auto"/>
                                         <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
-                                    <Border Width="30" Height="30" CornerRadius="9" Background="{StaticResource NavIconChipBrush}">
+                                    <Border Width="30" Height="30" CornerRadius="9" Background="{DynamicResource NavIconChipBrush}">
                                         <Path Style="{StaticResource NavIcon}" Data="M5,3 H19 V21 H5 Z M8,7 H16 M8,11 H12 M8,15 H12 M15,15 H16"/>
                                     </Border>
                                     <TextBlock Grid.Column="1" Text="دفترداری و کدینگ" Margin="10,0,0,0" FontSize="12.5"
@@ -218,7 +219,7 @@
                                         <ColumnDefinition Width="Auto"/>
                                         <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
-                                    <Border Width="30" Height="30" CornerRadius="9" Background="{StaticResource NavIconChipBrush}">
+                                    <Border Width="30" Height="30" CornerRadius="9" Background="{DynamicResource NavIconChipBrush}">
                                         <Path Style="{StaticResource NavIcon}" Data="M4,20 V10 M10,20 V4 M16,20 V14 M22,20 H2"/>
                                     </Border>
                                     <TextBlock Grid.Column="1" Text="گزارش‌های مالی" Margin="10,0,0,0" FontSize="12.5"
@@ -230,7 +231,7 @@
                     </ScrollViewer>
 
                     <StackPanel Grid.Row="2">
-                        <Border Background="{StaticResource SidebarCardBrush}" BorderBrush="{StaticResource SidebarDividerBrush}"
+                        <Border Background="{DynamicResource SidebarCardBrush}" BorderBrush="{DynamicResource SidebarDividerBrush}"
                                 BorderThickness="1" CornerRadius="14" Margin="14,8,14,16" Padding="12">
                             <Grid>
                                 <Grid.ColumnDefinitions>
@@ -238,17 +239,17 @@
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
-                                <Border Width="36" Height="36" CornerRadius="11" Background="{StaticResource SidebarAvatarBrush}">
+                                <Border Width="36" Height="36" CornerRadius="11" Background="{DynamicResource SidebarAvatarBrush}">
                                     <TextBlock Text="م" Foreground="White" FontSize="14" FontWeight="Bold"
                                                HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </Border>
                                 <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
                                     <TextBlock Text="مدیر سیستم" Foreground="White" FontSize="11.5" FontWeight="SemiBold"/>
-                                    <TextBlock Text="مدیر ارشد مالی" Foreground="{StaticResource SidebarMutedBrush}" FontSize="9.5"/>
+                                    <TextBlock Text="مدیر ارشد مالی" Foreground="{DynamicResource SidebarMutedBrush}" FontSize="9.5"/>
                                 </StackPanel>
                                 <Border Grid.Column="2" Width="18" Height="18" CornerRadius="9"
-                                        Background="{StaticResource SuccessSoftBrush}" VerticalAlignment="Top">
-                                    <Ellipse Width="7" Height="7" Fill="{StaticResource SuccessBrush}"
+                                        Background="{DynamicResource SuccessSoftBrush}" VerticalAlignment="Top">
+                                    <Ellipse Width="7" Height="7" Fill="{DynamicResource SuccessBrush}"
                                              HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </Border>
                             </Grid>
@@ -265,7 +266,7 @@
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
 
-                <Border Grid.Row="0" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}"
+                <Border Grid.Row="0" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}"
                         BorderThickness="0,0,0,1" MouseLeftButtonDown="Header_MouseLeftButtonDown">
                     <Grid Margin="30,0,18,0">
                         <Grid.ColumnDefinitions>
@@ -276,12 +277,12 @@
                         <StackPanel VerticalAlignment="Center">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock x:Name="PageTitleText" Style="{StaticResource PageTitle}" Text="داشبورد"/>
-                                <Border Background="{StaticResource SuccessSoftBrush}" CornerRadius="20" Padding="9,4"
+                                <Border x:Name="LiveBadge" Background="{DynamicResource SuccessSoftBrush}" CornerRadius="20" Padding="9,4"
                                         Margin="12,0,0,0" VerticalAlignment="Center">
                                     <StackPanel Orientation="Horizontal">
-                                        <Ellipse Width="6" Height="6" Fill="{StaticResource SuccessBrush}" VerticalAlignment="Center"/>
+                                        <Ellipse Width="6" Height="6" Fill="{DynamicResource SuccessBrush}" VerticalAlignment="Center"/>
                                         <TextBlock Text="زنده" FontSize="10" FontWeight="SemiBold"
-                                                   Foreground="{StaticResource SuccessBrush}" Margin="5,0,0,0"/>
+                                                   Foreground="{DynamicResource SuccessBrush}" Margin="5,0,0,0"/>
                                     </StackPanel>
                                 </Border>
                             </StackPanel>
@@ -294,7 +295,7 @@
                                     ToolTip="جستجوی سراسری (Ctrl+K)" Click="Search_Click" Margin="0,0,8,0">
                                 <Path Width="16" Height="16" Stretch="Uniform"
                                       Data="M10,3 A7,7 0 1 0 10,17 A7,7 0 1 0 10,3 M15,15 L21,21"
-                                      Stroke="{StaticResource PrimaryBrush}" StrokeThickness="1.8"
+                                      Stroke="{DynamicResource PrimaryBrush}" StrokeThickness="1.8"
                                       StrokeStartLineCap="Round" StrokeEndLineCap="Round" Fill="Transparent"/>
                             </Button>
                             <Grid Width="38" Height="38" Margin="0,0,10,0">
@@ -303,11 +304,11 @@
                                         ToolTip="یادآوری سررسیدها" Click="Reminders_Click">
                                     <Path Width="16" Height="16" Stretch="Uniform"
                                           Data="M12,4 A6,6 0 0 0 6,10 V15 L4,18 H20 L18,15 V10 A6,6 0 0 0 12,4 M10,20 H14"
-                                          Stroke="{StaticResource MutedBrush}" StrokeThickness="1.7"
+                                          Stroke="{DynamicResource MutedBrush}" StrokeThickness="1.7"
                                           StrokeStartLineCap="Round" StrokeEndLineCap="Round"
                                           StrokeLineJoin="Round" Fill="Transparent"/>
                                 </Button>
-                                <Border x:Name="ReminderBadge" Background="{StaticResource DangerBrush}"
+                                <Border x:Name="ReminderBadge" Background="{DynamicResource DangerBrush}"
                                         CornerRadius="8" MinWidth="16" Height="16" Padding="4,0"
                                         HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-2,-2,0"
                                         Visibility="Collapsed">
@@ -316,34 +317,34 @@
                                                VerticalAlignment="Center"/>
                                 </Border>
                             </Grid>
-                            <Border Background="{StaticResource SurfaceAltBrush}" CornerRadius="10" Padding="12,8"
-                                    BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" Margin="0,0,10,0"
+                            <Border x:Name="DatePill" Background="{DynamicResource SurfaceAltBrush}" CornerRadius="10" Padding="12,8"
+                                    BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Margin="0,0,10,0"
                                     Height="38">
                                 <StackPanel Orientation="Horizontal">
                                     <Path Width="14" Height="14" Stretch="Uniform"
                                           Data="M4,5 H20 V21 H4 Z M4,9 H20 M8,3 V7 M16,3 V7"
-                                          Stroke="{StaticResource MutedBrush}" StrokeThickness="1.6"
+                                          Stroke="{DynamicResource MutedBrush}" StrokeThickness="1.6"
                                           StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
                                           Fill="Transparent" VerticalAlignment="Center"/>
                                     <TextBlock x:Name="DateText" Margin="7,0,0,0" FontSize="11.5"
-                                               Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"/>
+                                               Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </Border>
-                            <Button Style="{StaticResource SecondaryButton}" Height="38" Padding="13,0"
+                            <Button x:Name="QuickJournalButton" Style="{StaticResource SecondaryButton}" Height="38" Padding="13,0"
                                     Click="QuickJournal_Click" Margin="0,0,8,0">
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="+" FontSize="15" Foreground="{StaticResource PrimaryBrush}" FontWeight="Bold"/>
+                                    <TextBlock Text="+" FontSize="15" Foreground="{DynamicResource PrimaryBrush}" FontWeight="Bold"/>
                                     <TextBlock Text="سند جدید" Margin="6,0,0,0" FontSize="12"/>
                                 </StackPanel>
                             </Button>
-                            <Button Style="{StaticResource PrimaryButton}" Height="38" Padding="14,0"
+                            <Button x:Name="QuickInvoiceButton" Style="{StaticResource PrimaryButton}" Height="38" Padding="14,0"
                                     Click="QuickInvoice_Click" Margin="0,0,14,0">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="+" FontSize="15" Foreground="White" FontWeight="Bold"/>
                                     <TextBlock Text="فاکتور جدید" Margin="6,0,0,0" FontSize="12"/>
                                 </StackPanel>
                             </Button>
-                            <Border Width="1" Height="22" Background="{StaticResource BorderBrush}"
+                            <Border Width="1" Height="22" Background="{DynamicResource BorderBrush}"
                                     Margin="0,0,8,0" VerticalAlignment="Center"/>
                             <Button x:Name="MinimizeButton" Style="{StaticResource WindowButton}" Content="—"
                                     Click="Minimize_Click"/>
@@ -356,7 +357,7 @@
                 </Border>
 
                 <Border x:Name="ReminderBanner" Grid.Row="1" Margin="28,14,28,0" Visibility="Collapsed"
-                        Background="{StaticResource WarningSoftBrush}" BorderBrush="{StaticResource WarningBrush}"
+                        Background="{DynamicResource WarningSoftBrush}" BorderBrush="{DynamicResource WarningBrush}"
                         BorderThickness="1" CornerRadius="12" Padding="14,10">
                     <Grid>
                         <Grid.ColumnDefinitions>
@@ -364,15 +365,15 @@
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <Border Width="32" Height="32" CornerRadius="10" Background="{StaticResource SurfaceBrush}">
+                        <Border Width="32" Height="32" CornerRadius="10" Background="{DynamicResource SurfaceBrush}">
                             <TextBlock Text="🔔" FontSize="15" HorizontalAlignment="Center"
                                        VerticalAlignment="Center"/>
                         </Border>
                         <StackPanel Grid.Column="1" Margin="11,0,12,0" VerticalAlignment="Center">
                             <TextBlock x:Name="ReminderBannerTitle" Text="" FontSize="11.5" FontWeight="SemiBold"
-                                       Foreground="{StaticResource TextBrush}"/>
+                                       Foreground="{DynamicResource TextBrush}"/>
                             <TextBlock x:Name="ReminderBannerDetail" Text="" FontSize="10"
-                                       Foreground="{StaticResource MutedBrush}" Margin="0,2,0,0"/>
+                                       Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0"/>
                         </StackPanel>
                         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                             <Button Style="{StaticResource GhostButton}" Content="مشاهده" Height="30"
@@ -385,12 +386,12 @@
 
                 <ContentControl x:Name="PageHost" Grid.Row="2" Margin="28,24,28,24" Focusable="False"/>
 
-                <Border x:Name="BusyOverlay" Grid.Row="1" Grid.RowSpan="2" Background="{StaticResource OverlayBrush}" Visibility="Collapsed">
+                <Border x:Name="BusyOverlay" Grid.Row="1" Grid.RowSpan="2" Background="{DynamicResource OverlayBrush}" Visibility="Collapsed">
                     <Border Style="{StaticResource Card}" Padding="30,26" HorizontalAlignment="Center"
                             VerticalAlignment="Center" CornerRadius="18">
                         <StackPanel>
                             <Ellipse Width="38" Height="38" HorizontalAlignment="Center"
-                                     Stroke="{StaticResource PrimaryBrush}" StrokeThickness="3.5"
+                                     Stroke="{DynamicResource PrimaryBrush}" StrokeThickness="3.5"
                                      StrokeDashArray="2 2.6" StrokeDashCap="Round"
                                      RenderTransformOrigin="0.5,0.5">
                                 <Ellipse.RenderTransform>
@@ -408,7 +409,7 @@
                                 </Ellipse.Triggers>
                             </Ellipse>
                             <TextBlock Text="در حال بارگذاری..." Margin="0,14,0,0" FontSize="12"
-                                       Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Center"/>
+                                       Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Center"/>
                         </StackPanel>
                     </Border>
                 </Border>

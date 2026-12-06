@@ -50,7 +50,7 @@
                         <Ellipse Width="5" Height="5" Fill="{Binding Accent, ElementName=Root}"
                                  VerticalAlignment="Center"/>
                         <TextBlock Text="{Binding Caption, ElementName=Root}" FontSize="10.5" Margin="6,0,0,0"
-                                   Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"
                                    TextTrimming="CharacterEllipsis" MaxWidth="220"/>
                     </StackPanel>
                 </Border>

@@ -17,6 +17,8 @@ public partial class App : System.Windows.Application
         base.OnStartup(e);
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
         DispatcherUnhandledException += OnDispatcherUnhandledException;
+        EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent,
+            new RoutedEventHandler(OnWindowLoaded));
 
         var culture = CultureInfo.GetCultureInfo("fa-IR");
         CultureInfo.DefaultThreadCurrentCulture = culture;
@@ -28,6 +30,15 @@ public partial class App : System.Windows.Application
         try
         {
             await AppServices.InitializeAsync();
+
+            try
+            {
+                ThemeManager.Load(await AppServices.Maintenance.GetSettingsAsync());
+            }
+            catch
+            {
+                // A missing settings table must not block startup; the light theme is the default.
+            }
 
             try
             {
@@ -64,6 +75,12 @@ public partial class App : System.Windows.Application
                 MessageBoxResult.OK, MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign);
             Shutdown(1);
         }
+    }
+
+    private static void OnWindowLoaded(object sender, RoutedEventArgs e)
+    {
+        if (sender is Window window)
+            WindowEffects.AnimateIn(window);
     }
 
     private void OnDispatcherUnhandledException(object sender, System.Windows.Threading.DispatcherUnhandledExceptionEventArgs e)

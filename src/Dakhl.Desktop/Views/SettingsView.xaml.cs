@@ -11,6 +11,8 @@ namespace Dakhl.Desktop.Views;
 
 public partial class SettingsView : UserControl, IRefreshablePage
 {
+    private bool _appearanceLoading;
+
     public SettingsView()
     {
         InitializeComponent();
@@ -38,6 +40,13 @@ public partial class SettingsView : UserControl, IRefreshablePage
             RetentionBox.Text = string.IsNullOrWhiteSpace(retention) ? "30" : retention;
             BackupFolderText.Text = AppServices.Maintenance.BackupFolderPath;
 
+            _appearanceLoading = true;
+            LightThemeOption.IsChecked = ThemeManager.Current == AppTheme.Light;
+            DarkThemeOption.IsChecked = ThemeManager.Current == AppTheme.Dark;
+            AnimationsCheck.IsChecked = ThemeManager.AnimationsEnabled;
+            AppearanceHint.Text = string.Empty;
+            _appearanceLoading = false;
+
             if (App.StartupMaintenance is { } startup)
                 SetIntegrityState(startup.IntegrityOk, startup.IntegrityMessage);
 
@@ -61,6 +70,36 @@ public partial class SettingsView : UserControl, IRefreshablePage
         catch (Exception ex)
         {
             UiMessage.Error("بارگذاری تنظیمات با خطا مواجه شد:\n" + ex.Message);
+        }
+    }
+
+    private async void Theme_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_appearanceLoading) return;
+        var theme = DarkThemeOption.IsChecked == true ? AppTheme.Dark : AppTheme.Light;
+        ThemeManager.Apply(theme);
+        await SaveAppearanceAsync("حالت ظاهری ذخیره شد.");
+    }
+
+    private async void Animations_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_appearanceLoading) return;
+        ThemeManager.SetAnimations(AnimationsCheck.IsChecked == true);
+        await SaveAppearanceAsync("تنظیم انیمیشن ذخیره شد.");
+    }
+
+    private async Task SaveAppearanceAsync(string message)
+    {
+        AppearanceHint.Text = "در حال ذخیره...";
+        try
+        {
+            await AppServices.Maintenance.SaveSettingsAsync(ThemeManager.ToSettings());
+            AppearanceHint.Text = message;
+        }
+        catch (Exception ex)
+        {
+            AppearanceHint.Text = "ذخیره نشد";
+            UiMessage.Error("ذخیره تنظیمات ظاهری ناموفق بود:\n" + ex.Message);
         }
     }
 

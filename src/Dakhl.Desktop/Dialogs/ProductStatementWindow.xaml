@@ -6,9 +6,9 @@
         Background="Transparent" ResizeMode="CanResize" WindowStartupLocation="CenterOwner"
         ShowInTaskbar="False" FlowDirection="RightToLeft" FontFamily="{StaticResource AppFont}"
         PreviewKeyDown="Window_PreviewKeyDown">
-    <Border Background="{StaticResource BackgroundBrush}" CornerRadius="16" BorderBrush="{StaticResource DialogBorderBrush}" BorderThickness="1">
+    <Border Background="{DynamicResource BackgroundBrush}" CornerRadius="16" BorderBrush="{DynamicResource DialogBorderBrush}" BorderThickness="1">
         <Border.Effect>
-            <DropShadowEffect BlurRadius="30" ShadowDepth="6" Opacity="0.22" Color="{StaticResource ShadowColor}"/>
+            <DropShadowEffect BlurRadius="30" ShadowDepth="6" Opacity="0.22" Color="{DynamicResource ShadowColor}"/>
         </Border.Effect>
         <Grid>
             <Grid.RowDefinitions>
@@ -18,7 +18,7 @@
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
 
-            <Border Grid.Row="0" Background="{StaticResource SurfaceBrush}" CornerRadius="16,16,0,0" Padding="24,17"
+            <Border Grid.Row="0" Background="{DynamicResource SurfaceBrush}" CornerRadius="16,16,0,0" Padding="24,17"
                     MouseLeftButtonDown="Header_MouseLeftButtonDown">
                 <Grid>
                     <StackPanel HorizontalAlignment="Right">
@@ -30,8 +30,8 @@
                 </Grid>
             </Border>
 
-            <Border Grid.Row="1" Background="{StaticResource SurfaceBrush}" Padding="24,0,24,16"
-                    BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1">
+            <Border Grid.Row="1" Background="{DynamicResource SurfaceBrush}" Padding="24,0,24,16"
+                    BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto"/>
@@ -61,14 +61,14 @@
                         <StackPanel>
                             <TextBlock Text="جمع فروش" Style="{StaticResource MutedText}"/>
                             <TextBlock x:Name="SalesTotalText" Text="۰" FontSize="16" FontWeight="Bold" Margin="0,6,0,0"
-                                       FlowDirection="LeftToRight" TextAlignment="Right" Foreground="{StaticResource SuccessBrush}"/>
+                                       FlowDirection="LeftToRight" TextAlignment="Right" Foreground="{DynamicResource SuccessBrush}"/>
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource SoftCard}" Margin="6,0">
                         <StackPanel>
                             <TextBlock Text="جمع خرید" Style="{StaticResource MutedText}"/>
                             <TextBlock x:Name="PurchaseTotalText" Text="۰" FontSize="16" FontWeight="Bold" Margin="0,6,0,0"
-                                       FlowDirection="LeftToRight" TextAlignment="Right" Foreground="{StaticResource InfoBrush}"/>
+                                       FlowDirection="LeftToRight" TextAlignment="Right" Foreground="{DynamicResource InfoBrush}"/>
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource SoftCard}" Margin="6,0,0,0">
@@ -92,9 +92,9 @@
                             <DataGridTemplateColumn Header="نوع" Width="100">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
-                                        <Border Style="{StaticResource Badge}" Background="{StaticResource InfoSoftBrush}">
+                                        <Border Style="{StaticResource Badge}" Background="{DynamicResource InfoSoftBrush}">
                                             <TextBlock Text="{Binding InvoiceTypeName}" FontSize="9.5"
-                                                       Foreground="{StaticResource InfoBrush}"/>
+                                                       Foreground="{DynamicResource InfoBrush}"/>
                                         </Border>
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
@@ -116,7 +116,7 @@
                         </DataGrid.Columns>
                     </DataGrid>
                     <TextBlock x:Name="EmptyText" Text="در این بازه، فاکتوری برای این کالا یا خدمت ثبت نشده است"
-                               Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Center"
+                               Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Center"
                                VerticalAlignment="Center" Visibility="Collapsed"/>
                 </Grid>
             </Border>

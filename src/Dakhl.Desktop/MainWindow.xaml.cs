@@ -24,12 +24,27 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        ClampToWorkingArea();
         DateText.Text = UiFormat.DateLong(DateTime.Today);
         AppServices.NavigationRequested += OnNavigationRequested;
-        Closed += (_, _) => AppServices.NavigationRequested -= OnNavigationRequested;
+        ThemeManager.ThemeChanged += OnThemeChanged;
+        SourceInitialized += (_, _) => WindowEffects.ApplyChrome(this);
+        Closed += (_, _) =>
+        {
+            AppServices.NavigationRequested -= OnNavigationRequested;
+            ThemeManager.ThemeChanged -= OnThemeChanged;
+        };
     }
 
-    private async void Window_Loaded(object sender, RoutedEventArgs e)
+    private void Window_Loaded(object sender, RoutedEventArgs e)
+    {
+        WindowEffects.ApplyChrome(this);
+        UpdateResponsiveChrome();
+        if (Content is FrameworkElement content) ThemeManager.FadeIn(content, 240);
+        _ = LoadAsync();
+    }
+
+    private async Task LoadAsync()
     {
         _ready = true;
         try
@@ -44,6 +59,32 @@ public partial class MainWindow : Window
         NavDashboard.IsChecked = true;
         await NavigateAsync("dashboard");
         await LoadRemindersAsync();
+    }
+
+    private void OnThemeChanged() => WindowEffects.ApplyChrome(this);
+
+    /// <summary>On 125%/150% Windows scaling the default size can exceed the desktop; fit it.</summary>
+    private void ClampToWorkingArea()
+    {
+        var area = SystemParameters.WorkArea;
+        if (area.Width <= 0 || area.Height <= 0) return;
+        Width = Math.Min(Width, Math.Max(MinWidth, area.Width - 24));
+        Height = Math.Min(Height, Math.Max(MinHeight, area.Height - 24));
+    }
+
+    private void Window_SizeChanged(object sender, SizeChangedEventArgs e) => UpdateResponsiveChrome();
+
+    /// <summary>Keeps the title bar usable on 125%/150% Windows scaling by shedding low-priority actions.</summary>
+    private void UpdateResponsiveChrome()
+    {
+        if (DatePill is null || QuickJournalButton is null || QuickInvoiceButton is null || LiveBadge is null)
+            return;
+
+        var width = ActualWidth > 0 ? ActualWidth : Width;
+        DatePill.Visibility = width < 1240 ? Visibility.Collapsed : Visibility.Visible;
+        QuickJournalButton.Visibility = width < 1160 ? Visibility.Collapsed : Visibility.Visible;
+        QuickInvoiceButton.Visibility = width < 1060 ? Visibility.Collapsed : Visibility.Visible;
+        LiveBadge.Visibility = width < 980 ? Visibility.Collapsed : Visibility.Visible;
     }
 
     public void ApplyBusinessIdentity(string? name)
@@ -151,14 +192,14 @@ public partial class MainWindow : Window
         PageTitleText.Text = header.title;
         PageSubtitleText.Text = header.subtitle;
         PageHost.Content = page;
-        page.Opacity = 0;
-        page.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(180)));
+        ThemeManager.FadeSlideIn(page, 12);
         if (page is IRefreshablePage refreshable) await SafeLoadAsync(refreshable);
     }
 
     private async Task SafeLoadAsync(IRefreshablePage page)
     {
         BusyOverlay.Visibility = Visibility.Visible;
+        ThemeManager.FadeIn(BusyOverlay, 120);
         try
         {
             await page.RefreshAsync();
@@ -225,6 +266,7 @@ public partial class MainWindow : Window
         ReminderBannerDetail.Text = "جمع مبلغ " + UiFormat.Money(_reminders.TotalAmount) +
                                    "  ·  برای دیدن جزئیات کلیک کنید";
         ReminderBanner.Visibility = Visibility.Visible;
+        ThemeManager.FadeSlideIn(ReminderBanner, 8, 180);
     }
 
     private async void Reminders_Click(object sender, RoutedEventArgs e)

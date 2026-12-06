@@ -6,9 +6,9 @@
         WindowStyle="None" AllowsTransparency="True" Background="Transparent" ResizeMode="CanResize"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False" FlowDirection="RightToLeft"
         FontFamily="{StaticResource AppFont}" PreviewKeyDown="Window_PreviewKeyDown">
-    <Border Background="{StaticResource BackgroundBrush}" CornerRadius="16" BorderBrush="{StaticResource DialogBorderBrush}" BorderThickness="1">
+    <Border Background="{DynamicResource BackgroundBrush}" CornerRadius="16" BorderBrush="{DynamicResource DialogBorderBrush}" BorderThickness="1">
         <Border.Effect>
-            <DropShadowEffect BlurRadius="34" ShadowDepth="6" Opacity="0.24" Color="{StaticResource ShadowColor}"/>
+            <DropShadowEffect BlurRadius="34" ShadowDepth="6" Opacity="0.24" Color="{DynamicResource ShadowColor}"/>
         </Border.Effect>
         <Grid>
             <Grid.RowDefinitions>
@@ -17,15 +17,15 @@
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
 
-            <Border Grid.Row="0" Background="{StaticResource SurfaceBrush}" CornerRadius="16,16,0,0" Padding="24,16"
+            <Border Grid.Row="0" Background="{DynamicResource SurfaceBrush}" CornerRadius="16,16,0,0" Padding="24,16"
                     MouseLeftButtonDown="Header_MouseLeftButtonDown">
                 <Grid>
                     <StackPanel HorizontalAlignment="Right">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock x:Name="HeaderTitle" Text="صدور فاکتور فروش" FontSize="18" FontWeight="Bold"/>
-                            <Border x:Name="ModeBadge" Background="{StaticResource WarningSoftBrush}" CornerRadius="20"
+                            <Border x:Name="ModeBadge" Background="{DynamicResource WarningSoftBrush}" CornerRadius="20"
                                     Padding="9,3" Margin="10,0,0,0" VerticalAlignment="Center" Visibility="Collapsed">
-                                <TextBlock Text="قابل مشاهده — ثبت شده" FontSize="9.5" Foreground="{StaticResource WarningBrush}"/>
+                                <TextBlock Text="قابل مشاهده — ثبت شده" FontSize="9.5" Foreground="{DynamicResource WarningBrush}"/>
                             </Border>
                         </StackPanel>
                         <TextBlock x:Name="HeaderSubtitle" Text="اقلام، طرف حساب و شیوه پرداخت را مشخص کنید" Style="{StaticResource MutedText}"
@@ -60,8 +60,8 @@
                                 </StackPanel>
                                 <StackPanel Grid.Column="2">
                                     <TextBlock Text="شماره فاکتور" Style="{StaticResource FieldLabel}"/>
-                                    <TextBox x:Name="NumberBox" IsReadOnly="True" Foreground="{StaticResource MutedBrush}"
-                                             Background="{StaticResource SurfaceBrush}"/>
+                                    <TextBox x:Name="NumberBox" IsReadOnly="True" Foreground="{DynamicResource MutedBrush}"
+                                             Background="{DynamicResource SurfaceBrush}"/>
                                 </StackPanel>
                                 <StackPanel Grid.Column="4">
                                     <TextBlock Text="تاریخ فاکتور *" Style="{StaticResource FieldLabel}"/>
@@ -124,7 +124,7 @@
                                     <Button x:Name="AddCashPaymentButton" Style="{StaticResource SecondaryButton}" Height="32" Padding="10,0"
                                             HorizontalAlignment="Left" Click="AddCashPayment_Click">
                                         <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="+" FontSize="14" FontWeight="Bold" Foreground="{StaticResource PrimaryBrush}"/>
+                                            <TextBlock Text="+" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource PrimaryBrush}"/>
                                             <TextBlock Text="افزودن ردیف نقدی" Margin="5,0,0,0" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </Button>
@@ -132,7 +132,7 @@
                                 <ItemsControl x:Name="CashPaymentsList">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="0,7">
+                                            <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="0,7">
                                                 <Grid>
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="*"/>
@@ -149,7 +149,7 @@
                                                              FlowDirection="LeftToRight" TextAlignment="Right" TextChanged="PaymentAmount_TextChanged"/>
                                                     <Button Grid.Column="4" Style="{StaticResource IconButton}" Width="30" Height="30"
                                                             Click="RemoveCashPayment_Click" Tag="{Binding}" ToolTip="حذف ردیف نقدی">
-                                                        <TextBlock Text="✕" FontSize="10" Foreground="{StaticResource DangerBrush}"/>
+                                                        <TextBlock Text="✕" FontSize="10" Foreground="{DynamicResource DangerBrush}"/>
                                                     </Button>
                                                 </Grid>
                                             </Border>
@@ -166,7 +166,7 @@
                                     <Button x:Name="AddChequePaymentButton" Style="{StaticResource SecondaryButton}" Height="32" Padding="10,0"
                                             HorizontalAlignment="Left" Click="AddChequePayment_Click">
                                         <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="+" FontSize="14" FontWeight="Bold" Foreground="{StaticResource PrimaryBrush}"/>
+                                            <TextBlock Text="+" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource PrimaryBrush}"/>
                                             <TextBlock Text="افزودن چک" Margin="5,0,0,0" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </Button>
@@ -174,7 +174,7 @@
                                 <ItemsControl x:Name="ChequePaymentsList">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="0,8">
+                                            <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="0,8">
                                                 <Grid>
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="1.2*"/>
@@ -213,7 +213,7 @@
                                                     </StackPanel>
                                                     <Button Grid.Row="0" Grid.Column="8" Style="{StaticResource IconButton}" Width="30" Height="30"
                                                             VerticalAlignment="Bottom" Click="RemoveChequePayment_Click" Tag="{Binding}" ToolTip="حذف چک">
-                                                        <TextBlock Text="✕" FontSize="10" Foreground="{StaticResource DangerBrush}"/>
+                                                        <TextBlock Text="✕" FontSize="10" Foreground="{DynamicResource DangerBrush}"/>
                                                     </Button>
                                                     <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,8,0,0">
                                                         <TextBlock Text="شماره حساب چک" Style="{StaticResource FieldLabel}"/>
@@ -262,7 +262,7 @@
                                     <Button x:Name="AddInstallmentPaymentButton" Style="{StaticResource SecondaryButton}" Height="32" Padding="10,0"
                                             HorizontalAlignment="Left" Click="AddInstallmentPayment_Click">
                                         <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="+" FontSize="14" FontWeight="Bold" Foreground="{StaticResource PrimaryBrush}"/>
+                                            <TextBlock Text="+" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource PrimaryBrush}"/>
                                             <TextBlock Text="افزودن قسط" Margin="5,0,0,0" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </Button>
@@ -270,7 +270,7 @@
                                 <ItemsControl x:Name="InstallmentPaymentsList">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="0,7">
+                                            <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="0,7">
                                                 <Grid>
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="*"/>
@@ -291,7 +291,7 @@
                                                     </StackPanel>
                                                     <Button Grid.Column="4" Style="{StaticResource IconButton}" Width="30" Height="30"
                                                             VerticalAlignment="Bottom" Click="RemoveInstallmentPayment_Click" Tag="{Binding}" ToolTip="حذف قسط">
-                                                        <TextBlock Text="✕" FontSize="10" Foreground="{StaticResource DangerBrush}"/>
+                                                        <TextBlock Text="✕" FontSize="10" Foreground="{DynamicResource DangerBrush}"/>
                                                     </Button>
                                                 </Grid>
                                             </Border>
@@ -300,13 +300,13 @@
                                 </ItemsControl>
                                 <TextBlock x:Name="InstallmentEmptyText" Text="هنوز قسطی اضافه نشده است."
                                            Style="{StaticResource MutedText}" Margin="2,5,0,0" Visibility="Collapsed"/>
-                                <Border Background="{StaticResource WarningSoftBrush}" CornerRadius="8" Padding="10,7" Margin="0,10,0,0">
+                                <Border Background="{DynamicResource WarningSoftBrush}" CornerRadius="8" Padding="10,7" Margin="0,10,0,0">
                                     <TextBlock Text="هر ردیف قسط به‌صورت مستقل در دفتر اقساط ثبت می‌شود؛ مبالغ می‌توانند متفاوت باشند."
-                                               FontSize="10" Foreground="{StaticResource WarningBrush}" TextWrapping="Wrap"/>
+                                               FontSize="10" Foreground="{DynamicResource WarningBrush}" TextWrapping="Wrap"/>
                                 </Border>
                             </StackPanel>
 
-                            <Border Background="{StaticResource PrimarySoftBrush}" CornerRadius="9" Padding="12,8" Margin="0,12,0,0">
+                            <Border Background="{DynamicResource PrimarySoftBrush}" CornerRadius="9" Padding="12,8" Margin="0,12,0,0">
                                 <Grid>
                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                                         <TextBlock Text="جمع پرداخت‌ها:" Style="{StaticResource MutedText}" VerticalAlignment="Center"/>
@@ -336,7 +336,7 @@
                                 <Button x:Name="AddLineButton" Style="{StaticResource SecondaryButton}" Height="34" Padding="11,0"
                                         HorizontalAlignment="Left" Click="AddLine_Click">
                                     <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="+" FontSize="15" FontWeight="Bold" Foreground="{StaticResource PrimaryBrush}"/>
+                                        <TextBlock Text="+" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource PrimaryBrush}"/>
                                         <TextBlock Text="افزودن ردیف" Margin="5,0,0,0" VerticalAlignment="Center"/>
                                     </StackPanel>
                                 </Button>
@@ -367,7 +367,7 @@
                             <ItemsControl x:Name="LinesList">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="4,8">
+                                        <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="4,8">
                                             <Grid>
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="2.2*"/>
@@ -408,7 +408,7 @@
                                                            FlowDirection="LeftToRight" TextAlignment="Right" Margin="0,0,5,0"/>
                                                 <Button Grid.Column="8" Style="{StaticResource IconButton}" Width="30" Height="30"
                                                         Click="RemoveLine_Click" Tag="{Binding}" ToolTip="حذف ردیف">
-                                                    <TextBlock Text="✕" FontSize="10" Foreground="{StaticResource DangerBrush}"/>
+                                                    <TextBlock Text="✕" FontSize="10" Foreground="{DynamicResource DangerBrush}"/>
                                                 </Button>
                                             </Grid>
                                         </Border>
@@ -416,13 +416,13 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
 
-                            <Border x:Name="LinesEmptyText" Background="{StaticResource SurfaceAltBrush}" CornerRadius="9"
+                            <Border x:Name="LinesEmptyText" Background="{DynamicResource SurfaceAltBrush}" CornerRadius="9"
                                     Padding="14" Margin="0,10,0,0" Visibility="Collapsed">
                                 <TextBlock Text="هیچ ردیفی وجود ندارد. برای شروع، ردیف جدید اضافه کنید."
                                            Style="{StaticResource MutedText}" HorizontalAlignment="Center"/>
                             </Border>
 
-                            <Border Background="{StaticResource SurfaceAltBrush}" CornerRadius="10" Padding="14"
+                            <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="10" Padding="14"
                                     Margin="0,14,0,0">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
@@ -440,7 +440,7 @@
                                     <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="18,0,0,0" VerticalAlignment="Center">
                                         <TextBlock Text="تخفیف:" Style="{StaticResource MutedText}" VerticalAlignment="Center"/>
                                         <TextBlock x:Name="DiscountText" FontSize="12" FontWeight="SemiBold" Margin="5,0,0,0"
-                                                   Foreground="{StaticResource DangerBrush}" FlowDirection="LeftToRight" VerticalAlignment="Center"/>
+                                                   Foreground="{DynamicResource DangerBrush}" FlowDirection="LeftToRight" VerticalAlignment="Center"/>
                                     </StackPanel>
                                     <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="18,0,0,0" VerticalAlignment="Center">
                                         <TextBlock Text="مالیات:" Style="{StaticResource MutedText}" VerticalAlignment="Center"/>
@@ -450,7 +450,7 @@
                                     <TextBlock Grid.Column="3" Text="مبلغ قابل پرداخت" Style="{StaticResource MutedText}"
                                                Margin="26,0,8,0" VerticalAlignment="Center"/>
                                     <TextBlock x:Name="TotalText" Grid.Column="4" FontSize="17" FontWeight="Bold"
-                                               Foreground="{StaticResource PrimaryDarkBrush}" FlowDirection="LeftToRight"
+                                               Foreground="{DynamicResource PrimaryDarkBrush}" FlowDirection="LeftToRight"
                                                VerticalAlignment="Center"/>
                                 </Grid>
                             </Border>
@@ -462,8 +462,8 @@
                 </StackPanel>
             </ScrollViewer>
 
-            <Border Grid.Row="2" Background="{StaticResource SurfaceBrush}" CornerRadius="0,0,16,16" Padding="24,14"
-                    BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0">
+            <Border Grid.Row="2" Background="{DynamicResource SurfaceBrush}" CornerRadius="0,0,16,16" Padding="24,14"
+                    BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0">
                 <Grid>
                     <TextBlock Text="پس از ذخیره، سند حسابداری به‌صورت خودکار در دفتر روزنامه ثبت می‌شود"
                                Style="{StaticResource MutedText}" VerticalAlignment="Center"/>
@@ -471,7 +471,7 @@
                         <Button x:Name="PrintButton" Style="{StaticResource SecondaryButton}" Width="116" Visibility="Collapsed"
                                 Click="Print_Click" Margin="0,0,8,0">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="⎙" FontSize="15" Foreground="{StaticResource MutedBrush}" Margin="0,0,6,0"
+                                <TextBlock Text="⎙" FontSize="15" Foreground="{DynamicResource MutedBrush}" Margin="0,0,6,0"
                                            VerticalAlignment="Center"/>
                                 <TextBlock Text="چاپ فاکتور" VerticalAlignment="Center"/>
                             </StackPanel>

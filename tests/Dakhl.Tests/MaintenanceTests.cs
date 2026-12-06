@@ -73,6 +73,28 @@ public sealed class MaintenanceTests
         Assert.Equal(0, result.TotalBackups);
     }
 
+    [Fact]
+    public async Task AppearanceSettings_ArePersistedAndUnknownKeysIgnored()
+    {
+        using var temp = new TempWorkspace();
+        var database = new SqliteDatabase(temp.DatabasePath);
+        var initializer = new DatabaseInitializer(database, seedDemoData: false);
+        await initializer.InitializeAsync();
+        var service = new MaintenanceService(database, initializer);
+
+        await service.SaveSettingsAsync(new Dictionary<string, string>
+        {
+            ["theme"] = "dark",
+            ["animations"] = "false",
+            ["not_allowed"] = "ignored"
+        });
+
+        var settings = await service.GetSettingsAsync();
+        Assert.Equal("dark", settings["theme"]);
+        Assert.Equal("false", settings["animations"]);
+        Assert.False(settings.ContainsKey("not_allowed"));
+    }
+
     private sealed class TempWorkspace : IDisposable
     {
         private readonly string _folder;
