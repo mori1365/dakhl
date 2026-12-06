@@ -287,14 +287,14 @@ public sealed class InvoiceService : IInvoiceService
         {
             ledgerLines.Add(new LedgerLineData(ar, invoice.Total, 0m, invoice.PartyId, $"طلب از {invoice.PartyName} — فاکتور {invoice.Number}", InvoiceId: invoice.Id));
             foreach (var line in invoice.Lines)
-                ledgerLines.Add(new LedgerLineData(line.AccountId, 0m, line.NetAmount, invoice.PartyId, $"{line.Description} — فاکتور {invoice.Number}", InvoiceId: invoice.Id));
+                ledgerLines.Add(new LedgerLineData(line.AccountId, 0m, line.NetAmount, null, $"{line.Description} — فاکتور {invoice.Number}", InvoiceId: invoice.Id));
             if (invoice.TaxAmount > 0)
                 ledgerLines.Add(new LedgerLineData(taxSale, 0m, invoice.TaxAmount, null, $"مالیات فروش — فاکتور {invoice.Number}", InvoiceId: invoice.Id));
         }
         else
         {
             foreach (var line in invoice.Lines)
-                ledgerLines.Add(new LedgerLineData(line.AccountId, line.NetAmount, 0m, invoice.PartyId, $"{line.Description} — فاکتور {invoice.Number}", InvoiceId: invoice.Id));
+                ledgerLines.Add(new LedgerLineData(line.AccountId, line.NetAmount, 0m, null, $"{line.Description} — فاکتور {invoice.Number}", InvoiceId: invoice.Id));
             if (invoice.TaxAmount > 0)
                 ledgerLines.Add(new LedgerLineData(taxPurchase, invoice.TaxAmount, 0m, null, $"مالیات خرید — فاکتور {invoice.Number}", InvoiceId: invoice.Id));
             ledgerLines.Add(new LedgerLineData(ap, 0m, invoice.Total, invoice.PartyId, $"بدهی به {invoice.PartyName} — فاکتور {invoice.Number}", InvoiceId: invoice.Id));

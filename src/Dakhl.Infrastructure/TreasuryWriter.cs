@@ -82,7 +82,7 @@ internal static class TreasuryWriter
         var journalId = await LedgerWriter.PostAsync(c, tx, date, description, source, sourceId,
             new[]
             {
-                new LedgerLineData(account.GlAccountId, amount, 0m, partyId, description),
+                new LedgerLineData(account.GlAccountId, amount, 0m, null, description),
                 new LedgerLineData(ar, 0m, amount, partyId, description)
             });
         var txId = await InsertTransactionAsync(c, tx, date, CashTransactionType.Receipt, account.Method,
@@ -101,7 +101,7 @@ internal static class TreasuryWriter
             new[]
             {
                 new LedgerLineData(ap, amount, 0m, partyId, description),
-                new LedgerLineData(account.GlAccountId, 0m, amount, partyId, description)
+                new LedgerLineData(account.GlAccountId, 0m, amount, null, description)
             });
         var txId = await InsertTransactionAsync(c, tx, date, CashTransactionType.Payment, account.Method,
             partyId, invoiceId, chequeId, installmentId, account, null, null, amount, description, null, journalId);

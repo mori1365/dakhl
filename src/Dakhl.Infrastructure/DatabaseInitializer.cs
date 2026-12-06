@@ -4,7 +4,7 @@ namespace Dakhl.Infrastructure;
 
 public sealed class DatabaseInitializer : IDatabaseInitializer
 {
-    private const int CurrentSchemaVersion = 2;
+    private const int CurrentSchemaVersion = 3;
 
     private static readonly Dictionary<string, string[]> MoneyColumns = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -101,9 +101,28 @@ public sealed class DatabaseInitializer : IDatabaseInitializer
         if (await NeedsMoneyMigrationAsync(connection))
             await MigrateMoneyToIntegerAsync(connection);
 
-        await RecordMigrationAsync(connection, 1);
-        await RecordMigrationAsync(connection, CurrentSchemaVersion);
+        // Version 3: generated entries keep party links only on control accounts,
+        // so customer/supplier statements and balances are not inflated by the
+        // cash, revenue or expense legs of the same journal entry.
+        if (!await MigrationAppliedAsync(connection, 3))
+            await NormalizeGeneratedPartyLinksAsync(connection);
+
+        for (var version = 1; version <= CurrentSchemaVersion; version++)
+            await RecordMigrationAsync(connection, version);
         await ExecuteAsync(connection, $"PRAGMA user_version = {CurrentSchemaVersion};");
+    }
+
+    private static async Task NormalizeGeneratedPartyLinksAsync(SqliteConnection connection)
+    {
+        var cmd = connection.CreateCommand();
+        cmd.CommandText = """
+            UPDATE journal_lines
+            SET party_id = NULL
+            WHERE party_id IS NOT NULL
+              AND account_id NOT IN (SELECT id FROM accounts WHERE code IN ('1103', '2101'))
+              AND entry_id IN (SELECT id FROM journal_entries WHERE source_type <> 1);
+            """;
+        await cmd.ExecuteNonQueryAsync();
     }
 
     private static async Task<bool> NeedsMoneyMigrationAsync(SqliteConnection connection)
@@ -224,6 +243,14 @@ public sealed class DatabaseInitializer : IDatabaseInitializer
         cmd.Parameters.AddWithValue("$version", version);
         cmd.Parameters.AddWithValue("$applied", SqliteRead.Iso(DateTime.Now));
         await cmd.ExecuteNonQueryAsync();
+    }
+
+    private static async Task<bool> MigrationAppliedAsync(SqliteConnection connection, int version)
+    {
+        var cmd = connection.CreateCommand();
+        cmd.CommandText = "SELECT COUNT(*) FROM schema_migrations WHERE version=$version;";
+        cmd.Parameters.AddWithValue("$version", version);
+        return Convert.ToInt32(await cmd.ExecuteScalarAsync()) > 0;
     }
 
     private static async Task SeedFoundationAsync(SqliteConnection connection, bool seedDemoData)
@@ -650,6 +677,7 @@ public sealed class DatabaseInitializer : IDatabaseInitializer
         );
         CREATE INDEX IF NOT EXISTS ix_journal_date ON journal_entries(entry_date);
         CREATE INDEX IF NOT EXISTS ix_journal_source ON journal_entries(source_type, source_id);
+        CREATE INDEX IF NOT EXISTS ix_journal_status_date ON journal_entries(status, entry_date);
 
         CREATE TABLE IF NOT EXISTS journal_lines(
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -666,6 +694,7 @@ public sealed class DatabaseInitializer : IDatabaseInitializer
         CREATE INDEX IF NOT EXISTS ix_journal_lines_account ON journal_lines(account_id);
         CREATE INDEX IF NOT EXISTS ix_journal_lines_party ON journal_lines(party_id);
         CREATE INDEX IF NOT EXISTS ix_journal_lines_invoice ON journal_lines(invoice_id);
+        CREATE INDEX IF NOT EXISTS ix_journal_lines_entry ON journal_lines(entry_id);
 
         CREATE TABLE IF NOT EXISTS invoices(
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -703,6 +732,7 @@ public sealed class DatabaseInitializer : IDatabaseInitializer
         );
         CREATE INDEX IF NOT EXISTS ix_invoices_date ON invoices(invoice_date);
         CREATE INDEX IF NOT EXISTS ix_invoices_party ON invoices(party_id);
+        CREATE INDEX IF NOT EXISTS ix_invoices_type_status_date ON invoices(invoice_type, status, invoice_date);
 
         CREATE TABLE IF NOT EXISTS invoice_lines(
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -716,6 +746,7 @@ public sealed class DatabaseInitializer : IDatabaseInitializer
             account_id INTEGER NOT NULL REFERENCES accounts(id)
         );
         CREATE INDEX IF NOT EXISTS ix_invoice_lines_invoice ON invoice_lines(invoice_id);
+        CREATE INDEX IF NOT EXISTS ix_invoice_lines_product ON invoice_lines(product_id);
 
         CREATE TABLE IF NOT EXISTS invoice_cash_payments(
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -776,6 +807,9 @@ public sealed class DatabaseInitializer : IDatabaseInitializer
         );
         CREATE INDEX IF NOT EXISTS ix_cheques_due ON cheques(due_date);
         CREATE INDEX IF NOT EXISTS ix_cheques_status ON cheques(status);
+        CREATE INDEX IF NOT EXISTS ix_cheques_status_due ON cheques(status, due_date);
+        CREATE INDEX IF NOT EXISTS ix_cheques_party ON cheques(party_id);
+        CREATE INDEX IF NOT EXISTS ix_cheques_invoice ON cheques(invoice_id);
 
         CREATE TABLE IF NOT EXISTS installment_plans(
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -791,6 +825,7 @@ public sealed class DatabaseInitializer : IDatabaseInitializer
             status INTEGER NOT NULL DEFAULT 1,
             created_at TEXT NOT NULL
         );
+        CREATE INDEX IF NOT EXISTS ix_installment_plans_party ON installment_plans(party_id);
 
         CREATE TABLE IF NOT EXISTS installments(
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -806,6 +841,7 @@ public sealed class DatabaseInitializer : IDatabaseInitializer
         );
         CREATE INDEX IF NOT EXISTS ix_installments_due ON installments(due_date);
         CREATE INDEX IF NOT EXISTS ix_installments_plan ON installments(plan_id);
+        CREATE INDEX IF NOT EXISTS ix_installments_status_due ON installments(status, due_date);
 
         CREATE TABLE IF NOT EXISTS cash_transactions(
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -829,5 +865,8 @@ public sealed class DatabaseInitializer : IDatabaseInitializer
         );
         CREATE INDEX IF NOT EXISTS ix_cash_tx_date ON cash_transactions(tx_date);
         CREATE INDEX IF NOT EXISTS ix_cash_tx_type ON cash_transactions(type);
+        CREATE INDEX IF NOT EXISTS ix_cash_tx_party ON cash_transactions(party_id);
+        CREATE INDEX IF NOT EXISTS ix_cash_tx_bank ON cash_transactions(bank_id);
+        CREATE INDEX IF NOT EXISTS ix_cash_tx_cashbox ON cash_transactions(cashbox_id);
         """;
 }
