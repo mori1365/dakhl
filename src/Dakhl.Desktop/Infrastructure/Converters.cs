@@ -72,11 +72,11 @@ public sealed class StatusBrushConverter : IValueConverter
         var key = value?.ToString() ?? "";
         return key switch
         {
-            "Posted" or "Cleared" or "Paid" or "Completed" or "Receipt" => Brush(UseBackground ? "#E7F8F1" : "#087F5B"),
-            "Pending" or "ChequePending" or "Active" or "Draft" or "Transfer" => Brush(UseBackground ? "#FFF6E8" : "#D97706"),
-            "Overdue" or "Bounced" or "Cancelled" or "Reversed" or "Payment" => Brush(UseBackground ? "#FFF0F0" : "#E03131"),
-            "PartiallyPaid" => Brush(UseBackground ? "#EDF5FF" : "#1C7ED6"),
-            _ => Brush(UseBackground ? "#F1F3F5" : "#6B7C93")
+            "Posted" or "Cleared" or "Paid" or "Completed" or "Receipt" => Brush(UseBackground ? "#ECFDF5" : "#059669"),
+            "Pending" or "ChequePending" or "Active" or "Draft" or "Transfer" => Brush(UseBackground ? "#FFF7ED" : "#D97706"),
+            "Overdue" or "Bounced" or "Cancelled" or "Reversed" or "Payment" => Brush(UseBackground ? "#FEF2F2" : "#DC2626"),
+            "PartiallyPaid" => Brush(UseBackground ? "#EFF6FF" : "#2563EB"),
+            _ => Brush(UseBackground ? "#F5F6FA" : "#6B7280")
         };
     }
 
@@ -92,7 +92,7 @@ public sealed class DirectionBrushConverter : IValueConverter
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
     {
         var isReceived = value?.ToString() == "Received";
-        var hex = UseBackground ? (isReceived ? "#E7F8F1" : "#FFF6E8") : (isReceived ? "#087F5B" : "#D97706");
+        var hex = UseBackground ? (isReceived ? "#ECFDF5" : "#FFF7ED") : (isReceived ? "#059669" : "#D97706");
         return new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
     }
 
@@ -106,7 +106,7 @@ public sealed class InvoiceTypeBrushConverter : IValueConverter
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
     {
         var isSale = value?.ToString() == "Sale";
-        var hex = UseBackground ? (isSale ? "#EDF5FF" : "#F3F0FF") : (isSale ? "#1C7ED6" : "#7048E8");
+        var hex = UseBackground ? (isSale ? "#EFF6FF" : "#F5F3FF") : (isSale ? "#2563EB" : "#7C3AED");
         return new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
     }
 
@@ -115,8 +115,8 @@ public sealed class InvoiceTypeBrushConverter : IValueConverter
 
 public sealed class BoolToBrushConverter : IValueConverter
 {
-    public string TrueBrush { get; set; } = "#0E9F6E";
-    public string FalseBrush { get; set; } = "#E03131";
+    public string TrueBrush { get; set; } = "#059669";
+    public string FalseBrush { get; set; } = "#DC2626";
 
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
     {
@@ -147,12 +147,12 @@ public sealed class PartyTypeBrushConverter : IValueConverter
         var type = value?.ToString() ?? "";
         var (fg, bg) = type switch
         {
-            "Customer" => ("#1C7ED6", "#EDF5FF"),
-            "Supplier" => ("#7048E8", "#F3F0FF"),
-            "Both" => ("#087F5B", "#E7F8F1"),
-            "Employee" => ("#D97706", "#FFF6E8"),
-            "Shareholder" => ("#D6336C", "#FFF0F6"),
-            _ => ("#6B7C93", "#F1F3F5")
+            "Customer" => ("#2563EB", "#EFF6FF"),
+            "Supplier" => ("#7C3AED", "#F5F3FF"),
+            "Both" => ("#059669", "#ECFDF5"),
+            "Employee" => ("#D97706", "#FFF7ED"),
+            "Shareholder" => ("#E11D48", "#FFF1F2"),
+            _ => ("#6B7280", "#F5F6FA")
         };
         return new SolidColorBrush((Color)ColorConverter.ConvertFromString(UseBackground ? bg : fg));
     }
@@ -222,10 +222,10 @@ public sealed class CashTransactionTypeBrushConverter : IValueConverter
         var type = value?.ToString() ?? "";
         var (fg, bg) = type switch
         {
-            "Receipt" or "Deposit" => ("#087F5B", "#E7F8F1"),
-            "Payment" or "Withdrawal" => ("#E03131", "#FFF0F0"),
-            "Transfer" => ("#1C7ED6", "#EDF5FF"),
-            _ => ("#6B7C93", "#F1F3F5")
+            "Receipt" or "Deposit" => ("#059669", "#ECFDF5"),
+            "Payment" or "Withdrawal" => ("#DC2626", "#FEF2F2"),
+            "Transfer" => ("#2563EB", "#EFF6FF"),
+            _ => ("#6B7280", "#F5F6FA")
         };
         return new SolidColorBrush((Color)ColorConverter.ConvertFromString(UseBackground ? bg : fg));
     }

@@ -93,7 +93,7 @@
                             <TextBlock Text="ج" FontSize="12" FontWeight="Bold" Foreground="White"
                                        HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
-                        <TextBlock Text="جمع موجودی خزانه" FontSize="10.5" Foreground="#B9C7D6" Margin="9,0,0,0"
+                        <TextBlock Text="جمع موجودی خزانه" FontSize="10.5" Foreground="{StaticResource SidebarTextBrush}" Margin="9,0,0,0"
                                    VerticalAlignment="Center"/>
                     </StackPanel>
                     <TextBlock x:Name="TotalText" Text="۰" FontSize="19" FontWeight="Bold" Margin="0,9,0,0"

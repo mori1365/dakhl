@@ -7,21 +7,23 @@
         WindowStartupLocation="CenterScreen" WindowStyle="None" ResizeMode="CanResize"
         Background="{StaticResource BackgroundBrush}" FontFamily="{StaticResource AppFont}"
         FlowDirection="RightToLeft" Language="fa-IR"
+        UseLayoutRounding="True" SnapsToDevicePixels="True"
         Loaded="Window_Loaded" StateChanged="Window_StateChanged">
     <shell:WindowChrome.WindowChrome>
         <shell:WindowChrome CaptionHeight="0" ResizeBorderThickness="6" GlassFrameThickness="0"
                             CornerRadius="0" UseAeroCaptionButtons="False"/>
     </shell:WindowChrome.WindowChrome>
 
-    <Border Background="{StaticResource BackgroundBrush}" BorderBrush="#DCE3EB" BorderThickness="1">
+    <Border Background="{StaticResource BackgroundBrush}" BorderBrush="{StaticResource WindowEdgeBrush}"
+            BorderThickness="1">
         <Grid>
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="246"/>
+                <ColumnDefinition Width="258"/>
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
 
             <!-- Sidebar (right in RTL) -->
-            <Border Grid.Column="0" Background="{StaticResource SidebarBrush}">
+            <Border Grid.Column="0" Background="{StaticResource SidebarGradientBrush}">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -29,25 +31,31 @@
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
 
-                    <StackPanel Margin="20,24,20,20">
+                    <StackPanel Margin="20,26,20,18">
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                            <Border Width="42" Height="42" CornerRadius="13" Background="{StaticResource PrimaryBrush}">
-                                <TextBlock Text="د" Foreground="White" FontSize="23" FontWeight="Bold"
-                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                            </Border>
-                            <StackPanel Margin="11,0,0,0" VerticalAlignment="Center">
-                                <TextBlock x:Name="BusinessNameText" Text="دخل" Foreground="White" FontSize="20" FontWeight="Bold"/>
-                                <TextBlock x:Name="BusinessSubtitleText" Text="سامانه حسابداری" Foreground="{StaticResource SidebarMutedBrush}"
-                                           FontSize="10.5" Margin="0,2,0,0"/>
+                            <Grid Width="46" Height="46">
+                                <Border CornerRadius="15" Background="{StaticResource BrandGradientBrush}">
+                                    <TextBlock Text="د" Foreground="White" FontSize="24" FontWeight="Bold"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <Border Width="12" Height="12" CornerRadius="6" Background="{StaticResource AccentBrush}"
+                                        BorderBrush="{StaticResource SidebarBrush}" BorderThickness="2"
+                                        HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="-3,0,0,-3"/>
+                            </Grid>
+                            <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                                <TextBlock x:Name="BusinessNameText" Text="دخل" Foreground="White" FontSize="20"
+                                           FontWeight="Bold"/>
+                                <TextBlock x:Name="BusinessSubtitleText" Text="سامانه حسابداری"
+                                           Foreground="{StaticResource SidebarMutedBrush}"
+                                           FontSize="10.5" Margin="0,3,0,0"/>
                             </StackPanel>
                         </StackPanel>
-                        <Border Height="1" Background="#22344B" Margin="0,20,0,0"/>
+                        <Border Height="1" Background="{StaticResource SidebarDividerBrush}" Margin="0,22,0,0"/>
                     </StackPanel>
 
                     <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                        <StackPanel>
-                            <TextBlock Text="میز کار" Foreground="{StaticResource SidebarMutedBrush}" FontSize="10.5"
-                                       Margin="24,4,24,6"/>
+                        <StackPanel Margin="0,0,0,8">
+                            <TextBlock Text="فضای کاری" Style="{StaticResource NavSectionLabel}"/>
                             <RadioButton x:Name="NavDashboard" Style="{StaticResource NavButton}" GroupName="Nav"
                                          Tag="dashboard" Checked="Nav_Checked">
                                 <Grid>
@@ -55,8 +63,11 @@
                                         <ColumnDefinition Width="Auto"/>
                                         <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
-                                    <Path Style="{StaticResource NavIcon}" Data="M3,11 L12,3 L21,11 M5,10 L5,21 L19,21 L19,10"/>
-                                    <TextBlock Grid.Column="1" Text="داشبورد" Margin="9,0,0,0" FontSize="12.5"
+                                    <Border Width="30" Height="30" CornerRadius="9" Background="{StaticResource NavIconChipBrush}">
+                                        <Path Style="{StaticResource NavIcon}" Data="M3,11 L12,3 L21,11 M5,10 L5,21 L19,21 L19,10"/>
+                                    </Border>
+                                    <TextBlock Grid.Column="1" Text="داشبورد" Margin="10,0,0,0" FontSize="12.5"
+                                               VerticalAlignment="Center"
                                                Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
                                 </Grid>
                             </RadioButton>
@@ -67,8 +78,11 @@
                                         <ColumnDefinition Width="Auto"/>
                                         <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
-                                    <Path Style="{StaticResource NavIcon}" Data="M6,3 H18 V21 L15,18 L12,21 L9,18 L6,21 Z M9,8 H15 M9,12 H15"/>
-                                    <TextBlock Grid.Column="1" Text="فاکتورها و فروش" Margin="9,0,0,0" FontSize="12.5"
+                                    <Border Width="30" Height="30" CornerRadius="9" Background="{StaticResource NavIconChipBrush}">
+                                        <Path Style="{StaticResource NavIcon}" Data="M6,3 H18 V21 L15,18 L12,21 L9,18 L6,21 Z M9,8 H15 M9,12 H15"/>
+                                    </Border>
+                                    <TextBlock Grid.Column="1" Text="فاکتورها و فروش" Margin="10,0,0,0" FontSize="12.5"
+                                               VerticalAlignment="Center"
                                                Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
                                 </Grid>
                             </RadioButton>
@@ -79,8 +93,11 @@
                                         <ColumnDefinition Width="Auto"/>
                                         <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
-                                    <Path Style="{StaticResource NavIcon}" Data="M4,8 L8,4 H16 L20,8 V18 H4 Z M4,8 H20 M9,12 H15 M9,16 H13"/>
-                                    <TextBlock Grid.Column="1" Text="کالاها و خدمات" Margin="9,0,0,0" FontSize="12.5"
+                                    <Border Width="30" Height="30" CornerRadius="9" Background="{StaticResource NavIconChipBrush}">
+                                        <Path Style="{StaticResource NavIcon}" Data="M4,8 L8,4 H16 L20,8 V18 H4 Z M4,8 H20 M9,12 H15 M9,16 H13"/>
+                                    </Border>
+                                    <TextBlock Grid.Column="1" Text="کالاها و خدمات" Margin="10,0,0,0" FontSize="12.5"
+                                               VerticalAlignment="Center"
                                                Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
                                 </Grid>
                             </RadioButton>
@@ -91,14 +108,16 @@
                                         <ColumnDefinition Width="Auto"/>
                                         <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
-                                    <Path Style="{StaticResource NavIcon}" Data="M8,11 A3,3 0 1 0 8,5 A3,3 0 1 0 8,11 M2,20 C2,16 4.5,14 8,14 C11.5,14 14,16 14,20 M16,11 A3,3 0 1 0 16,5 M16,14 C19,14 22,16 22,20"/>
-                                    <TextBlock Grid.Column="1" Text="اشخاص و طرف حساب‌ها" Margin="9,0,0,0" FontSize="12.5"
+                                    <Border Width="30" Height="30" CornerRadius="9" Background="{StaticResource NavIconChipBrush}">
+                                        <Path Style="{StaticResource NavIcon}" Data="M8,11 A3,3 0 1 0 8,5 A3,3 0 1 0 8,11 M2,20 C2,16 4.5,14 8,14 C11.5,14 14,16 14,20 M16,11 A3,3 0 1 0 16,5 M16,14 C19,14 22,16 22,20"/>
+                                    </Border>
+                                    <TextBlock Grid.Column="1" Text="اشخاص و طرف حساب‌ها" Margin="10,0,0,0" FontSize="12.5"
+                                               VerticalAlignment="Center"
                                                Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
                                 </Grid>
                             </RadioButton>
 
-                            <TextBlock Text="امور مالی" Foreground="{StaticResource SidebarMutedBrush}" FontSize="10.5"
-                                       Margin="24,18,24,6"/>
+                            <TextBlock Text="امور مالی" Style="{StaticResource NavSectionLabel}"/>
                             <RadioButton x:Name="NavCheques" Style="{StaticResource NavButton}" GroupName="Nav"
                                          Tag="cheques" Checked="Nav_Checked">
                                 <Grid>
@@ -106,8 +125,11 @@
                                         <ColumnDefinition Width="Auto"/>
                                         <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
-                                    <Path Style="{StaticResource NavIcon}" Data="M4,3 H20 V21 H4 Z M7,7 H17 M7,12 H17 M7,16 H13"/>
-                                    <TextBlock Grid.Column="1" Text="مدیریت چک‌ها" Margin="9,0,0,0" FontSize="12.5"
+                                    <Border Width="30" Height="30" CornerRadius="9" Background="{StaticResource NavIconChipBrush}">
+                                        <Path Style="{StaticResource NavIcon}" Data="M4,3 H20 V21 H4 Z M7,7 H17 M7,12 H17 M7,16 H13"/>
+                                    </Border>
+                                    <TextBlock Grid.Column="1" Text="مدیریت چک‌ها" Margin="10,0,0,0" FontSize="12.5"
+                                               VerticalAlignment="Center"
                                                Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
                                 </Grid>
                             </RadioButton>
@@ -118,8 +140,11 @@
                                         <ColumnDefinition Width="Auto"/>
                                         <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
-                                    <Path Style="{StaticResource NavIcon}" Data="M5,4 H19 V20 H5 Z M8,2 V6 M16,2 V6 M5,9 H19 M8,13 H16 M8,17 H13"/>
-                                    <TextBlock Grid.Column="1" Text="دفتر اقساط" Margin="9,0,0,0" FontSize="12.5"
+                                    <Border Width="30" Height="30" CornerRadius="9" Background="{StaticResource NavIconChipBrush}">
+                                        <Path Style="{StaticResource NavIcon}" Data="M5,4 H19 V20 H5 Z M8,2 V6 M16,2 V6 M5,9 H19 M8,13 H16 M8,17 H13"/>
+                                    </Border>
+                                    <TextBlock Grid.Column="1" Text="دفتر اقساط" Margin="10,0,0,0" FontSize="12.5"
+                                               VerticalAlignment="Center"
                                                Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
                                 </Grid>
                             </RadioButton>
@@ -130,8 +155,11 @@
                                         <ColumnDefinition Width="Auto"/>
                                         <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
-                                    <Path Style="{StaticResource NavIcon}" Data="M3,9 L12,3 L21,9 M5,9 V19 M9,9 V19 M15,9 V19 M19,9 V19 M3,21 H21"/>
-                                    <TextBlock Grid.Column="1" Text="بانک و صندوق" Margin="9,0,0,0" FontSize="12.5"
+                                    <Border Width="30" Height="30" CornerRadius="9" Background="{StaticResource NavIconChipBrush}">
+                                        <Path Style="{StaticResource NavIcon}" Data="M3,9 L12,3 L21,9 M5,9 V19 M9,9 V19 M15,9 V19 M19,9 V19 M3,21 H21"/>
+                                    </Border>
+                                    <TextBlock Grid.Column="1" Text="بانک و صندوق" Margin="10,0,0,0" FontSize="12.5"
+                                               VerticalAlignment="Center"
                                                Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
                                 </Grid>
                             </RadioButton>
@@ -142,14 +170,16 @@
                                         <ColumnDefinition Width="Auto"/>
                                         <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
-                                    <Path Style="{StaticResource NavIcon}" Data="M4,7 H20 M16,3 L20,7 L16,11 M20,17 H4 M8,13 L4,17 L8,21"/>
-                                    <TextBlock Grid.Column="1" Text="تراکنش‌های مالی" Margin="9,0,0,0" FontSize="12.5"
+                                    <Border Width="30" Height="30" CornerRadius="9" Background="{StaticResource NavIconChipBrush}">
+                                        <Path Style="{StaticResource NavIcon}" Data="M4,7 H20 M16,3 L20,7 L16,11 M20,17 H4 M8,13 L4,17 L8,21"/>
+                                    </Border>
+                                    <TextBlock Grid.Column="1" Text="تراکنش‌های مالی" Margin="10,0,0,0" FontSize="12.5"
+                                               VerticalAlignment="Center"
                                                Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
                                 </Grid>
                             </RadioButton>
 
-                            <TextBlock Text="حسابداری" Foreground="{StaticResource SidebarMutedBrush}" FontSize="10.5"
-                                       Margin="24,18,24,6"/>
+                            <TextBlock Text="حسابداری" Style="{StaticResource NavSectionLabel}"/>
                             <RadioButton x:Name="NavAccounting" Style="{StaticResource NavButton}" GroupName="Nav"
                                          Tag="accounting" Checked="Nav_Checked">
                                 <Grid>
@@ -157,8 +187,11 @@
                                         <ColumnDefinition Width="Auto"/>
                                         <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
-                                    <Path Style="{StaticResource NavIcon}" Data="M5,3 H19 V21 H5 Z M8,7 H16 M8,11 H12 M8,15 H12 M15,15 H16"/>
-                                    <TextBlock Grid.Column="1" Text="دفترداری و کدینگ" Margin="9,0,0,0" FontSize="12.5"
+                                    <Border Width="30" Height="30" CornerRadius="9" Background="{StaticResource NavIconChipBrush}">
+                                        <Path Style="{StaticResource NavIcon}" Data="M5,3 H19 V21 H5 Z M8,7 H16 M8,11 H12 M8,15 H12 M15,15 H16"/>
+                                    </Border>
+                                    <TextBlock Grid.Column="1" Text="دفترداری و کدینگ" Margin="10,0,0,0" FontSize="12.5"
+                                               VerticalAlignment="Center"
                                                Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
                                 </Grid>
                             </RadioButton>
@@ -169,8 +202,11 @@
                                         <ColumnDefinition Width="Auto"/>
                                         <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
-                                    <Path Style="{StaticResource NavIcon}" Data="M4,20 V10 M10,20 V4 M16,20 V14 M22,20 H2"/>
-                                    <TextBlock Grid.Column="1" Text="گزارش‌های مالی" Margin="9,0,0,0" FontSize="12.5"
+                                    <Border Width="30" Height="30" CornerRadius="9" Background="{StaticResource NavIconChipBrush}">
+                                        <Path Style="{StaticResource NavIcon}" Data="M4,20 V10 M10,20 V4 M16,20 V14 M22,20 H2"/>
+                                    </Border>
+                                    <TextBlock Grid.Column="1" Text="گزارش‌های مالی" Margin="10,0,0,0" FontSize="12.5"
+                                               VerticalAlignment="Center"
                                                Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
                                 </Grid>
                             </RadioButton>
@@ -178,34 +214,41 @@
                     </ScrollViewer>
 
                     <StackPanel Grid.Row="2">
-                        <Border Background="#14253A" CornerRadius="12" Margin="14,8,14,10" Padding="12">
+                        <Border Background="{StaticResource SidebarCardBrush}" BorderBrush="{StaticResource SidebarDividerBrush}"
+                                BorderThickness="1" CornerRadius="14" Margin="14,8,14,10" Padding="12">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto"/>
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
-                                <Border Width="34" Height="34" CornerRadius="10" Background="#1D3B57">
+                                <Border Width="36" Height="36" CornerRadius="11" Background="{StaticResource SidebarAvatarBrush}">
                                     <TextBlock Text="م" Foreground="White" FontSize="14" FontWeight="Bold"
                                                HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </Border>
-                                <StackPanel Grid.Column="1" Margin="9,0,0,0" VerticalAlignment="Center">
+                                <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
                                     <TextBlock Text="مدیر سیستم" Foreground="White" FontSize="11.5" FontWeight="SemiBold"/>
                                     <TextBlock Text="مدیر ارشد مالی" Foreground="{StaticResource SidebarMutedBrush}" FontSize="9.5"/>
                                 </StackPanel>
-                                <Ellipse Grid.Column="2" Width="8" Height="8" Fill="{StaticResource PrimaryBrush}"
-                                         VerticalAlignment="Top" Margin="0,3,0,0"/>
+                                <Border Grid.Column="2" Width="18" Height="18" CornerRadius="9"
+                                        Background="{StaticResource SuccessSoftBrush}" VerticalAlignment="Top">
+                                    <Ellipse Width="7" Height="7" Fill="{StaticResource SuccessBrush}"
+                                             HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
                             </Grid>
                         </Border>
                         <RadioButton x:Name="NavSettings" Style="{StaticResource NavButton}" GroupName="Nav"
-                                     Tag="settings" Checked="Nav_Checked" Margin="12,0,12,16">
+                                     Tag="settings" Checked="Nav_Checked" Margin="10,0,10,16">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto"/>
                                     <ColumnDefinition Width="*"/>
                                 </Grid.ColumnDefinitions>
-                                <Path Style="{StaticResource NavIcon}" Data="M12,8 A4,4 0 1 0 12,16 A4,4 0 1 0 12,8 M12,2 V5 M12,19 V22 M2,12 H5 M19,12 H22 M5,5 L7,7 M17,17 L19,19 M19,5 L17,7 M7,17 L5,19"/>
-                                <TextBlock Grid.Column="1" Text="تنظیمات و پشتیبان‌گیری" Margin="9,0,0,0" FontSize="12.5"
+                                <Border Width="30" Height="30" CornerRadius="9" Background="{StaticResource NavIconChipBrush}">
+                                    <Path Style="{StaticResource NavIcon}" Data="M12,8 A4,4 0 1 0 12,16 A4,4 0 1 0 12,8 M12,2 V5 M12,19 V22 M2,12 H5 M19,12 H22 M5,5 L7,7 M17,17 L19,19 M19,5 L17,7 M7,17 L5,19"/>
+                                </Border>
+                                <TextBlock Grid.Column="1" Text="تنظیمات و پشتیبان‌گیری" Margin="10,0,0,0" FontSize="12.5"
+                                           VerticalAlignment="Center"
                                            Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
                             </Grid>
                         </RadioButton>
@@ -216,13 +259,13 @@
             <!-- Main content -->
             <Grid Grid.Column="1">
                 <Grid.RowDefinitions>
-                    <RowDefinition Height="82"/>
+                    <RowDefinition Height="88"/>
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
 
                 <Border Grid.Row="0" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}"
                         BorderThickness="0,0,0,1" MouseLeftButtonDown="Header_MouseLeftButtonDown">
-                    <Grid Margin="30,0,20,0">
+                    <Grid Margin="30,0,18,0">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
@@ -231,9 +274,13 @@
                         <StackPanel VerticalAlignment="Center">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock x:Name="PageTitleText" Style="{StaticResource PageTitle}" Text="داشبورد"/>
-                                <Border Background="{StaticResource PrimarySoftBrush}" CornerRadius="20" Padding="9,3"
-                                        Margin="10,0,0,0" VerticalAlignment="Center">
-                                    <TextBlock Text="زنده" FontSize="10" Foreground="{StaticResource PrimaryDarkBrush}"/>
+                                <Border Background="{StaticResource SuccessSoftBrush}" CornerRadius="20" Padding="9,4"
+                                        Margin="12,0,0,0" VerticalAlignment="Center">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Ellipse Width="6" Height="6" Fill="{StaticResource SuccessBrush}" VerticalAlignment="Center"/>
+                                        <TextBlock Text="زنده" FontSize="10" FontWeight="SemiBold"
+                                                   Foreground="{StaticResource SuccessBrush}" Margin="5,0,0,0"/>
+                                    </StackPanel>
                                 </Border>
                             </StackPanel>
                             <TextBlock x:Name="PageSubtitleText" Style="{StaticResource PageSubtitle}"
@@ -241,13 +288,17 @@
                         </StackPanel>
 
                         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                            <Border Background="{StaticResource SurfaceAltBrush}" CornerRadius="9" Padding="12,8"
-                                    BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" Margin="0,0,10,0">
+                            <Border Background="{StaticResource SurfaceAltBrush}" CornerRadius="10" Padding="12,8"
+                                    BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" Margin="0,0,10,0"
+                                    Height="38">
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="◷" Foreground="{StaticResource MutedBrush}" FontSize="14"
-                                               VerticalAlignment="Center"/>
-                                    <TextBlock x:Name="DateText" Margin="7,0,0,0" FontSize="11.5" Foreground="{StaticResource MutedBrush}"
-                                               VerticalAlignment="Center"/>
+                                    <Path Width="14" Height="14" Stretch="Uniform"
+                                          Data="M4,5 H20 V21 H4 Z M4,9 H20 M8,3 V7 M16,3 V7"
+                                          Stroke="{StaticResource MutedBrush}" StrokeThickness="1.6"
+                                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                          Fill="Transparent" VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="DateText" Margin="7,0,0,0" FontSize="11.5"
+                                               Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </Border>
                             <Button Style="{StaticResource SecondaryButton}" Height="38" Padding="13,0"
@@ -258,47 +309,54 @@
                                 </StackPanel>
                             </Button>
                             <Button Style="{StaticResource PrimaryButton}" Height="38" Padding="14,0"
-                                    Click="QuickInvoice_Click" Margin="0,0,16,0">
+                                    Click="QuickInvoice_Click" Margin="0,0,14,0">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="+" FontSize="15" Foreground="White" FontWeight="Bold"/>
                                     <TextBlock Text="فاکتور جدید" Margin="6,0,0,0" FontSize="12"/>
                                 </StackPanel>
                             </Button>
+                            <Border Width="1" Height="22" Background="{StaticResource BorderBrush}"
+                                    Margin="0,0,8,0" VerticalAlignment="Center"/>
                             <Button x:Name="MinimizeButton" Style="{StaticResource WindowButton}" Content="—"
                                     Click="Minimize_Click"/>
                             <Button x:Name="MaximizeButton" Style="{StaticResource WindowButton}" Content="□"
                                     Click="Maximize_Click"/>
-                            <Button x:Name="CloseButton" Style="{StaticResource WindowButton}" Content="✕"
-                                    Click="Close_Click" Foreground="#C92A2A"/>
+                            <Button x:Name="CloseButton" Style="{StaticResource WindowCloseButton}" Content="✕"
+                                    Click="Close_Click"/>
                         </StackPanel>
                     </Grid>
                 </Border>
 
-                <ContentControl x:Name="PageHost" Grid.Row="1" Margin="26,22,26,22" Focusable="False"/>
+                <ContentControl x:Name="PageHost" Grid.Row="1" Margin="28,24,28,24" Focusable="False"/>
 
-                <Border x:Name="BusyOverlay" Grid.Row="1" Background="#CCF4F6F8" Visibility="Collapsed">
-                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                        <ProgressBar IsIndeterminate="True" Width="180" Height="5"
-                                     Foreground="{StaticResource PrimaryBrush}"/>
-                        <TextBlock Text="در حال بارگذاری..." Margin="0,12,0,0" Foreground="{StaticResource MutedBrush}"/>
-                    </StackPanel>
+                <Border x:Name="BusyOverlay" Grid.Row="1" Background="{StaticResource OverlayBrush}" Visibility="Collapsed">
+                    <Border Style="{StaticResource Card}" Padding="30,26" HorizontalAlignment="Center"
+                            VerticalAlignment="Center" CornerRadius="18">
+                        <StackPanel>
+                            <Ellipse Width="38" Height="38" HorizontalAlignment="Center"
+                                     Stroke="{StaticResource PrimaryBrush}" StrokeThickness="3.5"
+                                     StrokeDashArray="2 2.6" StrokeDashCap="Round"
+                                     RenderTransformOrigin="0.5,0.5">
+                                <Ellipse.RenderTransform>
+                                    <RotateTransform/>
+                                </Ellipse.RenderTransform>
+                                <Ellipse.Triggers>
+                                    <EventTrigger RoutedEvent="Loaded">
+                                        <BeginStoryboard>
+                                            <Storyboard>
+                                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)"
+                                                                 From="0" To="360" Duration="0:0:1" RepeatBehavior="Forever"/>
+                                            </Storyboard>
+                                        </BeginStoryboard>
+                                    </EventTrigger>
+                                </Ellipse.Triggers>
+                            </Ellipse>
+                            <TextBlock Text="در حال بارگذاری..." Margin="0,14,0,0" FontSize="12"
+                                       Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Center"/>
+                        </StackPanel>
+                    </Border>
                 </Border>
             </Grid>
         </Grid>
     </Border>
-
-    <Window.Resources>
-        <Style x:Key="NavIcon" TargetType="Path">
-            <Setter Property="Width" Value="16"/>
-            <Setter Property="Height" Value="16"/>
-            <Setter Property="Stretch" Value="Uniform"/>
-            <Setter Property="Stroke" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
-            <Setter Property="StrokeThickness" Value="1.6"/>
-            <Setter Property="StrokeStartLineCap" Value="Round"/>
-            <Setter Property="StrokeEndLineCap" Value="Round"/>
-            <Setter Property="StrokeLineJoin" Value="Round"/>
-            <Setter Property="Fill" Value="Transparent"/>
-            <Setter Property="VerticalAlignment" Value="Center"/>
-        </Style>
-    </Window.Resources>
 </Window>

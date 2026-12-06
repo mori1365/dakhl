@@ -5,9 +5,9 @@
         Background="Transparent" ResizeMode="NoResize" WindowStartupLocation="CenterOwner"
         ShowInTaskbar="False" FlowDirection="RightToLeft" FontFamily="{StaticResource AppFont}"
         PreviewKeyDown="Window_PreviewKeyDown">
-    <Border Background="{StaticResource BackgroundBrush}" CornerRadius="16" BorderBrush="#D7DFE8" BorderThickness="1">
+    <Border Background="{StaticResource BackgroundBrush}" CornerRadius="16" BorderBrush="{StaticResource DialogBorderBrush}" BorderThickness="1">
         <Border.Effect>
-            <DropShadowEffect BlurRadius="30" ShadowDepth="5" Opacity="0.22" Color="#1B2A3A"/>
+            <DropShadowEffect BlurRadius="30" ShadowDepth="5" Opacity="0.22" Color="{StaticResource ShadowColor}"/>
         </Border.Effect>
         <Grid>
             <Grid.RowDefinitions>
@@ -23,8 +23,8 @@
                         <TextBlock x:Name="SubtitleText" Text="حساب بانکی جدید را برای خزانه تعریف کنید" Style="{StaticResource MutedText}"
                                    Margin="0,4,0,0"/>
                     </StackPanel>
-                    <Button Style="{StaticResource WindowButton}" Content="✕" HorizontalAlignment="Left"
-                            Click="Close_Click" Foreground="#C92A2A"/>
+                    <Button Style="{StaticResource WindowCloseButton}" Content="✕" HorizontalAlignment="Left"
+                            Click="Close_Click"/>
                 </Grid>
             </Border>
 

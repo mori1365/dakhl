@@ -11,11 +11,11 @@ public static class ReportDocumentBuilder
 {
     private static readonly CultureInfo Fa = CultureInfo.GetCultureInfo("fa-IR");
     private static readonly FontFamily Font = new("Vazirmatn");
-    private static readonly Brush Text = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#102A43"));
-    private static readonly Brush Muted = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#6B7C93"));
-    private static readonly Brush Border = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#DDE4EC"));
-    private static readonly Brush Header = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#F1F5F9"));
-    private static readonly Brush Primary = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#0E9F6E"));
+    private static readonly Brush Text = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#141824"));
+    private static readonly Brush Muted = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#6B7280"));
+    private static readonly Brush Border = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#E5E8F0"));
+    private static readonly Brush Header = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#F8F9FC"));
+    private static readonly Brush Primary = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#4F46E5"));
 
     public static FlowDocument Ledger(string title, string subtitle, IEnumerable<LedgerRow> rows,
         decimal periodDebit, decimal periodCredit, decimal closing)
@@ -30,7 +30,7 @@ public static class ReportDocumentBuilder
         var index = 0;
         foreach (var row in list)
         {
-            var bg = index++ % 2 == 0 ? Brushes.White : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FBFCFE"));
+            var bg = index++ % 2 == 0 ? Brushes.White : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FAFBFD"));
             group.Rows.Add(NewRow(table, bg,
                 UiFormat.Date(row.Date),
                 row.EntryNumber,
@@ -62,7 +62,7 @@ public static class ReportDocumentBuilder
         var index = 0;
         foreach (var row in rows)
         {
-            var bg = index++ % 2 == 0 ? Brushes.White : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FBFCFE"));
+            var bg = index++ % 2 == 0 ? Brushes.White : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FAFBFD"));
             group.Rows.Add(NewRow(table, bg, row.Code, row.Name,
                 row.Debit == 0 ? "—" : UiFormat.Money(row.Debit),
                 row.Credit == 0 ? "—" : UiFormat.Money(row.Credit)));
@@ -184,7 +184,7 @@ public static class ReportDocumentBuilder
         var index = 0;
         foreach (var line in entry.Lines)
         {
-            var bg = index++ % 2 == 0 ? Brushes.White : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FBFCFE"));
+            var bg = index++ % 2 == 0 ? Brushes.White : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FAFBFD"));
             group.Rows.Add(NewRow(table, bg,
                 line.AccountCode,
                 line.PartyName ?? "—",
@@ -257,7 +257,7 @@ public static class ReportDocumentBuilder
         var index = 0;
         foreach (var line in invoice.Lines)
         {
-            var bg = index++ % 2 == 0 ? Brushes.White : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FBFCFE"));
+            var bg = index++ % 2 == 0 ? Brushes.White : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FAFBFD"));
             group.Rows.Add(NewRow(table, bg, line.Description,
                 line.Quantity.ToString("N0", Fa),
                 UiFormat.Money(line.UnitPrice),
@@ -276,7 +276,7 @@ public static class ReportDocumentBuilder
         totalGroup.Rows.Add(TotalRow("مالیات", invoice.TaxAmount));
         var grand = TotalRow("مبلغ قابل پرداخت", invoice.Total);
         grand.FontWeight = FontWeights.Bold;
-        grand.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#E7F8F1"));
+        grand.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#EEF2FF"));
         totalGroup.Rows.Add(grand);
         doc.Blocks.Add(totals);
 

@@ -219,7 +219,7 @@
                 </Grid>
             </Border>
 
-            <Border Background="#FFF5F5" BorderBrush="#FFC9C9" BorderThickness="1" CornerRadius="14"
+            <Border Background="{StaticResource DangerSoftBrush}" BorderBrush="{StaticResource DangerBorderBrush}" BorderThickness="1" CornerRadius="14"
                     Padding="20" Margin="0,16,0,0">
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -227,7 +227,7 @@
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
-                    <Border Grid.Column="0" Width="40" Height="40" CornerRadius="12" Background="#FFE3E3"
+                    <Border Grid.Column="0" Width="40" Height="40" CornerRadius="12" Background="{StaticResource DangerChipBrush}"
                             VerticalAlignment="Top">
                         <TextBlock Text="!" FontSize="19" FontWeight="Bold" Foreground="{StaticResource DangerBrush}"
                                    HorizontalAlignment="Center" VerticalAlignment="Center"/>

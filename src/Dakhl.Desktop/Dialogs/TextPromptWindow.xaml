@@ -5,9 +5,9 @@
         Background="Transparent" ResizeMode="NoResize" WindowStartupLocation="CenterOwner"
         ShowInTaskbar="False" FlowDirection="RightToLeft" FontFamily="{StaticResource AppFont}"
         PreviewKeyDown="Window_PreviewKeyDown">
-    <Border Background="{StaticResource BackgroundBrush}" CornerRadius="16" BorderBrush="#D7DFE8" BorderThickness="1">
+    <Border Background="{StaticResource BackgroundBrush}" CornerRadius="16" BorderBrush="{StaticResource DialogBorderBrush}" BorderThickness="1">
         <Border.Effect>
-            <DropShadowEffect BlurRadius="30" ShadowDepth="5" Opacity="0.22" Color="#1B2A3A"/>
+            <DropShadowEffect BlurRadius="30" ShadowDepth="5" Opacity="0.22" Color="{StaticResource ShadowColor}"/>
         </Border.Effect>
         <Grid>
             <Grid.RowDefinitions>
@@ -19,8 +19,8 @@
                     MouseLeftButtonDown="Header_MouseLeftButtonDown">
                 <Grid>
                     <TextBlock x:Name="TitleText" Text="ورود اطلاعات" FontSize="17" FontWeight="Bold"/>
-                    <Button Style="{StaticResource WindowButton}" Content="✕" HorizontalAlignment="Left"
-                            Click="Close_Click" Foreground="#C92A2A"/>
+                    <Button Style="{StaticResource WindowCloseButton}" Content="✕" HorizontalAlignment="Left"
+                            Click="Close_Click"/>
                 </Grid>
             </Border>
             <StackPanel Grid.Row="1" Margin="22,18,22,12">
