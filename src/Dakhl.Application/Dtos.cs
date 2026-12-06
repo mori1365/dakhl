@@ -1,3 +1,4 @@
+using System.Globalization;
 using Dakhl.Domain;
 
 namespace Dakhl.Application;
@@ -103,6 +104,48 @@ public sealed class BackupFileInfo
         >= 1024 => (SizeBytes / 1024d).ToString("N0") + " کیلوبایت",
         _ => SizeBytes + " بایت"
     };
+}
+
+public sealed class SearchResult
+{
+    public string Kind { get; set; } = string.Empty;
+    public int Id { get; set; }
+    public string Title { get; set; } = string.Empty;
+    public string Subtitle { get; set; } = string.Empty;
+    public string Badge { get; set; } = string.Empty;
+    public string? Key { get; set; }
+}
+
+public sealed class ReminderItem
+{
+    public string Kind { get; set; } = string.Empty;
+    public int Id { get; set; }
+    public string Title { get; set; } = string.Empty;
+    public string Subtitle { get; set; } = string.Empty;
+    public string Badge { get; set; } = string.Empty;
+    public DateTime DueDate { get; set; }
+    public decimal Amount { get; set; }
+    public bool IsOverdue => DueDate.Date < DateTime.Today;
+    public int DaysUntilDue => (DueDate.Date - DateTime.Today).Days;
+    public string DueText => IsOverdue
+        ? $"{(DateTime.Today - DueDate.Date).Days} روز گذشته"
+        : DaysUntilDue == 0 ? "امروز" : $"{DaysUntilDue} روز آینده";
+    public string DueDateText => DueDate == DateTime.MinValue ? "" : DueDate.ToString("yyyy/MM/dd");
+    public string AmountText => Amount.ToString("N0", CultureInfo.GetCultureInfo("fa-IR")) + " ریال";
+}
+
+public sealed class ReminderSummary
+{
+    public List<ReminderItem> Items { get; set; } = new();
+    public int OverdueCount => Items.Count(x => x.IsOverdue);
+    public int DueSoonCount => Items.Count(x => !x.IsOverdue);
+    public int TotalCount => Items.Count;
+    public decimal TotalAmount => Items.Sum(x => x.Amount);
+    public string Headline => TotalCount == 0
+        ? "یادآوری فعالی وجود ندارد."
+        : OverdueCount > 0
+            ? $"{OverdueCount} مورد سررسید گذشته" + (DueSoonCount > 0 ? $" و {DueSoonCount} مورد نزدیک سررسید" : "")
+            : $"{DueSoonCount} مورد در روزهای آینده سررسید می‌شود";
 }
 
 public sealed class BackupMaintenanceResult

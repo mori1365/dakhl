@@ -26,6 +26,8 @@ public static class AppServices
     public static IDashboardService Dashboard => _services.Get<IDashboardService>();
     public static IRelatedService Related => _services.Get<IRelatedService>();
     public static IMaintenanceService Maintenance => _services.Get<IMaintenanceService>();
+    public static ISearchService Search => _services.Get<ISearchService>();
+    public static IReminderService Reminders => _services.Get<IReminderService>();
 
     public static string DatabasePath => Database.DatabasePath;
 
@@ -50,6 +52,8 @@ public static class AppServices
         services.AddSingleton<IDashboardService, DashboardService>();
         services.AddSingleton<IRelatedService, RelatedService>();
         services.AddSingleton<IMaintenanceService, MaintenanceService>();
+        services.AddSingleton<ISearchService, SearchService>();
+        services.AddSingleton<IReminderService, ReminderService>();
         services.AddSingleton<DemoDataSeeder>();
         _services = services;
 

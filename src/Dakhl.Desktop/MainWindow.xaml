@@ -8,7 +8,7 @@
         Background="{StaticResource BackgroundBrush}" FontFamily="{StaticResource AppFont}"
         FlowDirection="RightToLeft" Language="fa-IR"
         UseLayoutRounding="True" SnapsToDevicePixels="True"
-        Loaded="Window_Loaded" StateChanged="Window_StateChanged">
+        Loaded="Window_Loaded" StateChanged="Window_StateChanged" PreviewKeyDown="Window_PreviewKeyDown">
     <shell:WindowChrome.WindowChrome>
         <shell:WindowChrome CaptionHeight="0" ResizeBorderThickness="6" GlassFrameThickness="0"
                             CornerRadius="0" UseAeroCaptionButtons="False"/>
@@ -260,6 +260,7 @@
             <Grid Grid.Column="1">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="88"/>
+                    <RowDefinition Height="Auto"/>
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
 
@@ -288,6 +289,32 @@
                         </StackPanel>
 
                         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button Style="{StaticResource SecondaryButton}" Width="38" Height="38" Padding="0"
+                                    ToolTip="جستجوی سراسری (Ctrl+K)" Click="Search_Click" Margin="0,0,8,0">
+                                <Path Width="16" Height="16" Stretch="Uniform"
+                                      Data="M10,3 A7,7 0 1 0 10,17 A7,7 0 1 0 10,3 M15,15 L21,21"
+                                      Stroke="{StaticResource PrimaryBrush}" StrokeThickness="1.8"
+                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" Fill="Transparent"/>
+                            </Button>
+                            <Grid Width="38" Height="38" Margin="0,0,10,0">
+                                <Button x:Name="RemindersButton" Style="{StaticResource SecondaryButton}"
+                                        Width="38" Height="38" Padding="0"
+                                        ToolTip="یادآوری سررسیدها" Click="Reminders_Click">
+                                    <Path Width="16" Height="16" Stretch="Uniform"
+                                          Data="M12,4 A6,6 0 0 0 6,10 V15 L4,18 H20 L18,15 V10 A6,6 0 0 0 12,4 M10,20 H14"
+                                          Stroke="{StaticResource MutedBrush}" StrokeThickness="1.7"
+                                          StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                          StrokeLineJoin="Round" Fill="Transparent"/>
+                                </Button>
+                                <Border x:Name="ReminderBadge" Background="{StaticResource DangerBrush}"
+                                        CornerRadius="8" MinWidth="16" Height="16" Padding="4,0"
+                                        HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-2,-2,0"
+                                        Visibility="Collapsed">
+                                    <TextBlock x:Name="ReminderBadgeText" Text="0" FontSize="9" FontWeight="Bold"
+                                               Foreground="White" HorizontalAlignment="Center"
+                                               VerticalAlignment="Center"/>
+                                </Border>
+                            </Grid>
                             <Border Background="{StaticResource SurfaceAltBrush}" CornerRadius="10" Padding="12,8"
                                     BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" Margin="0,0,10,0"
                                     Height="38">
@@ -327,9 +354,37 @@
                     </Grid>
                 </Border>
 
-                <ContentControl x:Name="PageHost" Grid.Row="1" Margin="28,24,28,24" Focusable="False"/>
+                <Border x:Name="ReminderBanner" Grid.Row="1" Margin="28,14,28,0" Visibility="Collapsed"
+                        Background="{StaticResource WarningSoftBrush}" BorderBrush="{StaticResource WarningBrush}"
+                        BorderThickness="1" CornerRadius="12" Padding="14,10">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <Border Width="32" Height="32" CornerRadius="10" Background="{StaticResource SurfaceBrush}">
+                            <TextBlock Text="🔔" FontSize="15" HorizontalAlignment="Center"
+                                       VerticalAlignment="Center"/>
+                        </Border>
+                        <StackPanel Grid.Column="1" Margin="11,0,12,0" VerticalAlignment="Center">
+                            <TextBlock x:Name="ReminderBannerTitle" Text="" FontSize="11.5" FontWeight="SemiBold"
+                                       Foreground="{StaticResource TextBrush}"/>
+                            <TextBlock x:Name="ReminderBannerDetail" Text="" FontSize="10"
+                                       Foreground="{StaticResource MutedBrush}" Margin="0,2,0,0"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button Style="{StaticResource GhostButton}" Content="مشاهده" Height="30"
+                                    Padding="12,0" Click="Reminders_Click" Margin="0,0,6,0"/>
+                            <Button Style="{StaticResource WindowButton}" Content="✕" Width="30" Height="30"
+                                    ToolTip="بستن تا فردا" Click="DismissReminders_Click"/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
 
-                <Border x:Name="BusyOverlay" Grid.Row="1" Background="{StaticResource OverlayBrush}" Visibility="Collapsed">
+                <ContentControl x:Name="PageHost" Grid.Row="2" Margin="28,24,28,24" Focusable="False"/>
+
+                <Border x:Name="BusyOverlay" Grid.Row="1" Grid.RowSpan="2" Background="{StaticResource OverlayBrush}" Visibility="Collapsed">
                     <Border Style="{StaticResource Card}" Padding="30,26" HorizontalAlignment="Center"
                             VerticalAlignment="Center" CornerRadius="18">
                         <StackPanel>

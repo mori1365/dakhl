@@ -113,6 +113,16 @@ public interface IRelatedService
     Task<RelatedRecordsResult> GetAsync(string kind, int id);
 }
 
+public interface ISearchService
+{
+    Task<List<SearchResult>> SearchAsync(string term, int limit = 8, CancellationToken ct = default);
+}
+
+public interface IReminderService
+{
+    Task<ReminderSummary> GetAsync(int upcomingDays = 7, CancellationToken ct = default);
+}
+
 public interface IMaintenanceService
 {
     string BackupFolderPath { get; }
