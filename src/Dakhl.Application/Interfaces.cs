@@ -1,0 +1,124 @@
+using Dakhl.Domain;
+
+namespace Dakhl.Application;
+
+public interface IDatabaseInitializer
+{
+    string DatabasePath { get; }
+    Task InitializeAsync();
+    Task<string> BackupAsync();
+}
+
+public interface IAccountService
+{
+    Task<List<Account>> GetAllAsync(bool includeInactive = false);
+    Task<Account?> GetByIdAsync(int id);
+    Task<ServiceResult<int>> SaveAsync(Account account);
+    Task<ServiceResult> DeleteAsync(int id);
+    Task<decimal> GetBalanceAsync(int accountId, DateTime? toDate = null);
+    Task<List<LedgerRow>> GetLedgerAsync(int accountId, DateTime fromDate, DateTime toDate);
+    Task<List<TrialBalanceRow>> GetTrialBalanceAsync(DateTime? toDate = null);
+    Task<ProfitLossReport> GetProfitLossAsync(DateTime fromDate, DateTime toDate);
+    Task<BalanceSheetReport> GetBalanceSheetAsync(DateTime asOfDate);
+}
+
+public interface IPartyService
+{
+    Task<List<Party>> GetAllAsync(string? search = null, bool includeInactive = false);
+    Task<Party?> GetByIdAsync(int id);
+    Task<ServiceResult<int>> SaveAsync(Party party);
+    Task<ServiceResult> DeleteAsync(int id);
+    Task<List<LedgerRow>> GetStatementAsync(int partyId, DateTime fromDate, DateTime toDate);
+}
+
+public interface IProductService
+{
+    Task<List<Product>> GetAllAsync(string? search = null, bool includeInactive = false);
+    Task<Product?> GetByIdAsync(int id);
+    Task<string> GetNextCodeAsync();
+    Task<ServiceResult<int>> SaveAsync(Product product);
+    Task<ServiceResult> DeleteAsync(int id);
+    Task<ServiceResult> SetActiveAsync(int id, bool active);
+    Task<List<ProductStatementRow>> GetStatementAsync(int productId, DateTime fromDate, DateTime toDate);
+}
+
+public interface IJournalService
+{
+    Task<List<JournalEntry>> GetAllAsync(DateTime? fromDate = null, DateTime? toDate = null, string? search = null);
+    Task<JournalEntry?> GetByIdAsync(int id);
+    Task<ServiceResult<int>> CreateAsync(JournalEntry entry);
+    Task<ServiceResult> ReverseAsync(int id, DateTime date);
+    Task<ServiceResult> DeleteAsync(int id);
+}
+
+public interface IInvoiceService
+{
+    Task<List<Invoice>> GetAllAsync(InvoiceType? type = null, string? search = null);
+    Task<Invoice?> GetByIdAsync(int id);
+    Task<string> GetNextNumberAsync(InvoiceType type);
+    Task<ServiceResult<int>> CreateAsync(Invoice invoice);
+    Task<ServiceResult> CancelAsync(int id);
+    Task<ServiceResult> DeleteAsync(int id);
+    Task<ServiceResult> UpdateHeaderAsync(int id, DateTime? dueDate, string? description);
+}
+
+public interface IChequeService
+{
+    Task<List<Cheque>> GetAllAsync(ChequeDirection? direction = null, ChequeStatus? status = null, string? search = null);
+    Task<ChequeSummary> GetSummaryAsync();
+    Task<ServiceResult<int>> SaveManualAsync(Cheque cheque);
+    Task<ServiceResult> ClearAsync(int chequeId, int bankAccountId, DateTime date);
+    Task<ServiceResult> BounceAsync(int chequeId, string? reason = null);
+    Task<ServiceResult> CancelAsync(int chequeId);
+    Task<ServiceResult<int>> UpdateManualAsync(Cheque cheque);
+    Task<ServiceResult> DeleteAsync(int chequeId);
+}
+
+public interface IInstallmentService
+{
+    Task<List<InstallmentPlan>> GetPlansAsync(string? search = null);
+    Task<InstallmentPlan?> GetPlanAsync(int id);
+    Task<List<Installment>> GetInstallmentsAsync(int planId);
+    Task<InstallmentSummary> GetSummaryAsync();
+    Task<ServiceResult> PayAsync(int installmentId, PaymentMethod method, int? cashboxId, int? bankAccountId, DateTime date, string? chequeNumber = null, string? chequeBank = null, string? chequeSerial = null);
+    Task<ServiceResult> CancelPlanAsync(int planId);
+    Task<ServiceResult> DeletePlanAsync(int planId);
+    Task<ServiceResult> RescheduleAsync(int planId, DateTime startDate, int count);
+}
+
+public interface ITreasuryService
+{
+    Task<List<BankAccount>> GetBanksAsync(bool includeInactive = false);
+    Task<List<Cashbox>> GetCashboxesAsync(bool includeInactive = false);
+    Task<TreasuryBalances> GetBalancesAsync();
+    Task<ServiceResult<int>> SaveBankAsync(BankAccount bank);
+    Task<ServiceResult<int>> SaveCashboxAsync(Cashbox cashbox);
+    Task<List<CashTransaction>> GetTransactionsAsync(DateTime? fromDate = null, DateTime? toDate = null, CashTransactionType? type = null, string? search = null);
+    Task<ServiceResult<int>> CreateManualAsync(CashTransaction transaction);
+    Task<ServiceResult> CreateTransferAsync(int? fromCashboxId, int? fromBankId, int? toCashboxId, int? toBankId, decimal amount, DateTime date, string? description);
+    Task<ServiceResult> CreateExpenseAsync(int expenseAccountId, int? cashboxId, int? bankId, decimal amount, DateTime date, string description);
+    Task<ServiceResult<int>> UpdateManualAsync(CashTransaction transaction);
+    Task<ServiceResult> DeleteTransactionAsync(int id);
+    Task<ServiceResult> DeleteBankAsync(int id);
+    Task<ServiceResult> DeleteCashboxAsync(int id);
+}
+
+public interface IDashboardService
+{
+    Task<DashboardData> GetAsync();
+}
+
+public interface IRelatedService
+{
+    Task<RelatedRecordsResult> GetAsync(string kind, int id);
+}
+
+public interface IMaintenanceService
+{
+    Task<Dictionary<string, string>> GetSettingsAsync();
+    Task SaveSettingsAsync(IReadOnlyDictionary<string, string> settings);
+    Task<List<BackupFileInfo>> GetBackupsAsync();
+    Task<string> CreateBackupAsync(string prefix = "manual");
+    Task<ServiceResult<string>> RestoreAsync(string backupPath);
+    Task<ServiceResult<string>> ResetAllAsync();
+}

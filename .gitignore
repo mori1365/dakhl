@@ -1,0 +1,17 @@
+# Build outputs
+bin/
+obj/
+publish/
+
+# IDE
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+
+# Local data
+*.db
+*.db-shm
+*.db-wal
+backups/

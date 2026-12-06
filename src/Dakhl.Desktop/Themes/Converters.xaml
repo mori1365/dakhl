@@ -1,0 +1,29 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:local="clr-namespace:Dakhl.Desktop.Infrastructure">
+    <BooleanToVisibilityConverter x:Key="BoolVisibility"/>
+    <local:InverseBoolToVisibilityConverter x:Key="InverseBoolVisibility"/>
+    <local:NullToVisibilityConverter x:Key="NullVisibility"/>
+    <local:InverseNullToVisibilityConverter x:Key="InverseNullVisibility"/>
+    <local:MoneyConverter x:Key="Money"/>
+    <local:NumberConverter x:Key="Number"/>
+    <local:PercentConverter x:Key="Percent"/>
+    <local:StatusBrushConverter x:Key="StatusFg" UseBackground="False"/>
+    <local:StatusBrushConverter x:Key="StatusBg" UseBackground="True"/>
+    <local:DirectionBrushConverter x:Key="DirectionFg" UseBackground="False"/>
+    <local:DirectionBrushConverter x:Key="DirectionBg" UseBackground="True"/>
+    <local:InvoiceTypeBrushConverter x:Key="InvoiceTypeFg" UseBackground="False"/>
+    <local:InvoiceTypeBrushConverter x:Key="InvoiceTypeBg" UseBackground="True"/>
+    <local:BoolToBrushConverter x:Key="ActiveFg" TrueBrush="#0E9F6E" FalseBrush="#E03131"/>
+    <local:BoolToBrushConverter x:Key="ActiveBg" TrueBrush="#E7F8F1" FalseBrush="#FFF0F0"/>
+    <local:FirstLetterConverter x:Key="FirstLetter"/>
+    <local:PartyTypeBrushConverter x:Key="PartyTypeFg" UseBackground="False"/>
+    <local:PartyTypeBrushConverter x:Key="PartyTypeBg" UseBackground="True"/>
+    <local:BoolToActiveNameConverter x:Key="ActiveName"/>
+    <local:EnumMatchToVisibilityConverter x:Key="EqualVisibility"/>
+    <local:EnumMatchToVisibilityConverter x:Key="NotEqualVisibility" Invert="True"/>
+    <local:JournalSourceNameConverter x:Key="SourceName"/>
+    <local:TreasuryAccountNameConverter x:Key="TreasuryAccountName"/>
+    <local:CashTransactionTypeBrushConverter x:Key="TransactionFg" UseBackground="False"/>
+    <local:CashTransactionTypeBrushConverter x:Key="TransactionBg" UseBackground="True"/>
+</ResourceDictionary>

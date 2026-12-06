@@ -1,0 +1,47 @@
+using System.Windows;
+using System.Windows.Input;
+using Dakhl.Desktop.Infrastructure;
+
+namespace Dakhl.Desktop.Dialogs;
+
+public partial class TextPromptWindow : Window
+{
+    private readonly bool _required;
+
+    public TextPromptWindow(string title, string prompt, string confirmText = "تایید", bool required = false)
+    {
+        InitializeComponent();
+        _required = required;
+        TitleText.Text = title;
+        PromptText.Text = prompt;
+        ConfirmButton.Content = confirmText;
+        Loaded += (_, _) => InputBox.Focus();
+    }
+
+    public string? Value { get; private set; }
+
+    private void Confirm_Click(object sender, RoutedEventArgs e)
+    {
+        var value = InputBox.Text.Trim();
+        if (_required && value.Length == 0)
+        {
+            UiMessage.Error("این مقدار الزامی است.");
+            return;
+        }
+        Value = value;
+        DialogResult = true;
+    }
+
+    private void Header_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ButtonState == MouseButtonState.Pressed) DragMove();
+    }
+
+    private void Close_Click(object sender, RoutedEventArgs e) => Close();
+    private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape) Close();
+        if (e.Key == Key.Enter && Keyboard.FocusedElement is not System.Windows.Controls.TextBox)
+            Confirm_Click(this, new RoutedEventArgs());
+    }
+}

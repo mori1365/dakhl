@@ -1,0 +1,172 @@
+using Dakhl.Domain;
+
+namespace Dakhl.Application;
+
+public sealed class DashboardData
+{
+    public decimal TodaySales { get; set; }
+    public decimal MonthSales { get; set; }
+    public decimal TotalReceivable { get; set; }
+    public decimal TotalPayable { get; set; }
+    public decimal CashBalance { get; set; }
+    public decimal BankBalance { get; set; }
+    public decimal MonthExpenses { get; set; }
+    public int PendingChequesCount { get; set; }
+    public decimal PendingChequesAmount { get; set; }
+    public int OverdueInstallmentsCount { get; set; }
+    public decimal OverdueInstallmentsAmount { get; set; }
+    public int OpenInvoiceCount { get; set; }
+    public List<Invoice> RecentInvoices { get; set; } = new();
+    public List<Cheque> UpcomingCheques { get; set; } = new();
+    public List<Installment> UpcomingInstallments { get; set; } = new();
+    public List<CashTransaction> RecentTransactions { get; set; } = new();
+    public List<MonthlyPoint> MonthlySales { get; set; } = new();
+    public List<AccountBalanceSummary> AccountBalances { get; set; } = new();
+}
+
+public sealed class MonthlyPoint
+{
+    public string Label { get; set; } = string.Empty;
+    public decimal Sales { get; set; }
+    public decimal Purchases { get; set; }
+}
+
+public sealed class AccountBalanceSummary
+{
+    public string Name { get; set; } = string.Empty;
+    public decimal Balance { get; set; }
+    public decimal Share { get; set; }
+}
+
+public sealed class TrialBalanceRow
+{
+    public int AccountId { get; set; }
+    public string Code { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
+    public AccountType Type { get; set; }
+    public decimal Debit { get; set; }
+    public decimal Credit { get; set; }
+    public decimal Balance => Debit - Credit;
+    public string TypeName => Type switch
+    {
+        AccountType.Asset => "دارایی",
+        AccountType.Liability => "بدهی",
+        AccountType.Equity => "سرمایه",
+        AccountType.Revenue => "درآمد",
+        AccountType.Expense => "هزینه",
+        _ => "-"
+    };
+}
+
+public sealed class LedgerRow
+{
+    public DateTime Date { get; set; }
+    public string EntryNumber { get; set; } = string.Empty;
+    public string Description { get; set; } = string.Empty;
+    public string? PartyName { get; set; }
+    public decimal Debit { get; set; }
+    public decimal Credit { get; set; }
+    public decimal Balance { get; set; }
+}
+
+public sealed class RelatedRecordRow
+{
+    public string Kind { get; set; } = string.Empty;
+    public DateTime Date { get; set; }
+    public string Number { get; set; } = string.Empty;
+    public string Description { get; set; } = string.Empty;
+    public string PartyName { get; set; } = string.Empty;
+    public string AccountName { get; set; } = string.Empty;
+    public int? AccountId { get; set; }
+    public decimal Amount { get; set; }
+    public string StatusName { get; set; } = string.Empty;
+}
+
+public sealed class RelatedRecordsResult
+{
+    public string Title { get; set; } = string.Empty;
+    public string Subtitle { get; set; } = string.Empty;
+    public List<RelatedRecordRow> Rows { get; set; } = new();
+    public decimal TotalAmount => Rows.Sum(x => x.Amount);
+}
+
+public sealed class BackupFileInfo
+{
+    public string Path { get; set; } = string.Empty;
+    public string FileName { get; set; } = string.Empty;
+    public DateTime CreatedAt { get; set; }
+    public long SizeBytes { get; set; }
+    public string CreatedText => CreatedAt.ToString("yyyy/MM/dd HH:mm");
+    public string SizeText => SizeBytes switch
+    {
+        >= 1024 * 1024 => (SizeBytes / 1024d / 1024d).ToString("N1") + " مگابایت",
+        >= 1024 => (SizeBytes / 1024d).ToString("N0") + " کیلوبایت",
+        _ => SizeBytes + " بایت"
+    };
+}
+
+public sealed class ProductStatementRow
+{
+    public DateTime Date { get; set; }
+    public string InvoiceNumber { get; set; } = string.Empty;
+    public string InvoiceTypeName { get; set; } = string.Empty;
+    public string? PartyName { get; set; }
+    public string Description { get; set; } = string.Empty;
+    public decimal Quantity { get; set; }
+    public decimal UnitPrice { get; set; }
+    public decimal Discount { get; set; }
+    public decimal TaxAmount { get; set; }
+    public decimal Total { get; set; }
+    public string StatusName { get; set; } = string.Empty;
+    public bool IsSale => InvoiceTypeName is "فروش" or "برگشت از فروش";
+}
+
+public sealed class ProfitLossReport
+{
+    public DateTime FromDate { get; set; }
+    public DateTime ToDate { get; set; }
+    public decimal Revenue { get; set; }
+    public decimal Expenses { get; set; }
+    public decimal Profit => Revenue - Expenses;
+    public List<TrialBalanceRow> RevenueAccounts { get; set; } = new();
+    public List<TrialBalanceRow> ExpenseAccounts { get; set; } = new();
+}
+
+public sealed class BalanceSheetReport
+{
+    public DateTime AsOfDate { get; set; }
+    public decimal Assets { get; set; }
+    public decimal Liabilities { get; set; }
+    public decimal Equity { get; set; }
+    public decimal Profit { get; set; }
+    public decimal LiabilitiesAndEquity => Liabilities + Equity + Profit;
+    public List<TrialBalanceRow> AssetAccounts { get; set; } = new();
+    public List<TrialBalanceRow> LiabilityAccounts { get; set; } = new();
+    public List<TrialBalanceRow> EquityAccounts { get; set; } = new();
+}
+
+public sealed class TreasuryBalances
+{
+    public decimal CashTotal { get; set; }
+    public decimal BankTotal { get; set; }
+    public decimal Total => CashTotal + BankTotal;
+}
+
+public sealed class InstallmentSummary
+{
+    public decimal TotalReceivable { get; set; }
+    public decimal OverdueAmount { get; set; }
+    public int ActivePlans { get; set; }
+    public int PaidInstallments { get; set; }
+    public int PendingInstallments { get; set; }
+}
+
+public sealed class ChequeSummary
+{
+    public int ReceivedPendingCount { get; set; }
+    public decimal ReceivedPendingAmount { get; set; }
+    public int IssuedPendingCount { get; set; }
+    public decimal IssuedPendingAmount { get; set; }
+    public int OverdueCount { get; set; }
+    public decimal ClearedAmount { get; set; }
+}

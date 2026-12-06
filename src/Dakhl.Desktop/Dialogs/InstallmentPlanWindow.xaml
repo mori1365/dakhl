@@ -1,0 +1,169 @@
+<Window x:Class="Dakhl.Desktop.Dialogs.InstallmentPlanWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="طرح اقساط" Width="980" Height="820" WindowStyle="None" AllowsTransparency="True"
+        Background="Transparent" ResizeMode="CanResize" WindowStartupLocation="CenterOwner"
+        MinWidth="820" MinHeight="660" ShowInTaskbar="False" FlowDirection="RightToLeft"
+        FontFamily="{StaticResource AppFont}" PreviewKeyDown="Window_PreviewKeyDown">
+    <Border Background="{StaticResource BackgroundBrush}" CornerRadius="16" BorderBrush="#D7DFE8" BorderThickness="1">
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="30" ShadowDepth="5" Opacity="0.22" Color="#1B2A3A"/>
+        </Border.Effect>
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <Border Grid.Row="0" Background="{StaticResource SurfaceBrush}" CornerRadius="16,16,0,0" Padding="22,15"
+                    MouseLeftButtonDown="Header_MouseLeftButtonDown">
+                <Grid>
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock x:Name="TitleText" Text="طرح اقساط" FontSize="17" FontWeight="Bold"/>
+                            <Border x:Name="StatusBadge" Style="{StaticResource Badge}" Margin="10,0,0,0">
+                                <TextBlock x:Name="StatusText" Text="" FontSize="9.5"/>
+                            </Border>
+                        </StackPanel>
+                        <TextBlock x:Name="SubtitleText" Text="" Style="{StaticResource MutedText}" Margin="0,4,0,0"/>
+                    </StackPanel>
+                    <Button Style="{StaticResource WindowButton}" Content="✕" HorizontalAlignment="Left"
+                            Click="Close_Click" Foreground="#C92A2A"/>
+                </Grid>
+            </Border>
+
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                <StackPanel Margin="22,16,22,14">
+                    <UniformGrid Columns="4">
+                        <Border Style="{StaticResource SoftCard}" Margin="0,0,5,0">
+                            <StackPanel>
+                                <TextBlock Text="مبلغ طرح" Style="{StaticResource MutedText}"/>
+                                <TextBlock x:Name="TotalText" Text="۰" FontSize="16" FontWeight="Bold" Margin="0,6,0,0"
+                                           FlowDirection="LeftToRight" TextAlignment="Right"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource SoftCard}" Margin="5,0">
+                            <StackPanel>
+                                <TextBlock Text="پیش‌پرداخت" Style="{StaticResource MutedText}"/>
+                                <TextBlock x:Name="DownPaymentText" Text="۰" FontSize="16" FontWeight="Bold" Margin="0,6,0,0"
+                                           FlowDirection="LeftToRight" TextAlignment="Right"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource SoftCard}" Margin="5,0">
+                            <StackPanel>
+                                <TextBlock Text="پرداخت‌شده" Style="{StaticResource MutedText}"/>
+                                <TextBlock x:Name="PaidText" Text="۰" FontSize="16" FontWeight="Bold" Margin="0,6,0,0"
+                                           Foreground="{StaticResource SuccessBrush}" FlowDirection="LeftToRight" TextAlignment="Right"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource SoftCard}" Margin="5,0,0,0">
+                            <StackPanel>
+                                <TextBlock Text="مانده" Style="{StaticResource MutedText}"/>
+                                <TextBlock x:Name="RemainingText" Text="۰" FontSize="16" FontWeight="Bold" Margin="0,6,0,0"
+                                           Foreground="{StaticResource WarningBrush}" FlowDirection="LeftToRight" TextAlignment="Right"/>
+                            </StackPanel>
+                        </Border>
+                    </UniformGrid>
+
+                    <Border Style="{StaticResource Card}" Padding="18" Margin="0,14,0,0">
+                        <StackPanel>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="شماره فاکتور" Style="{StaticResource FieldLabel}"/>
+                                    <TextBlock x:Name="InvoiceText" FontSize="11" FlowDirection="LeftToRight" HorizontalAlignment="Right"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock Text="طرف حساب" Style="{StaticResource FieldLabel}"/>
+                                    <TextBlock x:Name="PartyText" FontSize="11"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="تعداد اقساط" Style="{StaticResource FieldLabel}"/>
+                                    <TextBlock x:Name="CountText" FontSize="11"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="3">
+                                    <TextBlock Text="اولین سررسید" Style="{StaticResource FieldLabel}"/>
+                                    <TextBlock x:Name="StartText" FontSize="11" FlowDirection="LeftToRight" HorizontalAlignment="Right"/>
+                                </StackPanel>
+                            </Grid>
+                            <Grid Margin="0,14,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <ProgressBar x:Name="PlanProgress" Grid.Column="0" Height="9" Maximum="100"/>
+                                <TextBlock x:Name="ProgressText" Grid.Column="1" FontSize="11" FontWeight="SemiBold" Margin="10,0,0,0"
+                                           VerticalAlignment="Center"/>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource Card}" Padding="0" Margin="0,14,0,0">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+                            <Border Grid.Row="0" Padding="18,12" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1">
+                                <TextBlock Text="سررسید اقساط" Style="{StaticResource SectionTitle}"/>
+                            </Border>
+                            <DataGrid x:Name="InstallmentsGrid" Grid.Row="1" RowHeight="54" MinHeight="210">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="قسط" Binding="{Binding Sequence}" Width="55"
+                                                        ElementStyle="{StaticResource MutedCell}"/>
+                                    <DataGridTextColumn Header="سررسید" Binding="{Binding DueDate, StringFormat={}{0:yyyy/MM/dd}}"
+                                                        Width="105" ElementStyle="{StaticResource MutedCell}"/>
+                                    <DataGridTextColumn Header="مبلغ" Binding="{Binding Amount, Converter={StaticResource Money}}"
+                                                        Width="120" ElementStyle="{StaticResource MoneyCell}"/>
+                                    <DataGridTextColumn Header="پرداخت‌شده" Binding="{Binding PaidAmount, Converter={StaticResource Money}}"
+                                                        Width="115" ElementStyle="{StaticResource MoneyCell}"/>
+                                    <DataGridTextColumn Header="مانده" Binding="{Binding Remaining, Converter={StaticResource Money}}"
+                                                        Width="115" ElementStyle="{StaticResource MoneyCell}"/>
+                                    <DataGridTemplateColumn Header="وضعیت" Width="115">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <Border Style="{StaticResource Badge}" Background="{Binding Status, Converter={StaticResource StatusBg}}">
+                                                    <TextBlock Text="{Binding StatusName}" FontSize="9.5"
+                                                               Foreground="{Binding Status, Converter={StaticResource StatusFg}}"/>
+                                                </Border>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTextColumn Header="تاریخ پرداخت" Binding="{Binding PaidDate, StringFormat={}{0:yyyy/MM/dd}}"
+                                                        Width="110" ElementStyle="{StaticResource MutedCell}"/>
+                                    <DataGridTemplateColumn Header="عملیات" Width="100">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <Button Style="{StaticResource GhostButton}" Content="پرداخت" Tag="{Binding}"
+                                                        Click="Pay_Click"
+                                                        Visibility="{Binding Status, Converter={StaticResource NotEqualVisibility}, ConverterParameter='Paid|Cancelled|ChequePending'}"/>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </Grid>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+
+            <Border Grid.Row="2" Background="{StaticResource SurfaceBrush}" CornerRadius="0,0,16,16" Padding="22,13"
+                    BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0">
+                <Grid>
+                    <TextBlock Text="پرداخت هر قسط به‌صورت خودکار سند حسابداری و دریافت/پرداخت خزانه ایجاد می‌کند"
+                               Style="{StaticResource MutedText}" VerticalAlignment="Center"/>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                        <Button x:Name="CancelPlanButton" Style="{StaticResource DangerButton}" Width="130" Content="لغو طرح"
+                                Click="CancelPlan_Click" Margin="0,0,8,0"/>
+                        <Button Style="{StaticResource SecondaryButton}" Width="95" Content="بستن" Click="Close_Click"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+    </Border>
+</Window>

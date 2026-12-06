@@ -1,0 +1,494 @@
+<Window x:Class="Dakhl.Desktop.Dialogs.InvoiceEditorWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Dakhl.Desktop.Controls"
+        Title="فاکتور" Width="1200" Height="930" MinWidth="1020" MinHeight="720"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent" ResizeMode="CanResize"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" FlowDirection="RightToLeft"
+        FontFamily="{StaticResource AppFont}" PreviewKeyDown="Window_PreviewKeyDown">
+    <Border Background="{StaticResource BackgroundBrush}" CornerRadius="16" BorderBrush="#D7DFE8" BorderThickness="1">
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="34" ShadowDepth="6" Opacity="0.24" Color="#1B2A3A"/>
+        </Border.Effect>
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <Border Grid.Row="0" Background="{StaticResource SurfaceBrush}" CornerRadius="16,16,0,0" Padding="24,16"
+                    MouseLeftButtonDown="Header_MouseLeftButtonDown">
+                <Grid>
+                    <StackPanel HorizontalAlignment="Right">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock x:Name="HeaderTitle" Text="صدور فاکتور فروش" FontSize="18" FontWeight="Bold"/>
+                            <Border x:Name="ModeBadge" Background="{StaticResource WarningSoftBrush}" CornerRadius="20"
+                                    Padding="9,3" Margin="10,0,0,0" VerticalAlignment="Center" Visibility="Collapsed">
+                                <TextBlock Text="قابل مشاهده — ثبت شده" FontSize="9.5" Foreground="{StaticResource WarningBrush}"/>
+                            </Border>
+                        </StackPanel>
+                        <TextBlock x:Name="HeaderSubtitle" Text="اقلام، طرف حساب و شیوه پرداخت را مشخص کنید" Style="{StaticResource MutedText}"
+                                   Margin="0,4,0,0"/>
+                    </StackPanel>
+                    <Button Style="{StaticResource WindowButton}" Content="✕" HorizontalAlignment="Left"
+                            Click="Close_Click" Foreground="#C92A2A"/>
+                </Grid>
+            </Border>
+
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel x:Name="EditorPanel" Margin="24,16,24,18">
+
+                    <Border Style="{StaticResource Card}" Padding="20">
+                        <StackPanel>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="1.1*"/>
+                                    <ColumnDefinition Width="14"/>
+                                    <ColumnDefinition Width="1.1*"/>
+                                    <ColumnDefinition Width="14"/>
+                                    <ColumnDefinition Width="1.1*"/>
+                                    <ColumnDefinition Width="14"/>
+                                    <ColumnDefinition Width="1.1*"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="نوع فاکتور *" Style="{StaticResource FieldLabel}"/>
+                                    <ComboBox x:Name="TypeCombo" SelectionChanged="TypeCombo_SelectionChanged">
+                                        <ComboBoxItem Content="فاکتور فروش" Tag="1" IsSelected="True"/>
+                                        <ComboBoxItem Content="فاکتور خرید" Tag="2"/>
+                                    </ComboBox>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="شماره فاکتور" Style="{StaticResource FieldLabel}"/>
+                                    <TextBox x:Name="NumberBox" IsReadOnly="True" Foreground="{StaticResource MutedBrush}"
+                                             Background="{StaticResource SurfaceBrush}"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="4">
+                                    <TextBlock Text="تاریخ فاکتور *" Style="{StaticResource FieldLabel}"/>
+                                    <controls:PersianDatePicker x:Name="InvoiceDatePicker"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="6">
+                                    <TextBlock Text="سررسید" Style="{StaticResource FieldLabel}"/>
+                                    <controls:PersianDatePicker x:Name="DueDatePicker"/>
+                                </StackPanel>
+                            </Grid>
+                            <Grid Margin="0,14,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="1.7*"/>
+                                    <ColumnDefinition Width="14"/>
+                                    <ColumnDefinition Width="1.1*"/>
+                                    <ColumnDefinition Width="14"/>
+                                    <ColumnDefinition Width="1.1*"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="طرف حساب *" Style="{StaticResource FieldLabel}"/>
+                                    <ComboBox x:Name="PartyCombo" DisplayMemberPath="Display" SelectedValuePath="Id"
+                                              SelectionChanged="PartyCombo_SelectionChanged"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="شیوه پرداخت *" Style="{StaticResource FieldLabel}"/>
+                                    <ComboBox x:Name="PaymentCombo" SelectionChanged="PaymentCombo_SelectionChanged">
+                                        <ComboBoxItem Content="نقدی" Tag="1" IsSelected="True"/>
+                                        <ComboBoxItem Content="چکی" Tag="2"/>
+                                        <ComboBoxItem Content="اقساطی" Tag="3"/>
+                                        <ComboBoxItem Content="ترکیبی (نقد + چک + اقساط)" Tag="4"/>
+                                    </ComboBox>
+                                </StackPanel>
+                                <StackPanel Grid.Column="4">
+                                    <TextBlock Text="شماره مرجع / توضیح کوتاه" Style="{StaticResource FieldLabel}"/>
+                                    <TextBox x:Name="ReferenceBox" MaxLength="80"/>
+                                </StackPanel>
+                            </Grid>
+                            <StackPanel Margin="0,14,0,0">
+                                <TextBlock Text="شرح فاکتور" Style="{StaticResource FieldLabel}"/>
+                                <TextBox x:Name="DescriptionBox" Height="38" MaxLength="500"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource Card}" Padding="20" Margin="0,14,0,0">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,12">
+                                <StackPanel>
+                                    <TextBlock Text="اطلاعات پرداخت" Style="{StaticResource SectionTitle}"/>
+                                    <TextBlock Text="برای هر روش پرداخت می‌توانید چند ردیف مستقل با مبلغ متفاوت اضافه کنید"
+                                               Style="{StaticResource MutedText}" Margin="0,4,0,0"/>
+                                </StackPanel>
+                                <TextBlock x:Name="PaymentHintText" Text="مبلغ فاکتور نقداً به صندوق یا حساب بانکی منتقل می‌شود"
+                                           Style="{StaticResource MutedText}" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                            </Grid>
+
+                            <StackPanel x:Name="CashPanel">
+                                <Grid Margin="0,0,0,8">
+                                    <TextBlock Text="ردیف‌های پرداخت نقدی" Style="{StaticResource FieldLabel}" VerticalAlignment="Center"/>
+                                    <Button x:Name="AddCashPaymentButton" Style="{StaticResource SecondaryButton}" Height="32" Padding="10,0"
+                                            HorizontalAlignment="Left" Click="AddCashPayment_Click">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="+" FontSize="14" FontWeight="Bold" Foreground="{StaticResource PrimaryBrush}"/>
+                                            <TextBlock Text="افزودن ردیف نقدی" Margin="5,0,0,0" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
+                                <ItemsControl x:Name="CashPaymentsList">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="0,7">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="14"/>
+                                                        <ColumnDefinition Width="170"/>
+                                                        <ColumnDefinition Width="10"/>
+                                                        <ColumnDefinition Width="34"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <ComboBox Grid.Column="0" Height="36"
+                                                              ItemsSource="{Binding DataContext.CashOptions, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                              DisplayMemberPath="Display" SelectedValuePath="Key"
+                                                              SelectedValue="{Binding TreasuryKey, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                                                    <TextBox Grid.Column="2" Height="36" Text="{Binding AmountText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                             FlowDirection="LeftToRight" TextAlignment="Right" TextChanged="PaymentAmount_TextChanged"/>
+                                                    <Button Grid.Column="4" Style="{StaticResource IconButton}" Width="30" Height="30"
+                                                            Click="RemoveCashPayment_Click" Tag="{Binding}" ToolTip="حذف ردیف نقدی">
+                                                        <TextBlock Text="✕" FontSize="10" Foreground="{StaticResource DangerBrush}"/>
+                                                    </Button>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock x:Name="CashEmptyText" Text="هنوز ردیف پرداخت نقدی اضافه نشده است."
+                                           Style="{StaticResource MutedText}" Margin="2,5,0,0" Visibility="Collapsed"/>
+                            </StackPanel>
+
+                            <StackPanel x:Name="ChequePanel" Visibility="Collapsed">
+                                <Grid Margin="0,10,0,8">
+                                    <TextBlock Text="ردیف‌های چک (هر چک با مبلغ و سررسید مستقل)" Style="{StaticResource FieldLabel}" VerticalAlignment="Center"/>
+                                    <Button x:Name="AddChequePaymentButton" Style="{StaticResource SecondaryButton}" Height="32" Padding="10,0"
+                                            HorizontalAlignment="Left" Click="AddChequePayment_Click">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="+" FontSize="14" FontWeight="Bold" Foreground="{StaticResource PrimaryBrush}"/>
+                                            <TextBlock Text="افزودن چک" Margin="5,0,0,0" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
+                                <ItemsControl x:Name="ChequePaymentsList">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="0,8">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="1.2*"/>
+                                                        <ColumnDefinition Width="10"/>
+                                                        <ColumnDefinition Width="1.1*"/>
+                                                        <ColumnDefinition Width="10"/>
+                                                        <ColumnDefinition Width="1.4*"/>
+                                                        <ColumnDefinition Width="10"/>
+                                                        <ColumnDefinition Width="130"/>
+                                                        <ColumnDefinition Width="10"/>
+                                                        <ColumnDefinition Width="34"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <Grid.RowDefinitions>
+                                                        <RowDefinition Height="Auto"/>
+                                                        <RowDefinition Height="Auto"/>
+                                                    </Grid.RowDefinitions>
+                                                    <StackPanel Grid.Row="0" Grid.Column="0">
+                                                        <TextBlock Text="شماره چک *" Style="{StaticResource FieldLabel}"/>
+                                                        <TextBox Height="35" Text="{Binding Number, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                                 FlowDirection="LeftToRight"/>
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Row="0" Grid.Column="2">
+                                                        <TextBlock Text="سری / شناسه" Style="{StaticResource FieldLabel}"/>
+                                                        <TextBox Height="35" Text="{Binding Serial, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                                 FlowDirection="LeftToRight"/>
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Row="0" Grid.Column="4">
+                                                        <TextBlock Text="نام بانک *" Style="{StaticResource FieldLabel}"/>
+                                                        <TextBox Height="35" Text="{Binding BankName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Row="0" Grid.Column="6">
+                                                        <TextBlock Text="مبلغ چک *" Style="{StaticResource FieldLabel}"/>
+                                                        <TextBox Height="35" Text="{Binding AmountText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                                 FlowDirection="LeftToRight" TextAlignment="Right"
+                                                                 TextChanged="PaymentAmount_TextChanged"/>
+                                                    </StackPanel>
+                                                    <Button Grid.Row="0" Grid.Column="8" Style="{StaticResource IconButton}" Width="30" Height="30"
+                                                            VerticalAlignment="Bottom" Click="RemoveChequePayment_Click" Tag="{Binding}" ToolTip="حذف چک">
+                                                        <TextBlock Text="✕" FontSize="10" Foreground="{StaticResource DangerBrush}"/>
+                                                    </Button>
+                                                    <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,8,0,0">
+                                                        <TextBlock Text="شماره حساب چک" Style="{StaticResource FieldLabel}"/>
+                                                        <TextBox Height="35" Text="{Binding AccountNumber, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                                 FlowDirection="LeftToRight"/>
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Row="1" Grid.Column="2" Margin="0,8,0,0">
+                                                        <TextBlock Text="تاریخ سررسید *" Style="{StaticResource FieldLabel}"/>
+                                                        <controls:PersianDatePicker SelectedDate="{Binding DueDate, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Row="1" Grid.Column="4" Grid.ColumnSpan="3" Margin="0,8,0,0">
+                                                        <TextBlock Text="حساب بانکی مرتبط" Style="{StaticResource FieldLabel}"/>
+                                                        <ComboBox Height="35"
+                                                                  ItemsSource="{Binding DataContext.BankOptions, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                                  DisplayMemberPath="Display" SelectedValuePath="Key"
+                                                                  SelectedValue="{Binding DepositKey, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                                                    </StackPanel>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock x:Name="ChequeEmptyText" Text="هنوز چکی اضافه نشده است."
+                                           Style="{StaticResource MutedText}" Margin="2,5,0,0" Visibility="Collapsed"/>
+                            </StackPanel>
+
+                            <StackPanel x:Name="InstallmentPanel" Visibility="Collapsed">
+                                <Grid x:Name="InstallmentDownPaymentPanel" Margin="0,10,0,8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="14"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel x:Name="DownPaymentField" Grid.Column="0">
+                                        <TextBlock Text="پیش‌پرداخت (تومان)" Style="{StaticResource FieldLabel}"/>
+                                        <TextBox x:Name="DownPaymentBox" Text="0" FlowDirection="LeftToRight"
+                                                 TextAlignment="Right" TextChanged="DownPaymentBox_TextChanged"/>
+                                    </StackPanel>
+                                    <StackPanel x:Name="DownPaymentAccountField" Grid.Column="2">
+                                        <TextBlock Text="حساب پیش‌پرداخت" Style="{StaticResource FieldLabel}"/>
+                                        <ComboBox x:Name="DownPaymentAccountCombo" DisplayMemberPath="Display" SelectedValuePath="Key"/>
+                                    </StackPanel>
+                                </Grid>
+                                <Grid Margin="0,0,0,8">
+                                    <TextBlock Text="ردیف‌های اقساط (مبلغ و سررسید هر قسط مستقل است)" Style="{StaticResource FieldLabel}" VerticalAlignment="Center"/>
+                                    <Button x:Name="AddInstallmentPaymentButton" Style="{StaticResource SecondaryButton}" Height="32" Padding="10,0"
+                                            HorizontalAlignment="Left" Click="AddInstallmentPayment_Click">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="+" FontSize="14" FontWeight="Bold" Foreground="{StaticResource PrimaryBrush}"/>
+                                            <TextBlock Text="افزودن قسط" Margin="5,0,0,0" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
+                                <ItemsControl x:Name="InstallmentPaymentsList">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="0,7">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="14"/>
+                                                        <ColumnDefinition Width="220"/>
+                                                        <ColumnDefinition Width="10"/>
+                                                        <ColumnDefinition Width="34"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <StackPanel Grid.Column="0">
+                                                        <TextBlock Text="سررسید قسط *" Style="{StaticResource FieldLabel}"/>
+                                                        <controls:PersianDatePicker SelectedDate="{Binding DueDate, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="2">
+                                                        <TextBlock Text="مبلغ قسط (تومان) *" Style="{StaticResource FieldLabel}"/>
+                                                        <TextBox Height="35" Text="{Binding AmountText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                                 FlowDirection="LeftToRight" TextAlignment="Right"
+                                                                 TextChanged="PaymentAmount_TextChanged"/>
+                                                    </StackPanel>
+                                                    <Button Grid.Column="4" Style="{StaticResource IconButton}" Width="30" Height="30"
+                                                            VerticalAlignment="Bottom" Click="RemoveInstallmentPayment_Click" Tag="{Binding}" ToolTip="حذف قسط">
+                                                        <TextBlock Text="✕" FontSize="10" Foreground="{StaticResource DangerBrush}"/>
+                                                    </Button>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock x:Name="InstallmentEmptyText" Text="هنوز قسطی اضافه نشده است."
+                                           Style="{StaticResource MutedText}" Margin="2,5,0,0" Visibility="Collapsed"/>
+                                <Border Background="{StaticResource WarningSoftBrush}" CornerRadius="8" Padding="10,7" Margin="0,10,0,0">
+                                    <TextBlock Text="هر ردیف قسط به‌صورت مستقل در دفتر اقساط ثبت می‌شود؛ مبالغ می‌توانند متفاوت باشند."
+                                               FontSize="10" Foreground="{StaticResource WarningBrush}" TextWrapping="Wrap"/>
+                                </Border>
+                            </StackPanel>
+
+                            <Border Background="{StaticResource PrimarySoftBrush}" CornerRadius="9" Padding="12,8" Margin="0,12,0,0">
+                                <Grid>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                        <TextBlock Text="جمع پرداخت‌ها:" Style="{StaticResource MutedText}" VerticalAlignment="Center"/>
+                                        <TextBlock x:Name="PaymentAllocatedText" FontSize="12" FontWeight="Bold"
+                                                   FlowDirection="LeftToRight" Margin="5,0,0,0" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                        <TextBlock Text="مانده:" Style="{StaticResource MutedText}" VerticalAlignment="Center"/>
+                                        <TextBlock x:Name="PaymentRemainingText" FontSize="12" FontWeight="Bold"
+                                                   FlowDirection="LeftToRight" Margin="5,0,0,0" VerticalAlignment="Center"/>
+                                        <TextBlock x:Name="InstallmentRemainingText" FontSize="11" Margin="14,0,0,0"
+                                                   FlowDirection="LeftToRight" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource Card}" Padding="18" Margin="0,14,0,0">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,12">
+                                <StackPanel>
+                                    <TextBlock Text="اقلام فاکتور" Style="{StaticResource SectionTitle}"/>
+                                    <TextBlock Text="شرح، حساب مرتبط، تعداد و مبلغ هر قلم را وارد کنید" Style="{StaticResource MutedText}"
+                                               Margin="0,4,0,0"/>
+                                </StackPanel>
+                                <Button x:Name="AddLineButton" Style="{StaticResource SecondaryButton}" Height="34" Padding="11,0"
+                                        HorizontalAlignment="Left" Click="AddLine_Click">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="+" FontSize="15" FontWeight="Bold" Foreground="{StaticResource PrimaryBrush}"/>
+                                        <TextBlock Text="افزودن ردیف" Margin="5,0,0,0" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
+
+                            <Grid Margin="4,0,4,5">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="2.2*"/>
+                                    <ColumnDefinition Width="2.4*"/>
+                                    <ColumnDefinition Width="1.5*"/>
+                                    <ColumnDefinition Width="70"/>
+                                    <ColumnDefinition Width="130"/>
+                                    <ColumnDefinition Width="100"/>
+                                    <ColumnDefinition Width="65"/>
+                                    <ColumnDefinition Width="125"/>
+                                    <ColumnDefinition Width="34"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="کالا / خدمت" Style="{StaticResource FieldLabel}" HorizontalAlignment="Center"/>
+                                <TextBlock Grid.Column="1" Text="شرح" Style="{StaticResource FieldLabel}" HorizontalAlignment="Center"/>
+                                <TextBlock Grid.Column="2" Text="حساب مرتبط" Style="{StaticResource FieldLabel}" HorizontalAlignment="Center"/>
+                                <TextBlock Grid.Column="3" Text="تعداد" Style="{StaticResource FieldLabel}" HorizontalAlignment="Center"/>
+                                <TextBlock Grid.Column="4" Text="مبلغ واحد" Style="{StaticResource FieldLabel}" HorizontalAlignment="Center"/>
+                                <TextBlock Grid.Column="5" Text="تخفیف" Style="{StaticResource FieldLabel}" HorizontalAlignment="Center"/>
+                                <TextBlock Grid.Column="6" Text="مالیات ٪" Style="{StaticResource FieldLabel}" HorizontalAlignment="Center"/>
+                                <TextBlock Grid.Column="7" Text="جمع ردیف" Style="{StaticResource FieldLabel}" HorizontalAlignment="Center"/>
+                            </Grid>
+
+                            <ItemsControl x:Name="LinesList">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="4,8">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="2.2*"/>
+                                                    <ColumnDefinition Width="2.4*"/>
+                                                    <ColumnDefinition Width="1.5*"/>
+                                                    <ColumnDefinition Width="70"/>
+                                                    <ColumnDefinition Width="130"/>
+                                                    <ColumnDefinition Width="100"/>
+                                                    <ColumnDefinition Width="65"/>
+                                                    <ColumnDefinition Width="125"/>
+                                                    <ColumnDefinition Width="34"/>
+                                                </Grid.ColumnDefinitions>
+                                                <ComboBox Grid.Column="0" Height="36" Margin="0,0,5,0"
+                                                          ItemsSource="{Binding DataContext.ProductOptions, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                          DisplayMemberPath="Display" SelectedValuePath="Id"
+                                                          SelectedValue="{Binding ProductId, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                          SelectionChanged="ProductCombo_SelectionChanged"/>
+                                                <TextBox Grid.Column="1" Text="{Binding Description, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                         Height="36" Margin="0,0,5,0" MaxLength="250"/>
+                                                <ComboBox Grid.Column="2" Height="36" Margin="0,0,5,0"
+                                                          ItemsSource="{Binding DataContext.AccountOptions, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                          DisplayMemberPath="Display" SelectedValuePath="Id"
+                                                          SelectedValue="{Binding AccountId, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                                                <TextBox Grid.Column="3" Text="{Binding QuantityText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                         Height="36" Margin="0,0,5,0" FlowDirection="LeftToRight" TextAlignment="Center"
+                                                         TextChanged="LineAmount_Changed"/>
+                                                <TextBox Grid.Column="4" Text="{Binding UnitPriceText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                         Height="36" Margin="0,0,5,0" FlowDirection="LeftToRight" TextAlignment="Right"
+                                                         TextChanged="LineAmount_Changed"/>
+                                                <TextBox Grid.Column="5" Text="{Binding DiscountText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                         Height="36" Margin="0,0,5,0" FlowDirection="LeftToRight" TextAlignment="Right"
+                                                         TextChanged="LineAmount_Changed"/>
+                                                <TextBox Grid.Column="6" Text="{Binding TaxRateText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                         Height="36" Margin="0,0,5,0" FlowDirection="LeftToRight" TextAlignment="Center"
+                                                         TextChanged="LineAmount_Changed"/>
+                                                <TextBlock Grid.Column="7" Text="{Binding LineTotal, Converter={StaticResource Money}}"
+                                                           FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center"
+                                                           FlowDirection="LeftToRight" TextAlignment="Right" Margin="0,0,5,0"/>
+                                                <Button Grid.Column="8" Style="{StaticResource IconButton}" Width="30" Height="30"
+                                                        Click="RemoveLine_Click" Tag="{Binding}" ToolTip="حذف ردیف">
+                                                    <TextBlock Text="✕" FontSize="10" Foreground="{StaticResource DangerBrush}"/>
+                                                </Button>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <Border x:Name="LinesEmptyText" Background="{StaticResource SurfaceAltBrush}" CornerRadius="9"
+                                    Padding="14" Margin="0,10,0,0" Visibility="Collapsed">
+                                <TextBlock Text="هیچ ردیفی وجود ندارد. برای شروع، ردیف جدید اضافه کنید."
+                                           Style="{StaticResource MutedText}" HorizontalAlignment="Center"/>
+                            </Border>
+
+                            <Border Background="{StaticResource SurfaceAltBrush}" CornerRadius="10" Padding="14"
+                                    Margin="0,14,0,0">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="جمع اقلام:" Style="{StaticResource MutedText}" VerticalAlignment="Center"/>
+                                        <TextBlock x:Name="SubtotalText" FontSize="12" FontWeight="SemiBold" Margin="5,0,0,0"
+                                                   FlowDirection="LeftToRight" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="18,0,0,0" VerticalAlignment="Center">
+                                        <TextBlock Text="تخفیف:" Style="{StaticResource MutedText}" VerticalAlignment="Center"/>
+                                        <TextBlock x:Name="DiscountText" FontSize="12" FontWeight="SemiBold" Margin="5,0,0,0"
+                                                   Foreground="{StaticResource DangerBrush}" FlowDirection="LeftToRight" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="18,0,0,0" VerticalAlignment="Center">
+                                        <TextBlock Text="مالیات:" Style="{StaticResource MutedText}" VerticalAlignment="Center"/>
+                                        <TextBlock x:Name="TaxText" FontSize="12" FontWeight="SemiBold" Margin="5,0,0,0"
+                                                   FlowDirection="LeftToRight" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="3" Text="مبلغ قابل پرداخت" Style="{StaticResource MutedText}"
+                                               Margin="26,0,8,0" VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="TotalText" Grid.Column="4" FontSize="17" FontWeight="Bold"
+                                               Foreground="{StaticResource PrimaryDarkBrush}" FlowDirection="LeftToRight"
+                                               VerticalAlignment="Center"/>
+                                </Grid>
+                            </Border>
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock x:Name="ViewModeNotice" Text="این فاکتور در دفاتر ثبت شده است؛ برای حفظ یکپارچگی، امکان ویرایش اقلام وجود ندارد."
+                               Style="{StaticResource MutedText}" Margin="2,12,2,0" Visibility="Collapsed"/>
+                </StackPanel>
+            </ScrollViewer>
+
+            <Border Grid.Row="2" Background="{StaticResource SurfaceBrush}" CornerRadius="0,0,16,16" Padding="24,14"
+                    BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0">
+                <Grid>
+                    <TextBlock Text="پس از ذخیره، سند حسابداری به‌صورت خودکار در دفتر روزنامه ثبت می‌شود"
+                               Style="{StaticResource MutedText}" VerticalAlignment="Center"/>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                        <Button x:Name="PrintButton" Style="{StaticResource SecondaryButton}" Width="116" Visibility="Collapsed"
+                                Click="Print_Click" Margin="0,0,8,0">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="⎙" FontSize="15" Foreground="{StaticResource MutedBrush}" Margin="0,0,6,0"
+                                           VerticalAlignment="Center"/>
+                                <TextBlock Text="چاپ فاکتور" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="CancelInvoiceButton" Style="{StaticResource DangerButton}" Width="122" Visibility="Collapsed"
+                                Click="CancelInvoice_Click" Margin="0,0,8,0" Content="لغو فاکتور"/>
+                        <Button x:Name="CloseButton" Style="{StaticResource SecondaryButton}" Content="بستن" Width="90"
+                                Click="Close_Click" Margin="0,0,8,0"/>
+                        <Button x:Name="SaveButton" Style="{StaticResource PrimaryButton}" Width="154" Click="Save_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="✓" FontSize="14" Foreground="White" Margin="0,0,7,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="ثبت نهایی فاکتور" Foreground="White" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+    </Border>
+</Window>

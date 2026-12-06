@@ -1,0 +1,422 @@
+namespace Dakhl.Domain;
+
+public sealed class Account
+{
+    public int Id { get; set; }
+    public string Code { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
+    public AccountType Type { get; set; }
+    public int? ParentId { get; set; }
+    public int Level { get; set; } = 1;
+    public bool IsPostable { get; set; } = true;
+    public bool IsActive { get; set; } = true;
+    public string? Description { get; set; }
+    public decimal Balance { get; set; }
+    public List<Account> Children { get; set; } = new();
+
+    public string TypeName => Type switch
+    {
+        AccountType.Asset => "دارایی",
+        AccountType.Liability => "بدهی",
+        AccountType.Equity => "سرمایه",
+        AccountType.Revenue => "درآمد",
+        AccountType.Expense => "هزینه",
+        _ => "نامشخص"
+    };
+}
+
+public sealed class Party
+{
+    public int Id { get; set; }
+    public string Code { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
+    public PartyType Type { get; set; } = PartyType.Customer;
+    public string? NationalId { get; set; }
+    public string? EconomicCode { get; set; }
+    public string? Phone { get; set; }
+    public string? Mobile { get; set; }
+    public string? Email { get; set; }
+    public string? Address { get; set; }
+    public string? PostalCode { get; set; }
+    public decimal CreditLimit { get; set; }
+    public decimal OpeningBalance { get; set; }
+    public bool IsActive { get; set; } = true;
+    public string? Notes { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.Now;
+    public decimal Receivable { get; set; }
+    public decimal Payable { get; set; }
+    public decimal Balance => Receivable - Payable;
+
+    public string TypeName => Type switch
+    {
+        PartyType.Customer => "مشتری",
+        PartyType.Supplier => "تامین‌کننده",
+        PartyType.Both => "مشتری و تامین‌کننده",
+        PartyType.Employee => "پرسنل",
+        PartyType.Shareholder => "سهامدار",
+        _ => "سایر"
+    };
+}
+
+public sealed class Product
+{
+    public int Id { get; set; }
+    public string Code { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
+    public string? Unit { get; set; }
+    public string? Category { get; set; }
+    public string? Barcode { get; set; }
+    public decimal SalePrice { get; set; }
+    public decimal PurchasePrice { get; set; }
+    public decimal TaxRate { get; set; }
+    public bool IsService { get; set; }
+    public bool IsActive { get; set; } = true;
+    public int? SalesAccountId { get; set; }
+    public string SalesAccountName { get; set; } = string.Empty;
+    public int? PurchaseAccountId { get; set; }
+    public string PurchaseAccountName { get; set; } = string.Empty;
+    public string? Notes { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.Now;
+
+    public string Display => string.IsNullOrWhiteSpace(Code) ? Name : $"{Code} — {Name}";
+    public string TypeName => IsService ? "خدمت" : "کالا";
+    public string UnitName => string.IsNullOrWhiteSpace(Unit) ? "—" : Unit;
+    public string SalesAccountDisplay => string.IsNullOrWhiteSpace(SalesAccountName) ? "—" : SalesAccountName;
+    public string PurchaseAccountDisplay => string.IsNullOrWhiteSpace(PurchaseAccountName) ? "—" : PurchaseAccountName;
+    public string ActiveActionText => IsActive ? "غیرفعال" : "فعال‌سازی";
+    public string StatusName => IsActive ? "فعال" : "غیرفعال";
+
+    public override string ToString() => Display;
+}
+
+public sealed class JournalEntry
+{
+    public int Id { get; set; }
+    public string Number { get; set; } = string.Empty;
+    public DateTime EntryDate { get; set; } = DateTime.Today;
+    public string Description { get; set; } = string.Empty;
+    public JournalSource Source { get; set; } = JournalSource.Manual;
+    public int? SourceId { get; set; }
+    public JournalStatus Status { get; set; } = JournalStatus.Posted;
+    public DateTime CreatedAt { get; set; } = DateTime.Now;
+    public DateTime? PostedAt { get; set; }
+    public List<JournalLine> Lines { get; set; } = new();
+    public decimal TotalDebit => Lines.Sum(x => x.Debit);
+    public decimal TotalCredit => Lines.Sum(x => x.Credit);
+    public string StatusName => Status switch
+    {
+        JournalStatus.Draft => "پیش‌نویس",
+        JournalStatus.Posted => "ثبت شده",
+        JournalStatus.Reversed => "برگشت خورده",
+        _ => "-"
+    };
+}
+
+public sealed class JournalLine
+{
+    public int Id { get; set; }
+    public int EntryId { get; set; }
+    public int AccountId { get; set; }
+    public string AccountCode { get; set; } = string.Empty;
+    public string AccountName { get; set; } = string.Empty;
+    public int? PartyId { get; set; }
+    public string? PartyName { get; set; }
+    public decimal Debit { get; set; }
+    public decimal Credit { get; set; }
+    public string? Description { get; set; }
+}
+
+public sealed class Invoice
+{
+    public int Id { get; set; }
+    public string Number { get; set; } = string.Empty;
+    public InvoiceType Type { get; set; } = InvoiceType.Sale;
+    public DateTime InvoiceDate { get; set; } = DateTime.Today;
+    public DateTime? DueDate { get; set; }
+    public int PartyId { get; set; }
+    public string PartyName { get; set; } = string.Empty;
+    public PaymentType PaymentType { get; set; } = PaymentType.Cash;
+    public int? CashboxId { get; set; }
+    public int? BankAccountId { get; set; }
+    public string? Description { get; set; }
+    public decimal Subtotal { get; set; }
+    public decimal TaxAmount { get; set; }
+    public decimal Total { get; set; }
+    public decimal PaidAmount { get; set; }
+    public decimal Remaining => Math.Max(0, Total - PaidAmount);
+    public InvoiceStatus Status { get; set; } = InvoiceStatus.Posted;
+    public int? JournalEntryId { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.Now;
+    public List<InvoiceLine> Lines { get; set; } = new();
+    public List<InvoiceCashPayment> CashPayments { get; set; } = new();
+    public List<InvoiceChequePayment> ChequePayments { get; set; } = new();
+    public List<InvoiceInstallmentPayment> InstallmentPayments { get; set; } = new();
+
+    // اطلاعات تکمیلی پرداخت چکی
+    public string? ChequeNumber { get; set; }
+    public string? ChequeSerial { get; set; }
+    public string? ChequeBankName { get; set; }
+    public string? ChequeAccountNumber { get; set; }
+    public DateTime? ChequeDueDate { get; set; }
+    public int? DepositBankAccountId { get; set; }
+
+    // اطلاعات تکمیلی پرداخت اقساطی
+    public int InstallmentCount { get; set; }
+    public DateTime? FirstInstallmentDate { get; set; }
+    public decimal DownPayment { get; set; }
+    public int? DownPaymentCashboxId { get; set; }
+    public int? DownPaymentBankAccountId { get; set; }
+
+    // مبالغ پرداخت ترکیبی (نقد + چک + اقساط)
+    public decimal CashAmount { get; set; }
+    public decimal ChequeAmount { get; set; }
+    public decimal InstallmentAmount { get; set; }
+
+    public bool IsSale => Type is InvoiceType.Sale or InvoiceType.SaleReturn;
+    public string TypeName => Type switch
+    {
+        InvoiceType.Sale => "فروش",
+        InvoiceType.Purchase => "خرید",
+        InvoiceType.SaleReturn => "برگشت از فروش",
+        InvoiceType.PurchaseReturn => "برگشت از خرید",
+        _ => "-"
+    };
+    public string PaymentTypeName => PaymentType switch
+    {
+        PaymentType.Cash => "نقدی",
+        PaymentType.Cheque => "چکی",
+        PaymentType.Installment => "قسطی",
+        PaymentType.Combined => "ترکیبی",
+        _ => "-"
+    };
+    public string StatusName => Status switch
+    {
+        InvoiceStatus.Draft => "پیش‌نویس",
+        InvoiceStatus.Posted => "ثبت شده",
+        InvoiceStatus.Cancelled => "لغو شده",
+        _ => "-"
+    };
+    public string PartyNameOrWalkIn => string.IsNullOrWhiteSpace(PartyName) ? "مشتری متفرقه" : PartyName;
+}
+
+public sealed class InvoiceCashPayment
+{
+    public int Id { get; set; }
+    public int InvoiceId { get; set; }
+    public decimal Amount { get; set; }
+    public int? CashboxId { get; set; }
+    public int? BankAccountId { get; set; }
+    public string? Description { get; set; }
+}
+
+public sealed class InvoiceChequePayment
+{
+    public int Id { get; set; }
+    public string Number { get; set; } = string.Empty;
+    public string? Serial { get; set; }
+    public string BankName { get; set; } = string.Empty;
+    public string? AccountNumber { get; set; }
+    public decimal Amount { get; set; }
+    public DateTime? DueDate { get; set; }
+    public int? DepositBankAccountId { get; set; }
+}
+
+public sealed class InvoiceInstallmentPayment
+{
+    public int Id { get; set; }
+    public decimal Amount { get; set; }
+    public DateTime? DueDate { get; set; }
+}
+
+public sealed class InvoiceLine
+{
+    public int Id { get; set; }
+    public int InvoiceId { get; set; }
+    public int? ProductId { get; set; }
+    public string? ProductName { get; set; }
+    public string Description { get; set; } = string.Empty;
+    public decimal Quantity { get; set; } = 1;
+    public decimal UnitPrice { get; set; }
+    public decimal Discount { get; set; }
+    public decimal TaxRate { get; set; }
+    public int AccountId { get; set; }
+    public string AccountName { get; set; } = string.Empty;
+    public decimal NetAmount => Math.Round((Quantity * UnitPrice) - Discount, 2);
+    public decimal TaxAmount => Math.Round(NetAmount * TaxRate / 100m, 2);
+    public decimal LineTotal => NetAmount + TaxAmount;
+}
+
+public sealed class Cheque
+{
+    public int Id { get; set; }
+    public string Number { get; set; } = string.Empty;
+    public string? Serial { get; set; }
+    public ChequeDirection Direction { get; set; }
+    public ChequeStatus Status { get; set; } = ChequeStatus.Pending;
+    public int? PartyId { get; set; }
+    public string PartyName { get; set; } = string.Empty;
+    public string BankName { get; set; } = string.Empty;
+    public string? AccountNumber { get; set; }
+    public decimal Amount { get; set; }
+    public DateTime IssueDate { get; set; } = DateTime.Today;
+    public DateTime DueDate { get; set; } = DateTime.Today;
+    public int? InvoiceId { get; set; }
+    public string? InvoiceNumber { get; set; }
+    public int? InstallmentId { get; set; }
+    public int? BankAccountId { get; set; }
+    public string? Description { get; set; }
+    public int? JournalEntryId { get; set; }
+    public int? SettlementJournalId { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.Now;
+    public DateTime? SettledAt { get; set; }
+
+    public string DirectionName => Direction == ChequeDirection.Received ? "دریافتی" : "پرداختی";
+    public string StatusName => Status switch
+    {
+        ChequeStatus.Pending => "در جریان",
+        ChequeStatus.Cleared => "وصول شده",
+        ChequeStatus.Bounced => "برگشتی",
+        ChequeStatus.Cancelled => "ابطال شده",
+        _ => "-"
+    };
+    public bool IsOverdue => Status == ChequeStatus.Pending && DueDate.Date < DateTime.Today;
+}
+
+public sealed class InstallmentPlan
+{
+    public int Id { get; set; }
+    public string Number { get; set; } = string.Empty;
+    public int InvoiceId { get; set; }
+    public string? InvoiceNumber { get; set; }
+    public int PartyId { get; set; }
+    public string PartyName { get; set; } = string.Empty;
+    public ChequeDirection Direction { get; set; } = ChequeDirection.Received;
+    public decimal TotalAmount { get; set; }
+    public decimal DownPayment { get; set; }
+    public decimal FinancedAmount { get; set; }
+    public int InstallmentCount { get; set; }
+    public DateTime StartDate { get; set; }
+    public InstallmentPlanStatus Status { get; set; } = InstallmentPlanStatus.Active;
+    public DateTime CreatedAt { get; set; } = DateTime.Now;
+    public List<Installment> Installments { get; set; } = new();
+    public decimal PaidAmount => DownPayment + Installments.Sum(x => x.PaidAmount);
+    public decimal Remaining => Math.Max(0, TotalAmount - PaidAmount);
+    public decimal Progress => TotalAmount <= 0 ? 0 : Math.Round(PaidAmount / TotalAmount * 100, 1);
+    public string DirectionName => Direction == ChequeDirection.Received ? "دریافتنی" : "پرداختنی";
+    public string StatusName => Status switch
+    {
+        InstallmentPlanStatus.Active => "فعال",
+        InstallmentPlanStatus.Completed => "تسویه شده",
+        InstallmentPlanStatus.Cancelled => "لغو شده",
+        _ => "-"
+    };
+    public string NextDueText
+    {
+        get
+        {
+            var next = Installments.Where(x => x.Status != InstallmentStatus.Paid && x.Status != InstallmentStatus.Cancelled)
+                .OrderBy(x => x.DueDate).FirstOrDefault();
+            return next is null ? "تسویه شده" : next.DueDate.ToString("yyyy/MM/dd");
+        }
+    }
+}
+
+public sealed class Installment
+{
+    public int Id { get; set; }
+    public int PlanId { get; set; }
+    public string? PlanNumber { get; set; }
+    public string? PartyName { get; set; }
+    public int Sequence { get; set; }
+    public DateTime DueDate { get; set; }
+    public decimal Amount { get; set; }
+    public decimal PaidAmount { get; set; }
+    public InstallmentStatus Status { get; set; } = InstallmentStatus.Pending;
+    public DateTime? PaidDate { get; set; }
+    public int? ChequeId { get; set; }
+    public int? JournalEntryId { get; set; }
+    public string StatusName => Status switch
+    {
+        InstallmentStatus.Pending => "پرداخت نشده",
+        InstallmentStatus.PartiallyPaid => "پرداخت جزئی",
+        InstallmentStatus.Paid => "پرداخت شده",
+        InstallmentStatus.Overdue => "معوق",
+        InstallmentStatus.ChequePending => "در انتظار چک",
+        InstallmentStatus.Cancelled => "لغو شده",
+        _ => "-"
+    };
+    public bool IsOverdue => (Status is InstallmentStatus.Pending or InstallmentStatus.PartiallyPaid or InstallmentStatus.Overdue) && DueDate.Date < DateTime.Today;
+    public decimal Remaining => Math.Max(0, Amount - PaidAmount);
+}
+
+public sealed class BankAccount
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public string BankName { get; set; } = string.Empty;
+    public string? AccountNumber { get; set; }
+    public string? Branch { get; set; }
+    public string? Iban { get; set; }
+    public int GlAccountId { get; set; }
+    public string? GlAccountName { get; set; }
+    public decimal OpeningBalance { get; set; }
+    public bool IsActive { get; set; } = true;
+    public string? Notes { get; set; }
+    public decimal Balance { get; set; }
+}
+
+public sealed class Cashbox
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public string? Responsible { get; set; }
+    public int GlAccountId { get; set; }
+    public string? GlAccountName { get; set; }
+    public decimal OpeningBalance { get; set; }
+    public bool IsActive { get; set; } = true;
+    public string? Notes { get; set; }
+    public decimal Balance { get; set; }
+}
+
+public sealed class CashTransaction
+{
+    public int Id { get; set; }
+    public string Number { get; set; } = string.Empty;
+    public DateTime TransactionDate { get; set; } = DateTime.Today;
+    public CashTransactionType Type { get; set; }
+    public PaymentMethod Method { get; set; }
+    public int? PartyId { get; set; }
+    public string PartyName { get; set; } = string.Empty;
+    public int? InvoiceId { get; set; }
+    public string? InvoiceNumber { get; set; }
+    public int? ChequeId { get; set; }
+    public int? InstallmentId { get; set; }
+    public int? CashboxId { get; set; }
+    public string CashboxName { get; set; } = string.Empty;
+    public int? BankAccountId { get; set; }
+    public string BankName { get; set; } = string.Empty;
+    public int? CounterCashboxId { get; set; }
+    public int? CounterBankAccountId { get; set; }
+    public decimal Amount { get; set; }
+    public string? Description { get; set; }
+    public string? Reference { get; set; }
+    public int? JournalEntryId { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.Now;
+
+    public string TypeName => Type switch
+    {
+        CashTransactionType.Receipt => "دریافت",
+        CashTransactionType.Payment => "پرداخت",
+        CashTransactionType.Transfer => "انتقال",
+        CashTransactionType.Deposit => "واریز",
+        CashTransactionType.Withdrawal => "برداشت",
+        _ => "-"
+    };
+    public string MethodName => Method switch
+    {
+        PaymentMethod.Cash => "نقدی",
+        PaymentMethod.Bank => "بانکی",
+        PaymentMethod.Cheque => "چک",
+        _ => "-"
+    };
+}
