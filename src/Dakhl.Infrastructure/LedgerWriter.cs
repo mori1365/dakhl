@@ -23,7 +23,9 @@ internal static class LedgerWriter
         string? number = null,
         CancellationToken ct = default)
     {
-        var rows = lines.ToList();
+        var rows = lines
+            .Select(x => x with { Debit = Money.Round(x.Debit), Credit = Money.Round(x.Credit) })
+            .ToList();
         var debit = Math.Round(rows.Sum(x => x.Debit), 2);
         var credit = Math.Round(rows.Sum(x => x.Credit), 2);
         if (Math.Abs(debit - credit) > 0.009m)
@@ -61,8 +63,8 @@ internal static class LedgerWriter
             line.Parameters.AddWithValue("$entry", entryId);
             line.Parameters.AddWithValue("$account", row.AccountId);
             line.Parameters.AddWithValue("$party", (object?)row.PartyId ?? DBNull.Value);
-            line.Parameters.AddWithValue("$debit", (double)Math.Round(row.Debit, 2));
-            line.Parameters.AddWithValue("$credit", (double)Math.Round(row.Credit, 2));
+            line.Parameters.AddWithValue("$debit", Money.Param(row.Debit));
+            line.Parameters.AddWithValue("$credit", Money.Param(row.Credit));
             line.Parameters.AddWithValue("$desc", (object?)row.Description ?? DBNull.Value);
             line.Parameters.AddWithValue("$cheque", (object?)row.ChequeId ?? DBNull.Value);
             line.Parameters.AddWithValue("$installment", (object?)row.InstallmentId ?? DBNull.Value);

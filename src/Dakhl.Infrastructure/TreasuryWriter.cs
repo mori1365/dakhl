@@ -65,7 +65,7 @@ internal static class TreasuryWriter
         cmd.Parameters.AddWithValue("$bank", (object?)account?.BankId ?? DBNull.Value);
         cmd.Parameters.AddWithValue("$counterCashbox", (object?)counterCashboxId ?? DBNull.Value);
         cmd.Parameters.AddWithValue("$counterBank", (object?)counterBankId ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("$amount", (double)Math.Round(amount, 2));
+        cmd.Parameters.AddWithValue("$amount", Money.Param(amount));
         cmd.Parameters.AddWithValue("$desc", (object?)description ?? DBNull.Value);
         cmd.Parameters.AddWithValue("$reference", (object?)reference ?? DBNull.Value);
         cmd.Parameters.AddWithValue("$journal", (object?)journalId ?? DBNull.Value);

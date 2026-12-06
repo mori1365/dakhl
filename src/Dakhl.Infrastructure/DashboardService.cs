@@ -44,22 +44,22 @@ public sealed class DashboardService : IDashboardService
                   COALESCE((SELECT SUM(amount) FROM cheques WHERE status=1),0) AS pending_cheque_amount,
                   COALESCE((SELECT COUNT(*) FROM installments WHERE status IN (1,2,4) AND date(due_date)<date($today)),0) AS overdue_installments,
                   COALESCE((SELECT SUM(amount-paid_amount) FROM installments WHERE status IN (1,2,4) AND date(due_date)<date($today)),0) AS overdue_installment_amount,
-                  COALESCE((SELECT COUNT(*) FROM invoices WHERE status=1 AND total-paid_amount>0.009),0) AS open_invoices;
+                  COALESCE((SELECT COUNT(*) FROM invoices WHERE status=1 AND total-paid_amount>0),0) AS open_invoices;
                 """;
             cmd.Parameters.AddWithValue("$today", SqliteRead.IsoDate(today));
             cmd.Parameters.AddWithValue("$start", SqliteRead.IsoDate(monthStart));
             cmd.Parameters.AddWithValue("$end", SqliteRead.IsoDate(monthEnd));
             await using var r = await cmd.ExecuteReaderAsync();
             await r.ReadAsync();
-            data.TodaySales = SqliteRead.Dec(r, "today_sales");
-            data.MonthSales = SqliteRead.Dec(r, "month_sales");
-            data.TotalReceivable = SqliteRead.Dec(r, "receivable");
-            data.TotalPayable = SqliteRead.Dec(r, "payable");
-            data.MonthExpenses = SqliteRead.Dec(r, "month_expenses");
+            data.TodaySales = SqliteRead.Money(r, "today_sales");
+            data.MonthSales = SqliteRead.Money(r, "month_sales");
+            data.TotalReceivable = SqliteRead.Money(r, "receivable");
+            data.TotalPayable = SqliteRead.Money(r, "payable");
+            data.MonthExpenses = SqliteRead.Money(r, "month_expenses");
             data.PendingChequesCount = SqliteRead.Int(r, "pending_cheques");
-            data.PendingChequesAmount = SqliteRead.Dec(r, "pending_cheque_amount");
+            data.PendingChequesAmount = SqliteRead.Money(r, "pending_cheque_amount");
             data.OverdueInstallmentsCount = SqliteRead.Int(r, "overdue_installments");
-            data.OverdueInstallmentsAmount = SqliteRead.Dec(r, "overdue_installment_amount");
+            data.OverdueInstallmentsAmount = SqliteRead.Money(r, "overdue_installment_amount");
             data.OpenInvoiceCount = SqliteRead.Int(r, "open_invoices");
         }
 
@@ -131,8 +131,8 @@ public sealed class DashboardService : IDashboardService
             cmd.Parameters.AddWithValue("$end", SqliteRead.IsoDate(end));
             await using var r = await cmd.ExecuteReaderAsync();
             await r.ReadAsync();
-            sales[5 - i] = SqliteRead.Dec(r, "sales");
-            purchases[5 - i] = SqliteRead.Dec(r, "purchases");
+            sales[5 - i] = SqliteRead.Money(r, "sales");
+            purchases[5 - i] = SqliteRead.Money(r, "purchases");
         }
         for (var i = 0; i < 6; i++)
             data.MonthlySales.Add(new MonthlyPoint { Label = labels[i], Sales = sales[i], Purchases = purchases[i] });
@@ -153,7 +153,7 @@ public sealed class DashboardService : IDashboardService
     {
         await using var cmd = c.CreateCommand();
         cmd.CommandText = sql;
-        return Convert.ToDecimal(await cmd.ExecuteScalarAsync() ?? 0d);
+        return Money.FromScalar(await cmd.ExecuteScalarAsync());
     }
 
     private static string MonthName(int month) => month switch

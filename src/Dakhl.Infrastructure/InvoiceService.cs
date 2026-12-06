@@ -71,7 +71,7 @@ public sealed class InvoiceService : IInvoiceService
                 {
                     Id = SqliteRead.Int(cr, "id"),
                     InvoiceId = id,
-                    Amount = SqliteRead.Dec(cr, "amount"),
+                    Amount = SqliteRead.Money(cr, "amount"),
                     CashboxId = SqliteRead.IntNull(cr, "cashbox_id"),
                     BankAccountId = SqliteRead.IntNull(cr, "bank_account_id"),
                     Description = SqliteRead.Str(cr, "description")
@@ -109,7 +109,7 @@ public sealed class InvoiceService : IInvoiceService
                     Serial = SqliteRead.Str(chr, "serial"),
                     BankName = SqliteRead.Str(chr, "bank_name", ""),
                     AccountNumber = SqliteRead.Str(chr, "account_number"),
-                    Amount = SqliteRead.Dec(chr, "amount"),
+                    Amount = SqliteRead.Money(chr, "amount"),
                     DueDate = SqliteRead.DateNull(chr, "due_date"),
                     DepositBankAccountId = SqliteRead.IntNull(chr, "bank_account_id")
                 });
@@ -148,7 +148,7 @@ public sealed class InvoiceService : IInvoiceService
                 invoice.InstallmentPayments.Add(new InvoiceInstallmentPayment
                 {
                     Id = SqliteRead.Int(ir, "id"),
-                    Amount = SqliteRead.Dec(ir, "amount"),
+                    Amount = SqliteRead.Money(ir, "amount"),
                     DueDate = SqliteRead.DateNull(ir, "due_date")
                 });
             }
@@ -236,9 +236,9 @@ public sealed class InvoiceService : IInvoiceService
         insert.Parameters.AddWithValue("$cashbox", (object?)invoice.CashboxId ?? DBNull.Value);
         insert.Parameters.AddWithValue("$bank", (object?)invoice.BankAccountId ?? DBNull.Value);
         insert.Parameters.AddWithValue("$desc", (object?)invoice.Description ?? DBNull.Value);
-        insert.Parameters.AddWithValue("$subtotal", (double)invoice.Subtotal);
-        insert.Parameters.AddWithValue("$tax", (double)invoice.TaxAmount);
-        insert.Parameters.AddWithValue("$total", (double)invoice.Total);
+        insert.Parameters.AddWithValue("$subtotal", Money.Param(invoice.Subtotal));
+        insert.Parameters.AddWithValue("$tax", Money.Param(invoice.TaxAmount));
+        insert.Parameters.AddWithValue("$total", Money.Param(invoice.Total));
         insert.Parameters.AddWithValue("$chequeNumber", (object?)invoice.ChequeNumber ?? DBNull.Value);
         insert.Parameters.AddWithValue("$chequeSerial", (object?)invoice.ChequeSerial ?? DBNull.Value);
         insert.Parameters.AddWithValue("$chequeBank", (object?)invoice.ChequeBankName ?? DBNull.Value);
@@ -247,12 +247,12 @@ public sealed class InvoiceService : IInvoiceService
         insert.Parameters.AddWithValue("$depositBank", (object?)invoice.DepositBankAccountId ?? DBNull.Value);
         insert.Parameters.AddWithValue("$installmentCount", invoice.InstallmentCount);
         insert.Parameters.AddWithValue("$firstInstallment", SqliteRead.DbDate(invoice.FirstInstallmentDate));
-        insert.Parameters.AddWithValue("$downPayment", (double)invoice.DownPayment);
+        insert.Parameters.AddWithValue("$downPayment", Money.Param(invoice.DownPayment));
         insert.Parameters.AddWithValue("$downCash", (object?)invoice.DownPaymentCashboxId ?? DBNull.Value);
         insert.Parameters.AddWithValue("$downBank", (object?)invoice.DownPaymentBankAccountId ?? DBNull.Value);
-        insert.Parameters.AddWithValue("$cashAmount", (double)invoice.CashAmount);
-        insert.Parameters.AddWithValue("$chequeAmount", (double)invoice.ChequeAmount);
-        insert.Parameters.AddWithValue("$installmentAmount", (double)invoice.InstallmentAmount);
+        insert.Parameters.AddWithValue("$cashAmount", Money.Param(invoice.CashAmount));
+        insert.Parameters.AddWithValue("$chequeAmount", Money.Param(invoice.ChequeAmount));
+        insert.Parameters.AddWithValue("$installmentAmount", Money.Param(invoice.InstallmentAmount));
         insert.Parameters.AddWithValue("$created", SqliteRead.Iso(DateTime.Now));
         invoice.Id = Convert.ToInt32(await insert.ExecuteScalarAsync());
 
@@ -270,8 +270,8 @@ public sealed class InvoiceService : IInvoiceService
             lineCmd.Parameters.AddWithValue("$product", (object?)line.ProductId ?? DBNull.Value);
             lineCmd.Parameters.AddWithValue("$desc", line.Description);
             lineCmd.Parameters.AddWithValue("$qty", (double)line.Quantity);
-            lineCmd.Parameters.AddWithValue("$price", (double)line.UnitPrice);
-            lineCmd.Parameters.AddWithValue("$discount", (double)line.Discount);
+            lineCmd.Parameters.AddWithValue("$price", Money.Param(line.UnitPrice));
+            lineCmd.Parameters.AddWithValue("$discount", Money.Param(line.Discount));
             lineCmd.Parameters.AddWithValue("$tax", (double)line.TaxRate);
             lineCmd.Parameters.AddWithValue("$account", line.AccountId);
             await lineCmd.ExecuteNonQueryAsync();
@@ -322,7 +322,7 @@ public sealed class InvoiceService : IInvoiceService
                 VALUES($invoice, $amount, $cashbox, $bank, $desc, $created);
                 """;
             insertCashRow.Parameters.AddWithValue("$invoice", invoice.Id);
-            insertCashRow.Parameters.AddWithValue("$amount", (double)row.Amount);
+            insertCashRow.Parameters.AddWithValue("$amount", Money.Param(row.Amount));
             insertCashRow.Parameters.AddWithValue("$cashbox", (object?)row.CashboxId ?? DBNull.Value);
             insertCashRow.Parameters.AddWithValue("$bank", (object?)row.BankAccountId ?? DBNull.Value);
             insertCashRow.Parameters.AddWithValue("$desc", (object?)row.Description ?? DBNull.Value);
@@ -399,7 +399,7 @@ public sealed class InvoiceService : IInvoiceService
         var updatePaid = c.CreateCommand();
         updatePaid.Transaction = tx;
         updatePaid.CommandText = "UPDATE invoices SET paid_amount=$paid, due_date=$due WHERE id=$id";
-        updatePaid.Parameters.AddWithValue("$paid", (double)invoice.PaidAmount);
+        updatePaid.Parameters.AddWithValue("$paid", Money.Param(invoice.PaidAmount));
         updatePaid.Parameters.AddWithValue("$due", SqliteRead.DbDate(invoice.DueDate));
         updatePaid.Parameters.AddWithValue("$id", invoice.Id);
         await updatePaid.ExecuteNonQueryAsync();
@@ -481,7 +481,7 @@ public sealed class InvoiceService : IInvoiceService
         {
             while (await r.ReadAsync())
                 reversed.Add(new LedgerLineData(SqliteRead.Int(r, "account_id"),
-                    SqliteRead.Dec(r, "credit"), SqliteRead.Dec(r, "debit"),
+                    SqliteRead.Money(r, "credit"), SqliteRead.Money(r, "debit"),
                     SqliteRead.IntNull(r, "party_id"), "برگشت فاکتور " + invoice.Number));
         }
         var number = await NumberSequence.NextAsync(c, tx,
@@ -696,7 +696,7 @@ public sealed class InvoiceService : IInvoiceService
         cheque.Parameters.AddWithValue("$party", invoice.PartyId);
         cheque.Parameters.AddWithValue("$bank", row.BankName);
         cheque.Parameters.AddWithValue("$account", (object?)row.AccountNumber ?? DBNull.Value);
-        cheque.Parameters.AddWithValue("$amount", (double)row.Amount);
+        cheque.Parameters.AddWithValue("$amount", Money.Param(row.Amount));
         cheque.Parameters.AddWithValue("$issue", SqliteRead.Iso(invoice.InvoiceDate));
         cheque.Parameters.AddWithValue("$due", SqliteRead.Iso(row.DueDate ?? invoice.InvoiceDate));
         cheque.Parameters.AddWithValue("$invoice", invoice.Id);
@@ -726,9 +726,9 @@ public sealed class InvoiceService : IInvoiceService
         plan.Parameters.AddWithValue("$invoice", invoice.Id);
         plan.Parameters.AddWithValue("$party", invoice.PartyId);
         plan.Parameters.AddWithValue("$direction", (int)direction);
-        plan.Parameters.AddWithValue("$total", (double)invoice.Total);
-        plan.Parameters.AddWithValue("$down", (double)downPayment);
-        plan.Parameters.AddWithValue("$financed", (double)financed);
+        plan.Parameters.AddWithValue("$total", Money.Param(invoice.Total));
+        plan.Parameters.AddWithValue("$down", Money.Param(downPayment));
+        plan.Parameters.AddWithValue("$financed", Money.Param(financed));
         plan.Parameters.AddWithValue("$count", rows.Count);
         plan.Parameters.AddWithValue("$start", SqliteRead.Iso(start));
         plan.Parameters.AddWithValue("$created", SqliteRead.Iso(DateTime.Now));
@@ -748,7 +748,7 @@ public sealed class InvoiceService : IInvoiceService
             installment.Parameters.AddWithValue("$plan", planId);
             installment.Parameters.AddWithValue("$sequence", sequence);
             installment.Parameters.AddWithValue("$due", SqliteRead.Iso(row.DueDate ?? invoice.InvoiceDate));
-            installment.Parameters.AddWithValue("$amount", (double)row.Amount);
+            installment.Parameters.AddWithValue("$amount", Money.Param(row.Amount));
             await installment.ExecuteNonQueryAsync();
         }
         return planId;

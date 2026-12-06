@@ -163,7 +163,7 @@ public sealed class AccountService : IAccountService
             """;
         cmd.Parameters.AddWithValue("$id", accountId);
         cmd.Parameters.AddWithValue("$to", toDate is null ? DBNull.Value : SqliteRead.IsoDate(toDate.Value));
-        return Convert.ToDecimal(await cmd.ExecuteScalarAsync() ?? 0d);
+        return Money.FromScalar(await cmd.ExecuteScalarAsync());
     }
 
     public async Task<List<LedgerRow>> GetLedgerAsync(int accountId, DateTime fromDate, DateTime toDate)
@@ -177,7 +177,7 @@ public sealed class AccountService : IAccountService
             """;
         openingCmd.Parameters.AddWithValue("$id", accountId);
         openingCmd.Parameters.AddWithValue("$from", SqliteRead.IsoDate(fromDate));
-        var running = Convert.ToDecimal(await openingCmd.ExecuteScalarAsync() ?? 0d);
+        var running = Money.FromScalar(await openingCmd.ExecuteScalarAsync());
 
         var rows = new List<LedgerRow>();
         if (running != 0)
@@ -206,8 +206,8 @@ public sealed class AccountService : IAccountService
         await using var r = await cmd.ExecuteReaderAsync();
         while (await r.ReadAsync())
         {
-            var debit = SqliteRead.Dec(r, "debit");
-            var credit = SqliteRead.Dec(r, "credit");
+            var debit = SqliteRead.Money(r, "debit");
+            var credit = SqliteRead.Money(r, "credit");
             running += debit - credit;
             rows.Add(new LedgerRow
             {
@@ -252,8 +252,8 @@ public sealed class AccountService : IAccountService
                 Code = SqliteRead.Str(r, "code", ""),
                 Name = SqliteRead.Str(r, "name", ""),
                 Type = (AccountType)SqliteRead.Int(r, "type"),
-                Debit = SqliteRead.Dec(r, "debit"),
-                Credit = SqliteRead.Dec(r, "credit")
+                Debit = SqliteRead.Money(r, "debit"),
+                Credit = SqliteRead.Money(r, "credit")
             });
         }
         return list;
@@ -293,8 +293,8 @@ public sealed class AccountService : IAccountService
                 Code = SqliteRead.Str(r, "code", ""),
                 Name = SqliteRead.Str(r, "name", ""),
                 Type = type,
-                Debit = SqliteRead.Dec(r, "debit"),
-                Credit = SqliteRead.Dec(r, "credit")
+                Debit = SqliteRead.Money(r, "debit"),
+                Credit = SqliteRead.Money(r, "credit")
             };
             if (type == AccountType.Revenue) revenue.Add(row);
             else expenses.Add(row);

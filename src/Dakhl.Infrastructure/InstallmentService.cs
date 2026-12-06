@@ -83,8 +83,8 @@ public sealed class InstallmentService : IInstallmentService
         await r.ReadAsync();
         return new InstallmentSummary
         {
-            TotalReceivable = SqliteRead.Dec(r, "remaining"),
-            OverdueAmount = SqliteRead.Dec(r, "overdue"),
+            TotalReceivable = SqliteRead.Money(r, "remaining"),
+            OverdueAmount = SqliteRead.Money(r, "overdue"),
             ActivePlans = SqliteRead.Int(r, "active_plans"),
             PaidInstallments = SqliteRead.Int(r, "paid_count"),
             PendingInstallments = SqliteRead.Int(r, "pending_count")
@@ -119,7 +119,7 @@ public sealed class InstallmentService : IInstallmentService
             partyId = SqliteRead.Int(r, "party_id");
             invoiceId = SqliteRead.Int(r, "invoice_id");
             sequence = SqliteRead.Int(r, "sequence");
-            amount = SqliteRead.Dec(r, "amount") - SqliteRead.Dec(r, "paid_amount");
+            amount = SqliteRead.Money(r, "amount") - SqliteRead.Money(r, "paid_amount");
             direction = (ChequeDirection)SqliteRead.Int(r, "direction");
             status = (InstallmentStatus)SqliteRead.Int(r, "status");
         }
@@ -146,7 +146,7 @@ public sealed class InstallmentService : IInstallmentService
             insert.Parameters.AddWithValue("$direction", (int)direction);
             insert.Parameters.AddWithValue("$party", partyId);
             insert.Parameters.AddWithValue("$bank", chequeBank.Trim());
-            insert.Parameters.AddWithValue("$amount", (double)amount);
+            insert.Parameters.AddWithValue("$amount", Money.Param(amount));
             insert.Parameters.AddWithValue("$date", SqliteRead.Iso(date));
             insert.Parameters.AddWithValue("$due", SqliteRead.Iso(date));
             insert.Parameters.AddWithValue("$invoice", invoiceId);
@@ -187,7 +187,7 @@ public sealed class InstallmentService : IInstallmentService
         paid.Parameters.AddWithValue("$date", SqliteRead.Iso(date));
         paid.Parameters.AddWithValue("$journal", result.JournalId);
         paid.Parameters.AddWithValue("$id", installmentId);
-        paid.Parameters.AddWithValue("$amount", (double)amount);
+        paid.Parameters.AddWithValue("$amount", Money.Param(amount));
         paid.Parameters.AddWithValue("$invoice", invoiceId);
         await paid.ExecuteNonQueryAsync();
 
@@ -219,7 +219,7 @@ public sealed class InstallmentService : IInstallmentService
         await using (var r = await head.ExecuteReaderAsync())
         {
             if (!await r.ReadAsync()) return ServiceResult.Fail("طرح اقساط یافت نشد.");
-            financed = SqliteRead.Dec(r, "financed_amount");
+            financed = SqliteRead.Money(r, "financed_amount");
             status = SqliteRead.Int(r, "status");
         }
         if (status != 1) return ServiceResult.Fail("فقط طرح اقساط فعال قابل ویرایش زمان‌بندی است.");
@@ -262,7 +262,7 @@ public sealed class InstallmentService : IInstallmentService
             insert.Parameters.AddWithValue("$plan", planId);
             insert.Parameters.AddWithValue("$sequence", i + 1);
             insert.Parameters.AddWithValue("$due", SqliteRead.Iso(PersianDateUtil.AddMonths(startDate, i)));
-            insert.Parameters.AddWithValue("$amount", (double)amount);
+            insert.Parameters.AddWithValue("$amount", Money.Param(amount));
             await insert.ExecuteNonQueryAsync();
         }
 
@@ -283,7 +283,7 @@ public sealed class InstallmentService : IInstallmentService
         var paid = c.CreateCommand();
         paid.CommandText = "SELECT COALESCE(SUM(paid_amount),0) FROM installments WHERE plan_id=$id";
         paid.Parameters.AddWithValue("$id", planId);
-        if (Convert.ToDecimal(await paid.ExecuteScalarAsync() ?? 0d) > 0.009m)
+        if (Money.FromScalar(await paid.ExecuteScalarAsync()) > 0.009m)
             return ServiceResult.Fail("طرح دارای قسط پرداخت‌شده است و قابل لغو نیست.");
         var cmd = c.CreateCommand();
         cmd.CommandText = "UPDATE installment_plans SET status=3 WHERE id=$id; UPDATE installments SET status=6 WHERE plan_id=$id;";
@@ -298,11 +298,11 @@ public sealed class InstallmentService : IInstallmentService
         var plan = c.CreateCommand();
         plan.CommandText = "SELECT down_payment FROM installment_plans WHERE id=$id";
         plan.Parameters.AddWithValue("$id", planId);
-        var down = Convert.ToDecimal(await plan.ExecuteScalarAsync() ?? 0d);
+        var down = Money.FromScalar(await plan.ExecuteScalarAsync());
         var paid = c.CreateCommand();
         paid.CommandText = "SELECT COALESCE(SUM(paid_amount),0) FROM installments WHERE plan_id=$id";
         paid.Parameters.AddWithValue("$id", planId);
-        var paidAmount = Convert.ToDecimal(await paid.ExecuteScalarAsync() ?? 0d);
+        var paidAmount = Money.FromScalar(await paid.ExecuteScalarAsync());
         if (down > 0.009m || paidAmount > 0.009m)
             return ServiceResult.Fail("طرح دارای پیش‌پرداخت یا قسط پرداخت‌شده است و قابل حذف نیست.");
 

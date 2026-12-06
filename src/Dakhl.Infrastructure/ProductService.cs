@@ -117,8 +117,8 @@ public sealed class ProductService : IProductService
         cmd.Parameters.AddWithValue("$unit", (object?)product.Unit ?? DBNull.Value);
         cmd.Parameters.AddWithValue("$category", (object?)product.Category ?? DBNull.Value);
         cmd.Parameters.AddWithValue("$barcode", (object?)product.Barcode ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("$sale", (double)product.SalePrice);
-        cmd.Parameters.AddWithValue("$purchase", (double)product.PurchasePrice);
+        cmd.Parameters.AddWithValue("$sale", Money.Param(product.SalePrice));
+        cmd.Parameters.AddWithValue("$purchase", Money.Param(product.PurchasePrice));
         cmd.Parameters.AddWithValue("$tax", (double)product.TaxRate);
         cmd.Parameters.AddWithValue("$service", product.IsService ? 1 : 0);
         cmd.Parameters.AddWithValue("$active", product.IsActive ? 1 : 0);
@@ -154,8 +154,8 @@ public sealed class ProductService : IProductService
         while (await r.ReadAsync())
         {
             var quantity = SqliteRead.Dec(r, "quantity");
-            var unitPrice = SqliteRead.Dec(r, "unit_price");
-            var discount = SqliteRead.Dec(r, "discount");
+            var unitPrice = SqliteRead.Money(r, "unit_price");
+            var discount = SqliteRead.Money(r, "discount");
             var taxRate = SqliteRead.Dec(r, "tax_rate");
             var net = Math.Round(quantity * unitPrice - discount, 2);
             var tax = Math.Round(net * taxRate / 100m, 2);

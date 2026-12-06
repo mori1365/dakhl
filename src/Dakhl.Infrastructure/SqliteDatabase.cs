@@ -72,7 +72,32 @@ internal static class SqliteRead
     public static decimal Dec(SqliteDataReader r, string column)
     {
         var i = r.GetOrdinal(column);
-        return r.IsDBNull(i) ? 0m : Convert.ToDecimal(r.GetDouble(i));
+        if (r.IsDBNull(i)) return 0m;
+        return r.GetValue(i) switch
+        {
+            long l => l,
+            int n => n,
+            double d => (decimal)d,
+            decimal m => m,
+            string s when decimal.TryParse(s, System.Globalization.NumberStyles.Any,
+                System.Globalization.CultureInfo.InvariantCulture, out var parsed) => parsed,
+            var other => Convert.ToDecimal(other, System.Globalization.CultureInfo.InvariantCulture)
+        };
+    }
+
+    /// <summary>Reads a money column; integer columns are minor units, legacy REAL columns are Rial.</summary>
+    public static decimal Money(SqliteDataReader r, string column)
+    {
+        var i = r.GetOrdinal(column);
+        if (r.IsDBNull(i)) return 0m;
+        return r.GetValue(i) switch
+        {
+            long l => global::Dakhl.Infrastructure.Money.FromMinor(l),
+            int n => global::Dakhl.Infrastructure.Money.FromMinor(n),
+            double d => (decimal)d,
+            decimal m => m,
+            var other => Convert.ToDecimal(other, System.Globalization.CultureInfo.InvariantCulture)
+        };
     }
 
     public static decimal DecText(SqliteDataReader r, string column)

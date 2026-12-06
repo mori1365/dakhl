@@ -47,7 +47,7 @@ public sealed class RelatedService : IRelatedService
             await using (var r = await cash.ExecuteReaderAsync())
                 while (await r.ReadAsync())
                     Add(result, SqliteRead.Date(r, "invoice_date"), "پرداخت نقدی", SqliteRead.Str(r, "number", ""),
-                        SqliteRead.Str(r, "description", ""), "", SqliteRead.Dec(r, "amount"), "ثبت شده",
+                        SqliteRead.Str(r, "description", ""), "", SqliteRead.Money(r, "amount"), "ثبت شده",
                         SqliteRead.Str(r, "account_name", ""), SqliteRead.IntNull(r, "account_id"));
 
             var cheques = c.CreateCommand();
@@ -66,7 +66,7 @@ public sealed class RelatedService : IRelatedService
                 while (await r.ReadAsync())
                     Add(result, SqliteRead.Date(r, "tx_date"), "چک", SqliteRead.Str(r, "number", ""),
                         SqliteRead.Str(r, "description", ""), SqliteRead.Str(r, "party_name", ""),
-                        SqliteRead.Dec(r, "amount"), ChequeStatusName(SqliteRead.Int(r, "status")),
+                        SqliteRead.Money(r, "amount"), ChequeStatusName(SqliteRead.Int(r, "status")),
                         SqliteRead.Str(r, "bank_name", ""), SqliteRead.IntNull(r, "account_id"));
 
             var plans = c.CreateCommand();
@@ -82,7 +82,7 @@ public sealed class RelatedService : IRelatedService
             await using (var r = await plans.ExecuteReaderAsync())
                 while (await r.ReadAsync())
                     Add(result, SqliteRead.Date(r, "due_date"), "قسط", SqliteRead.Str(r, "plan_number", ""),
-                        "سررسید قسط", SqliteRead.Str(r, "party_name", ""), SqliteRead.Dec(r, "amount"),
+                        "سررسید قسط", SqliteRead.Str(r, "party_name", ""), SqliteRead.Money(r, "amount"),
                         InstallmentStatusName(SqliteRead.Int(r, "status")), "", null);
 
             var txs = c.CreateCommand();
@@ -102,7 +102,7 @@ public sealed class RelatedService : IRelatedService
                 while (await r.ReadAsync())
                     Add(result, SqliteRead.Date(r, "tx_date"), CashTypeName(SqliteRead.Int(r, "type")),
                         SqliteRead.Str(r, "number", ""), SqliteRead.Str(r, "description", ""),
-                        SqliteRead.Str(r, "party_name", ""), SqliteRead.Dec(r, "amount"), "ثبت شده",
+                        SqliteRead.Str(r, "party_name", ""), SqliteRead.Money(r, "amount"), "ثبت شده",
                         SqliteRead.Str(r, "account_name", ""), SqliteRead.IntNull(r, "account_id"));
         }
         else if (kind == "transaction")
@@ -140,7 +140,7 @@ public sealed class RelatedService : IRelatedService
                 await using var r = await inv.ExecuteReaderAsync();
                 if (await r.ReadAsync())
                     Add(result, SqliteRead.Date(r, "invoice_date"), "فاکتور", SqliteRead.Str(r, "number", ""),
-                        "فاکتور مرتبط", tx.PartyName, SqliteRead.Dec(r, "total"),
+                        "فاکتور مرتبط", tx.PartyName, SqliteRead.Money(r, "total"),
                         InvoiceStatusName(SqliteRead.Int(r, "status")), "", null);
             }
 
@@ -183,7 +183,7 @@ public sealed class RelatedService : IRelatedService
                 await using var r = await inv.ExecuteReaderAsync();
                 if (await r.ReadAsync())
                     Add(result, SqliteRead.Date(r, "invoice_date"), "فاکتور", SqliteRead.Str(r, "number", ""),
-                        "فاکتور مرتبط", chq.PartyName, SqliteRead.Dec(r, "total"),
+                        "فاکتور مرتبط", chq.PartyName, SqliteRead.Money(r, "total"),
                         InvoiceStatusName(SqliteRead.Int(r, "status")), "", null);
             }
             if (chq.InstallmentId is int installmentId)
@@ -213,7 +213,7 @@ public sealed class RelatedService : IRelatedService
                 while (await r.ReadAsync())
                     Add(result, SqliteRead.Date(r, "due_date"), "قسط",
                         SqliteRead.Str(r, "plan_number", plan.Number), "سررسید قسط",
-                        plan.PartyName, SqliteRead.Dec(r, "amount"),
+                        plan.PartyName, SqliteRead.Money(r, "amount"),
                         InstallmentStatusName(SqliteRead.Int(r, "status")), "", null);
 
             if (plan.InvoiceId > 0)
@@ -224,7 +224,7 @@ public sealed class RelatedService : IRelatedService
                 await using var r = await inv.ExecuteReaderAsync();
                 if (await r.ReadAsync())
                     Add(result, SqliteRead.Date(r, "invoice_date"), "فاکتور", SqliteRead.Str(r, "number", ""),
-                        "فاکتور مرتبط", plan.PartyName, SqliteRead.Dec(r, "total"),
+                        "فاکتور مرتبط", plan.PartyName, SqliteRead.Money(r, "total"),
                         InvoiceStatusName(SqliteRead.Int(r, "status")), "", null);
             }
         }
@@ -270,7 +270,7 @@ public sealed class RelatedService : IRelatedService
         await using var r = await cmd.ExecuteReaderAsync();
         if (await r.ReadAsync())
             Add(result, SqliteRead.Date(r, "due_date"), "قسط", SqliteRead.Str(r, "plan_number", ""),
-                "سررسید قسط", SqliteRead.Str(r, "party_name", ""), SqliteRead.Dec(r, "amount"),
+                "سررسید قسط", SqliteRead.Str(r, "party_name", ""), SqliteRead.Money(r, "amount"),
                 InstallmentStatusName(SqliteRead.Int(r, "status")), "", null);
     }
 

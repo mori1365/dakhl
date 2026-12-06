@@ -106,8 +106,8 @@ public sealed class PartyService : IPartyService
         cmd.Parameters.AddWithValue("$email", (object?)p.Email ?? DBNull.Value);
         cmd.Parameters.AddWithValue("$address", (object?)p.Address ?? DBNull.Value);
         cmd.Parameters.AddWithValue("$postal", (object?)p.PostalCode ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("$credit", (double)p.CreditLimit);
-        cmd.Parameters.AddWithValue("$opening", (double)p.OpeningBalance);
+        cmd.Parameters.AddWithValue("$credit", Money.Param(p.CreditLimit));
+        cmd.Parameters.AddWithValue("$opening", Money.Param(p.OpeningBalance));
         cmd.Parameters.AddWithValue("$active", p.IsActive ? 1 : 0);
         cmd.Parameters.AddWithValue("$notes", (object?)p.Notes ?? DBNull.Value);
     }
@@ -147,7 +147,7 @@ public sealed class PartyService : IPartyService
             """;
         opening.Parameters.AddWithValue("$id", partyId);
         opening.Parameters.AddWithValue("$from", SqliteRead.IsoDate(fromDate));
-        var running = Convert.ToDecimal(await opening.ExecuteScalarAsync() ?? 0d);
+        var running = Money.FromScalar(await opening.ExecuteScalarAsync());
 
         var rows = new List<LedgerRow>();
         if (running != 0)
@@ -174,8 +174,8 @@ public sealed class PartyService : IPartyService
         await using var r = await cmd.ExecuteReaderAsync();
         while (await r.ReadAsync())
         {
-            var debit = SqliteRead.Dec(r, "debit");
-            var credit = SqliteRead.Dec(r, "credit");
+            var debit = SqliteRead.Money(r, "debit");
+            var credit = SqliteRead.Money(r, "credit");
             running += debit - credit;
             rows.Add(new LedgerRow
             {

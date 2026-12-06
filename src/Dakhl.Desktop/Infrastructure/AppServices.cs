@@ -5,48 +5,74 @@ namespace Dakhl.Desktop.Infrastructure;
 
 public static class AppServices
 {
+    private static ServiceContainer _services = null!;
+
     public static event Action<string>? NavigationRequested;
 
     public static void Navigate(string page) => NavigationRequested?.Invoke(page);
 
     public static SqliteDatabase Database { get; private set; } = null!;
     public static DatabaseInitializer Initializer { get; private set; } = null!;
+    public static bool DemoMode { get; private set; }
 
-    public static IAccountService Accounts { get; private set; } = null!;
-    public static IPartyService Parties { get; private set; } = null!;
-    public static IProductService Products { get; private set; } = null!;
-    public static IJournalService Journals { get; private set; } = null!;
-    public static IInvoiceService Invoices { get; private set; } = null!;
-    public static IChequeService Cheques { get; private set; } = null!;
-    public static IInstallmentService Installments { get; private set; } = null!;
-    public static ITreasuryService Treasury { get; private set; } = null!;
-    public static IDashboardService Dashboard { get; private set; } = null!;
-    public static IRelatedService Related { get; private set; } = null!;
-    public static IMaintenanceService Maintenance { get; private set; } = null!;
+    public static IAccountService Accounts => _services.Get<IAccountService>();
+    public static IPartyService Parties => _services.Get<IPartyService>();
+    public static IProductService Products => _services.Get<IProductService>();
+    public static IJournalService Journals => _services.Get<IJournalService>();
+    public static IInvoiceService Invoices => _services.Get<IInvoiceService>();
+    public static IChequeService Cheques => _services.Get<IChequeService>();
+    public static IInstallmentService Installments => _services.Get<IInstallmentService>();
+    public static ITreasuryService Treasury => _services.Get<ITreasuryService>();
+    public static IDashboardService Dashboard => _services.Get<IDashboardService>();
+    public static IRelatedService Related => _services.Get<IRelatedService>();
+    public static IMaintenanceService Maintenance => _services.Get<IMaintenanceService>();
 
     public static string DatabasePath => Database.DatabasePath;
 
     public static async Task InitializeAsync()
     {
+        DemoMode = IsDemoRequested();
         Database = new SqliteDatabase();
-        Initializer = new DatabaseInitializer(Database);
+        Initializer = new DatabaseInitializer(Database, DemoMode);
         await Initializer.InitializeAsync();
 
-        Accounts = new AccountService(Database);
-        Parties = new PartyService(Database);
-        Products = new ProductService(Database);
-        Journals = new JournalService(Database);
-        Invoices = new InvoiceService(Database);
-        Cheques = new ChequeService(Database);
-        Installments = new InstallmentService(Database);
-        Treasury = new TreasuryService(Database);
-        Dashboard = new DashboardService(Database, Treasury);
-        Related = new RelatedService(Database);
-        Maintenance = new MaintenanceService(Database, Initializer);
+        var services = new ServiceContainer();
+        services.AddSingleton(Database);
+        services.AddSingleton(Initializer);
+        services.AddSingleton<IAccountService, AccountService>();
+        services.AddSingleton<IPartyService, PartyService>();
+        services.AddSingleton<IProductService, ProductService>();
+        services.AddSingleton<IJournalService, JournalService>();
+        services.AddSingleton<IInvoiceService, InvoiceService>();
+        services.AddSingleton<IChequeService, ChequeService>();
+        services.AddSingleton<IInstallmentService, InstallmentService>();
+        services.AddSingleton<ITreasuryService, TreasuryService>();
+        services.AddSingleton<IDashboardService, DashboardService>();
+        services.AddSingleton<IRelatedService, RelatedService>();
+        services.AddSingleton<IMaintenanceService, MaintenanceService>();
+        services.AddSingleton<DemoDataSeeder>();
+        _services = services;
 
-        var seeder = new DemoDataSeeder(Database, Invoices, Treasury, Parties, Installments);
-        await seeder.SeedAsync();
+        if (DemoMode)
+            await _services.Get<DemoDataSeeder>().SeedAsync();
     }
 
     public static async Task<string> BackupAsync() => await Initializer.BackupAsync();
+
+    private static bool IsDemoRequested()
+    {
+        if (Environment.GetCommandLineArgs()
+            .Any(a => string.Equals(a, "--demo", StringComparison.OrdinalIgnoreCase)))
+            return true;
+
+        var value = Environment.GetEnvironmentVariable("DAKHL_DEMO");
+        if (string.IsNullOrWhiteSpace(value)) return false;
+        return value.Trim() switch
+        {
+            "1" => true,
+            "true" => true,
+            "yes" => true,
+            _ => false
+        };
+    }
 }

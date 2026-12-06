@@ -51,11 +51,11 @@ public sealed class ChequeService : IChequeService
         return new ChequeSummary
         {
             ReceivedPendingCount = SqliteRead.Int(r, "recv_count"),
-            ReceivedPendingAmount = SqliteRead.Dec(r, "recv_amount"),
+            ReceivedPendingAmount = SqliteRead.Money(r, "recv_amount"),
             IssuedPendingCount = SqliteRead.Int(r, "pay_count"),
-            IssuedPendingAmount = SqliteRead.Dec(r, "pay_amount"),
+            IssuedPendingAmount = SqliteRead.Money(r, "pay_amount"),
             OverdueCount = SqliteRead.Int(r, "overdue_count"),
-            ClearedAmount = SqliteRead.Dec(r, "cleared_amount")
+            ClearedAmount = SqliteRead.Money(r, "cleared_amount")
         };
     }
 
@@ -84,7 +84,7 @@ public sealed class ChequeService : IChequeService
         cmd.Parameters.AddWithValue("$party", cheque.PartyId);
         cmd.Parameters.AddWithValue("$bank", cheque.BankName.Trim());
         cmd.Parameters.AddWithValue("$account", (object?)cheque.AccountNumber ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("$amount", (double)cheque.Amount);
+        cmd.Parameters.AddWithValue("$amount", Money.Param(cheque.Amount));
         cmd.Parameters.AddWithValue("$issue", SqliteRead.Iso(cheque.IssueDate));
         cmd.Parameters.AddWithValue("$due", SqliteRead.Iso(cheque.DueDate));
         cmd.Parameters.AddWithValue("$invoice", (object?)cheque.InvoiceId ?? DBNull.Value);
@@ -174,7 +174,7 @@ public sealed class ChequeService : IChequeService
             updateInvoice.CommandText = """
                 UPDATE invoices SET paid_amount = MIN(total, paid_amount + $amount) WHERE id=$id;
                 """;
-            updateInvoice.Parameters.AddWithValue("$amount", (double)cheque.Amount);
+            updateInvoice.Parameters.AddWithValue("$amount", Money.Param(cheque.Amount));
             updateInvoice.Parameters.AddWithValue("$id", cheque.InvoiceId.Value);
             await updateInvoice.ExecuteNonQueryAsync();
         }
@@ -257,7 +257,7 @@ public sealed class ChequeService : IChequeService
         cmd.Parameters.AddWithValue("$party", cheque.PartyId);
         cmd.Parameters.AddWithValue("$bank", cheque.BankName.Trim());
         cmd.Parameters.AddWithValue("$account", (object?)cheque.AccountNumber ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("$amount", (double)cheque.Amount);
+        cmd.Parameters.AddWithValue("$amount", Money.Param(cheque.Amount));
         cmd.Parameters.AddWithValue("$issue", SqliteRead.Iso(cheque.IssueDate));
         cmd.Parameters.AddWithValue("$due", SqliteRead.Iso(cheque.DueDate));
         cmd.Parameters.AddWithValue("$bankAccount", (object?)cheque.BankAccountId ?? DBNull.Value);

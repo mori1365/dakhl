@@ -1,16 +1,42 @@
 using Dakhl.Application;
-using System.Globalization;
 
 namespace Dakhl.Infrastructure;
 
 public sealed class DatabaseInitializer : IDatabaseInitializer
 {
+    private const int CurrentSchemaVersion = 2;
+
+    private static readonly Dictionary<string, string[]> MoneyColumns = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["journal_lines"] = ["debit", "credit"],
+        ["invoices"] =
+        [
+            "subtotal", "discount_total", "tax_amount", "total", "paid_amount", "down_payment",
+            "cash_amount", "cheque_amount", "installment_amount"
+        ],
+        ["invoice_lines"] = ["unit_price", "discount"],
+        ["invoice_cash_payments"] = ["amount"],
+        ["banks"] = ["opening_balance"],
+        ["cashboxes"] = ["opening_balance"],
+        ["parties"] = ["credit_limit", "opening_balance"],
+        ["products"] = ["sale_price", "purchase_price"],
+        ["cheques"] = ["amount"],
+        ["installment_plans"] = ["total_amount", "down_payment", "financed_amount"],
+        ["installments"] = ["amount", "paid_amount"],
+        ["cash_transactions"] = ["amount"]
+    };
+
     private readonly SqliteDatabase _database;
+    private readonly bool _seedDemoData;
     private readonly SemaphoreSlim _gate = new(1, 1);
 
     public string DatabasePath => _database.DatabasePath;
 
-    public DatabaseInitializer(SqliteDatabase database) => _database = database;
+    public DatabaseInitializer(SqliteDatabase database, bool seedDemoData = false)
+    {
+        _database = database;
+        _seedDemoData = seedDemoData;
+    }
 
     public async Task InitializeAsync()
     {
@@ -18,17 +44,8 @@ public sealed class DatabaseInitializer : IDatabaseInitializer
         try
         {
             await using var connection = await _database.OpenAsync();
-            await using var command = connection.CreateCommand();
-            command.CommandText = Schema;
-            await command.ExecuteNonQueryAsync();
-            await SeedFoundationAsync(connection);
-            await EnsureColumnAsync(connection, "invoice_lines", "product_id", "INTEGER NULL");
-            await EnsureColumnAsync(connection, "invoices", "cash_amount", "REAL NOT NULL DEFAULT 0");
-            await EnsureColumnAsync(connection, "invoices", "cheque_amount", "REAL NOT NULL DEFAULT 0");
-            await EnsureColumnAsync(connection, "invoices", "installment_amount", "REAL NOT NULL DEFAULT 0");
-            await EnsureColumnAsync(connection, "cheques", "deposit_bank_account_id", "INTEGER NULL");
-            await EnsureColumnAsync(connection, "cheques", "settlement_journal_id", "INTEGER NULL");
-            await EnsureColumnAsync(connection, "invoices", "deposit_bank_account_id", "INTEGER NULL");
+            await ApplySchemaAsync(connection);
+            await SeedFoundationAsync(connection, _seedDemoData);
         }
         finally
         {
@@ -61,23 +78,200 @@ public sealed class DatabaseInitializer : IDatabaseInitializer
         return target;
     }
 
-    private static async Task SeedFoundationAsync(SqliteConnection connection)
+    private static async Task ApplySchemaAsync(SqliteConnection connection)
+    {
+        await ExecuteAsync(connection, "PRAGMA journal_mode = WAL;");
+        await ExecuteAsync(connection, """
+            CREATE TABLE IF NOT EXISTS schema_migrations(
+                version INTEGER PRIMARY KEY,
+                applied_at TEXT NOT NULL
+            );
+            """);
+        await ExecuteAsync(connection, Schema);
+
+        await EnsureColumnAsync(connection, "invoice_lines", "product_id", "INTEGER NULL");
+        await EnsureColumnAsync(connection, "invoices", "cash_amount", "INTEGER NOT NULL DEFAULT 0");
+        await EnsureColumnAsync(connection, "invoices", "cheque_amount", "INTEGER NOT NULL DEFAULT 0");
+        await EnsureColumnAsync(connection, "invoices", "installment_amount", "INTEGER NOT NULL DEFAULT 0");
+        await EnsureColumnAsync(connection, "cheques", "deposit_bank_account_id", "INTEGER NULL");
+        await EnsureColumnAsync(connection, "cheques", "settlement_journal_id", "INTEGER NULL");
+        await EnsureColumnAsync(connection, "invoices", "deposit_bank_account_id", "INTEGER NULL");
+
+        // Version 2: monetary columns moved from REAL (Rial) to INTEGER (Rial x 100).
+        if (await NeedsMoneyMigrationAsync(connection))
+            await MigrateMoneyToIntegerAsync(connection);
+
+        await RecordMigrationAsync(connection, 1);
+        await RecordMigrationAsync(connection, CurrentSchemaVersion);
+        await ExecuteAsync(connection, $"PRAGMA user_version = {CurrentSchemaVersion};");
+    }
+
+    private static async Task<bool> NeedsMoneyMigrationAsync(SqliteConnection connection)
+    {
+        foreach (var (table, moneyColumns) in MoneyColumns)
+        {
+            var types = await ColumnTypesAsync(connection, null, table);
+            foreach (var column in moneyColumns)
+                if (types.TryGetValue(column, out var type) &&
+                    type.Contains("REAL", StringComparison.OrdinalIgnoreCase))
+                    return true;
+        }
+        return false;
+    }
+
+    private static async Task MigrateMoneyToIntegerAsync(SqliteConnection connection)
+    {
+        var tables = new List<string>();
+        foreach (var table in MoneyColumns.Keys)
+            if (await TableExistsAsync(connection, table))
+                tables.Add(table);
+
+        await ExecuteAsync(connection, "PRAGMA foreign_keys = OFF;");
+        await using var tx = (SqliteTransaction)await connection.BeginTransactionAsync();
+        try
+        {
+            foreach (var table in tables)
+                await ExecuteTableAsync(connection, tx, $"ALTER TABLE \"{table}\" RENAME TO \"legacy_{table}\";");
+
+            // Named indexes stay attached to the renamed tables; drop them so the new
+            // schema can recreate indexes under their original names.
+            var indexNames = new List<string>();
+            var indexes = connection.CreateCommand();
+            indexes.Transaction = tx;
+            indexes.CommandText = """
+                SELECT name FROM sqlite_master
+                WHERE type='index' AND sql IS NOT NULL AND tbl_name LIKE 'legacy\_%' ESCAPE '\';
+                """;
+            await using (var r = await indexes.ExecuteReaderAsync())
+                while (await r.ReadAsync()) indexNames.Add(r.GetString(0));
+            foreach (var name in indexNames)
+                await ExecuteTableAsync(connection, tx, $"DROP INDEX IF EXISTS \"{name}\";");
+
+            await ExecuteTableAsync(connection, tx, Schema);
+
+            foreach (var table in tables)
+                await CopyMoneyTableAsync(connection, tx, table);
+            foreach (var table in tables)
+                await ExecuteTableAsync(connection, tx, $"DROP TABLE IF EXISTS \"legacy_{table}\";");
+            await tx.CommitAsync();
+        }
+        catch
+        {
+            await tx.RollbackAsync();
+            throw;
+        }
+        finally
+        {
+            await ExecuteAsync(connection, "PRAGMA foreign_keys = ON;");
+        }
+    }
+
+    private static async Task CopyMoneyTableAsync(SqliteConnection connection, SqliteTransaction tx, string table)
+    {
+        var targetColumns = await ColumnsAsync(connection, tx, table);
+        var sourceColumns = await ColumnTypesAsync(connection, tx, "legacy_" + table);
+        var money = MoneyColumns[table].ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        var common = targetColumns.Where(sourceColumns.ContainsKey).ToList();
+        if (common.Count == 0) return;
+
+        var insertColumns = string.Join(", ", common.Select(c => $"\"{c}\""));
+        var selectColumns = string.Join(", ", common.Select(c =>
+        {
+            var isLegacyReal = sourceColumns[c].Contains("REAL", StringComparison.OrdinalIgnoreCase);
+            return money.Contains(c) && isLegacyReal
+                ? $"CAST(ROUND(IFNULL(\"{c}\", 0) * 100) AS INTEGER)"
+                : $"\"{c}\"";
+        }));
+
+        await ExecuteTableAsync(connection, tx,
+            $"INSERT INTO \"{table}\" ({insertColumns}) SELECT {selectColumns} FROM \"legacy_{table}\";");
+    }
+
+    private static async Task<HashSet<string>> ColumnsAsync(SqliteConnection connection, SqliteTransaction tx, string table)
+        => (await ColumnTypesAsync(connection, tx, table)).Keys.ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+    private static async Task<Dictionary<string, string>> ColumnTypesAsync(SqliteConnection connection,
+        SqliteTransaction? tx, string table)
+    {
+        var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var exists = await TableExistsAsync(connection, table, tx);
+        if (!exists) return result;
+
+        var cmd = connection.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = $"PRAGMA table_info(\"{table}\");";
+        await using var r = await cmd.ExecuteReaderAsync();
+        while (await r.ReadAsync()) result[r.GetString(1)] = r.IsDBNull(2) ? "" : r.GetString(2);
+        return result;
+    }
+
+    private static async Task<bool> TableExistsAsync(SqliteConnection connection, string table, SqliteTransaction? tx = null)
+    {
+        var cmd = connection.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name=$name;";
+        cmd.Parameters.AddWithValue("$name", table);
+        return Convert.ToInt32(await cmd.ExecuteScalarAsync()) > 0;
+    }
+
+    private static async Task RecordMigrationAsync(SqliteConnection connection, int version)
+    {
+        var cmd = connection.CreateCommand();
+        cmd.CommandText = """
+            INSERT OR IGNORE INTO schema_migrations(version, applied_at) VALUES($version, $applied);
+            """;
+        cmd.Parameters.AddWithValue("$version", version);
+        cmd.Parameters.AddWithValue("$applied", SqliteRead.Iso(DateTime.Now));
+        await cmd.ExecuteNonQueryAsync();
+    }
+
+    private static async Task SeedFoundationAsync(SqliteConnection connection, bool seedDemoData)
     {
         var count = Convert.ToInt32(await ScalarAsync(connection, "SELECT COUNT(*) FROM accounts"));
         if (count == 0)
         {
-            await using var tx = await connection.BeginTransactionAsync();
-            await SeedAccountsAsync(connection, (SqliteTransaction)tx);
-            await SeedBanksAndCashboxesAsync(connection, (SqliteTransaction)tx);
-            await SeedPartiesAsync(connection, (SqliteTransaction)tx);
-            await SeedOpeningEntryAsync(connection, (SqliteTransaction)tx);
+            await using var tx = (SqliteTransaction)await connection.BeginTransactionAsync();
+            await SeedAccountsAsync(connection, tx);
+            if (seedDemoData)
+            {
+                await SeedBanksAndCashboxesAsync(connection, tx);
+                await SeedPartiesAsync(connection, tx);
+                await SeedOpeningEntryAsync(connection, tx);
+            }
+            else
+            {
+                await SeedDefaultCashboxAsync(connection, tx);
+            }
             await tx.CommitAsync();
         }
 
         await SetSettingAsync(connection, "app_name", "دخل — سامانه حسابداری");
-        await SetSettingAsync(connection, "schema_version", "4");
+        await SetSettingAsync(connection, "schema_version", "5");
         await SetSettingAsync(connection, "vat_rate", "10");
-        await SeedProductsAsync(connection);
+
+        if (seedDemoData)
+            await SeedProductsAsync(connection);
+    }
+
+    private static async Task SeedDefaultCashboxAsync(SqliteConnection connection, SqliteTransaction tx)
+    {
+        var parentId = Convert.ToInt32(await ScalarAsync(connection, "SELECT id FROM accounts WHERE code='1101'", tx));
+        var parentLevel = Convert.ToInt32(await ScalarAsync(connection, "SELECT level FROM accounts WHERE code='1101'", tx));
+
+        var account = connection.CreateCommand();
+        account.Transaction = tx;
+        account.CommandText = """
+            INSERT INTO accounts(code, name, type, parent_id, level, is_postable, is_active, created_at)
+            VALUES('110101', 'صندوق اصلی', 1, $parent, $level, 1, 1, $created);
+            SELECT last_insert_rowid();
+            """;
+        account.Parameters.AddWithValue("$parent", parentId);
+        account.Parameters.AddWithValue("$level", parentLevel + 1);
+        account.Parameters.AddWithValue("$created", SqliteRead.Iso(DateTime.Now));
+        var glAccountId = Convert.ToInt32(await account.ExecuteScalarAsync());
+
+        await InsertCashboxAsync(connection, tx, "صندوق اصلی", null, glAccountId, 0m);
     }
 
     private static async Task SeedProductsAsync(SqliteConnection connection)
@@ -93,14 +287,14 @@ public sealed class DatabaseInitializer : IDatabaseInitializer
             int? salesId = salesAccount is null ? null : Convert.ToInt32(salesAccount);
             int? purchaseId = purchaseAccount is null ? null : Convert.ToInt32(purchaseAccount);
 
-            var items = new (string Code, string Name, string Unit, string Category, double Sale, double Purchase, double Tax, int Service)[]
+            var items = new (string Code, string Name, string Unit, string Category, decimal Sale, decimal Purchase, double Tax, int Service)[]
             {
-                ("P-1001", "لپ‌تاپ اداری", "دستگاه", "تجهیزات رایانه", 52_000_000, 46_000_000, 10, 0),
-                ("P-1002", "مانیتور ۲۴ اینچ", "دستگاه", "تجهیزات رایانه", 9_500_000, 8_100_000, 10, 0),
-                ("P-1003", "پرینتر لیزری", "دستگاه", "تجهیزات اداری", 18_000_000, 15_500_000, 10, 0),
-                ("P-1004", "هارد اکسترنال یک ترابایت", "عدد", "لوازم جانبی", 4_200_000, 3_600_000, 10, 0),
-                ("S-2001", "خدمات نصب و راه‌اندازی", "ساعت", "خدمات فنی", 2_500_000, 0, 10, 1),
-                ("S-2002", "پشتیبانی ماهانه", "ماه", "خدمات فنی", 6_000_000, 0, 10, 1)
+                ("P-1001", "لپ‌تاپ اداری", "دستگاه", "تجهیزات رایانه", 52_000_000m, 46_000_000m, 10, 0),
+                ("P-1002", "مانیتور ۲۴ اینچ", "دستگاه", "تجهیزات رایانه", 9_500_000m, 8_100_000m, 10, 0),
+                ("P-1003", "پرینتر لیزری", "دستگاه", "تجهیزات اداری", 18_000_000m, 15_500_000m, 10, 0),
+                ("P-1004", "هارد اکسترنال یک ترابایت", "عدد", "لوازم جانبی", 4_200_000m, 3_600_000m, 10, 0),
+                ("S-2001", "خدمات نصب و راه‌اندازی", "ساعت", "خدمات فنی", 2_500_000m, 0m, 10, 1),
+                ("S-2002", "پشتیبانی ماهانه", "ماه", "خدمات فنی", 6_000_000m, 0m, 10, 1)
             };
 
             await using var tx = (SqliteTransaction)await connection.BeginTransactionAsync();
@@ -117,8 +311,8 @@ public sealed class DatabaseInitializer : IDatabaseInitializer
                 cmd.Parameters.AddWithValue("$name", item.Name);
                 cmd.Parameters.AddWithValue("$unit", item.Unit);
                 cmd.Parameters.AddWithValue("$category", item.Category);
-                cmd.Parameters.AddWithValue("$sale", item.Sale);
-                cmd.Parameters.AddWithValue("$purchase", item.Purchase);
+                cmd.Parameters.AddWithValue("$sale", Money.Param(item.Sale));
+                cmd.Parameters.AddWithValue("$purchase", Money.Param(item.Purchase));
                 cmd.Parameters.AddWithValue("$tax", item.Tax);
                 cmd.Parameters.AddWithValue("$service", item.Service);
                 cmd.Parameters.AddWithValue("$sales", (object?)salesId ?? DBNull.Value);
@@ -270,13 +464,13 @@ public sealed class DatabaseInitializer : IDatabaseInitializer
         cmd.Parameters.AddWithValue("$branch", branch);
         cmd.Parameters.AddWithValue("$iban", iban);
         cmd.Parameters.AddWithValue("$gl", gl);
-        cmd.Parameters.AddWithValue("$opening", (double)opening);
+        cmd.Parameters.AddWithValue("$opening", Money.Param(opening));
         cmd.Parameters.AddWithValue("$created", SqliteRead.Iso(DateTime.Now));
         await cmd.ExecuteNonQueryAsync();
     }
 
     private static async Task InsertCashboxAsync(SqliteConnection c, SqliteTransaction tx, string name,
-        string responsible, int gl, decimal opening)
+        string? responsible, int gl, decimal opening)
     {
         var cmd = c.CreateCommand();
         cmd.Transaction = tx;
@@ -285,9 +479,9 @@ public sealed class DatabaseInitializer : IDatabaseInitializer
             VALUES($name, $responsible, $gl, $opening, 1, NULL, $created);
             """;
         cmd.Parameters.AddWithValue("$name", name);
-        cmd.Parameters.AddWithValue("$responsible", responsible);
+        cmd.Parameters.AddWithValue("$responsible", (object?)responsible ?? DBNull.Value);
         cmd.Parameters.AddWithValue("$gl", gl);
-        cmd.Parameters.AddWithValue("$opening", (double)opening);
+        cmd.Parameters.AddWithValue("$opening", Money.Param(opening));
         cmd.Parameters.AddWithValue("$created", SqliteRead.Iso(DateTime.Now));
         await cmd.ExecuteNonQueryAsync();
     }
@@ -318,7 +512,7 @@ public sealed class DatabaseInitializer : IDatabaseInitializer
         cmd.Parameters.AddWithValue("$phone", (object?)phone ?? DBNull.Value);
         cmd.Parameters.AddWithValue("$mobile", (object?)mobile ?? DBNull.Value);
         cmd.Parameters.AddWithValue("$address", (object?)address ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("$credit", (double)credit);
+        cmd.Parameters.AddWithValue("$credit", Money.Param(credit));
         cmd.Parameters.AddWithValue("$created", SqliteRead.Iso(DateTime.Now));
         await cmd.ExecuteNonQueryAsync();
     }
@@ -363,9 +557,22 @@ public sealed class DatabaseInitializer : IDatabaseInitializer
         return await cmd.ExecuteScalarAsync();
     }
 
-    private const string Schema = """
-        PRAGMA journal_mode = WAL;
+    private static async Task ExecuteAsync(SqliteConnection c, string sql)
+    {
+        var cmd = c.CreateCommand();
+        cmd.CommandText = sql;
+        await cmd.ExecuteNonQueryAsync();
+    }
 
+    private static async Task ExecuteTableAsync(SqliteConnection c, SqliteTransaction tx, string sql)
+    {
+        var cmd = c.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = sql;
+        await cmd.ExecuteNonQueryAsync();
+    }
+
+    private const string Schema = """
         CREATE TABLE IF NOT EXISTS app_settings(
             key TEXT PRIMARY KEY,
             value TEXT NOT NULL
@@ -402,8 +609,8 @@ public sealed class DatabaseInitializer : IDatabaseInitializer
             email TEXT NULL,
             address TEXT NULL,
             postal_code TEXT NULL,
-            credit_limit REAL NOT NULL DEFAULT 0,
-            opening_balance REAL NOT NULL DEFAULT 0,
+            credit_limit INTEGER NOT NULL DEFAULT 0,
+            opening_balance INTEGER NOT NULL DEFAULT 0,
             is_active INTEGER NOT NULL DEFAULT 1,
             notes TEXT NULL,
             created_at TEXT NOT NULL
@@ -417,8 +624,8 @@ public sealed class DatabaseInitializer : IDatabaseInitializer
             unit TEXT NULL,
             category TEXT NULL,
             barcode TEXT NULL,
-            sale_price REAL NOT NULL DEFAULT 0,
-            purchase_price REAL NOT NULL DEFAULT 0,
+            sale_price INTEGER NOT NULL DEFAULT 0,
+            purchase_price INTEGER NOT NULL DEFAULT 0,
             tax_rate REAL NOT NULL DEFAULT 0,
             is_service INTEGER NOT NULL DEFAULT 0,
             is_active INTEGER NOT NULL DEFAULT 1,
@@ -449,8 +656,8 @@ public sealed class DatabaseInitializer : IDatabaseInitializer
             entry_id INTEGER NOT NULL REFERENCES journal_entries(id) ON DELETE CASCADE,
             account_id INTEGER NOT NULL REFERENCES accounts(id),
             party_id INTEGER NULL REFERENCES parties(id),
-            debit REAL NOT NULL DEFAULT 0,
-            credit REAL NOT NULL DEFAULT 0,
+            debit INTEGER NOT NULL DEFAULT 0,
+            credit INTEGER NOT NULL DEFAULT 0,
             description TEXT NULL,
             cheque_id INTEGER NULL,
             installment_id INTEGER NULL,
@@ -471,11 +678,11 @@ public sealed class DatabaseInitializer : IDatabaseInitializer
             cashbox_id INTEGER NULL,
             bank_account_id INTEGER NULL,
             description TEXT NULL,
-            subtotal REAL NOT NULL DEFAULT 0,
-            discount_total REAL NOT NULL DEFAULT 0,
-            tax_amount REAL NOT NULL DEFAULT 0,
-            total REAL NOT NULL DEFAULT 0,
-            paid_amount REAL NOT NULL DEFAULT 0,
+            subtotal INTEGER NOT NULL DEFAULT 0,
+            discount_total INTEGER NOT NULL DEFAULT 0,
+            tax_amount INTEGER NOT NULL DEFAULT 0,
+            total INTEGER NOT NULL DEFAULT 0,
+            paid_amount INTEGER NOT NULL DEFAULT 0,
             status INTEGER NOT NULL DEFAULT 1,
             journal_entry_id INTEGER NULL,
             cheque_number TEXT NULL,
@@ -486,12 +693,12 @@ public sealed class DatabaseInitializer : IDatabaseInitializer
             deposit_bank_account_id INTEGER NULL,
             installment_count INTEGER NOT NULL DEFAULT 0,
             first_installment_date TEXT NULL,
-            down_payment REAL NOT NULL DEFAULT 0,
+            down_payment INTEGER NOT NULL DEFAULT 0,
             down_payment_cashbox_id INTEGER NULL,
             down_payment_bank_account_id INTEGER NULL,
-            cash_amount REAL NOT NULL DEFAULT 0,
-            cheque_amount REAL NOT NULL DEFAULT 0,
-            installment_amount REAL NOT NULL DEFAULT 0,
+            cash_amount INTEGER NOT NULL DEFAULT 0,
+            cheque_amount INTEGER NOT NULL DEFAULT 0,
+            installment_amount INTEGER NOT NULL DEFAULT 0,
             created_at TEXT NOT NULL
         );
         CREATE INDEX IF NOT EXISTS ix_invoices_date ON invoices(invoice_date);
@@ -503,8 +710,8 @@ public sealed class DatabaseInitializer : IDatabaseInitializer
             product_id INTEGER NULL REFERENCES products(id),
             description TEXT NOT NULL,
             quantity REAL NOT NULL,
-            unit_price REAL NOT NULL,
-            discount REAL NOT NULL DEFAULT 0,
+            unit_price INTEGER NOT NULL,
+            discount INTEGER NOT NULL DEFAULT 0,
             tax_rate REAL NOT NULL DEFAULT 0,
             account_id INTEGER NOT NULL REFERENCES accounts(id)
         );
@@ -513,7 +720,7 @@ public sealed class DatabaseInitializer : IDatabaseInitializer
         CREATE TABLE IF NOT EXISTS invoice_cash_payments(
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             invoice_id INTEGER NOT NULL REFERENCES invoices(id) ON DELETE CASCADE,
-            amount REAL NOT NULL DEFAULT 0,
+            amount INTEGER NOT NULL DEFAULT 0,
             cashbox_id INTEGER NULL REFERENCES cashboxes(id),
             bank_account_id INTEGER NULL REFERENCES banks(id),
             description TEXT NULL,
@@ -529,7 +736,7 @@ public sealed class DatabaseInitializer : IDatabaseInitializer
             branch TEXT NULL,
             iban TEXT NULL,
             gl_account_id INTEGER NOT NULL REFERENCES accounts(id),
-            opening_balance REAL NOT NULL DEFAULT 0,
+            opening_balance INTEGER NOT NULL DEFAULT 0,
             is_active INTEGER NOT NULL DEFAULT 1,
             notes TEXT NULL,
             created_at TEXT NOT NULL
@@ -540,7 +747,7 @@ public sealed class DatabaseInitializer : IDatabaseInitializer
             name TEXT NOT NULL,
             responsible TEXT NULL,
             gl_account_id INTEGER NOT NULL REFERENCES accounts(id),
-            opening_balance REAL NOT NULL DEFAULT 0,
+            opening_balance INTEGER NOT NULL DEFAULT 0,
             is_active INTEGER NOT NULL DEFAULT 1,
             notes TEXT NULL,
             created_at TEXT NOT NULL
@@ -555,7 +762,7 @@ public sealed class DatabaseInitializer : IDatabaseInitializer
             party_id INTEGER NULL REFERENCES parties(id),
             bank_name TEXT NULL,
             account_number TEXT NULL,
-            amount REAL NOT NULL,
+            amount INTEGER NOT NULL,
             issue_date TEXT NOT NULL,
             due_date TEXT NOT NULL,
             invoice_id INTEGER NULL REFERENCES invoices(id),
@@ -576,9 +783,9 @@ public sealed class DatabaseInitializer : IDatabaseInitializer
             invoice_id INTEGER NOT NULL REFERENCES invoices(id),
             party_id INTEGER NOT NULL REFERENCES parties(id),
             direction INTEGER NOT NULL,
-            total_amount REAL NOT NULL,
-            down_payment REAL NOT NULL DEFAULT 0,
-            financed_amount REAL NOT NULL,
+            total_amount INTEGER NOT NULL,
+            down_payment INTEGER NOT NULL DEFAULT 0,
+            financed_amount INTEGER NOT NULL,
             installment_count INTEGER NOT NULL,
             start_date TEXT NOT NULL,
             status INTEGER NOT NULL DEFAULT 1,
@@ -590,8 +797,8 @@ public sealed class DatabaseInitializer : IDatabaseInitializer
             plan_id INTEGER NOT NULL REFERENCES installment_plans(id) ON DELETE CASCADE,
             sequence INTEGER NOT NULL,
             due_date TEXT NOT NULL,
-            amount REAL NOT NULL,
-            paid_amount REAL NOT NULL DEFAULT 0,
+            amount INTEGER NOT NULL,
+            paid_amount INTEGER NOT NULL DEFAULT 0,
             status INTEGER NOT NULL DEFAULT 1,
             paid_date TEXT NULL,
             cheque_id INTEGER NULL,
@@ -614,7 +821,7 @@ public sealed class DatabaseInitializer : IDatabaseInitializer
             bank_id INTEGER NULL REFERENCES banks(id),
             counter_cashbox_id INTEGER NULL REFERENCES cashboxes(id),
             counter_bank_id INTEGER NULL REFERENCES banks(id),
-            amount REAL NOT NULL,
+            amount INTEGER NOT NULL,
             description TEXT NULL,
             reference TEXT NULL,
             journal_entry_id INTEGER NULL,

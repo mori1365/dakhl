@@ -178,7 +178,7 @@ public sealed class TreasuryService : ITreasuryService
         cmd.Parameters.AddWithValue("$branch", (object?)bank.Branch ?? DBNull.Value);
         cmd.Parameters.AddWithValue("$iban", (object?)bank.Iban ?? DBNull.Value);
         cmd.Parameters.AddWithValue("$gl", bank.GlAccountId);
-        cmd.Parameters.AddWithValue("$opening", (double)bank.OpeningBalance);
+        cmd.Parameters.AddWithValue("$opening", Money.Param(bank.OpeningBalance));
         cmd.Parameters.AddWithValue("$active", bank.IsActive ? 1 : 0);
         cmd.Parameters.AddWithValue("$notes", (object?)bank.Notes ?? DBNull.Value);
     }
@@ -188,7 +188,7 @@ public sealed class TreasuryService : ITreasuryService
         cmd.Parameters.AddWithValue("$name", cashbox.Name.Trim());
         cmd.Parameters.AddWithValue("$responsible", (object?)cashbox.Responsible ?? DBNull.Value);
         cmd.Parameters.AddWithValue("$gl", cashbox.GlAccountId);
-        cmd.Parameters.AddWithValue("$opening", (double)cashbox.OpeningBalance);
+        cmd.Parameters.AddWithValue("$opening", Money.Param(cashbox.OpeningBalance));
         cmd.Parameters.AddWithValue("$active", cashbox.IsActive ? 1 : 0);
         cmd.Parameters.AddWithValue("$notes", (object?)cashbox.Notes ?? DBNull.Value);
     }
@@ -365,7 +365,7 @@ public sealed class TreasuryService : ITreasuryService
             await using (var lr = await lineCmd.ExecuteReaderAsync())
                 while (await lr.ReadAsync())
                     lines.Add(new LedgerLineData(SqliteRead.Int(lr, "account_id"),
-                        SqliteRead.Dec(lr, "credit"), SqliteRead.Dec(lr, "debit"),
+                        SqliteRead.Money(lr, "credit"), SqliteRead.Money(lr, "debit"),
                         SqliteRead.IntNull(lr, "party_id"), "برگشت ویرایش تراکنش " + old.Number));
             if (lines.Count > 0)
             {
@@ -437,7 +437,7 @@ public sealed class TreasuryService : ITreasuryService
             await using (var lr = await lineCmd.ExecuteReaderAsync())
                 while (await lr.ReadAsync())
                     lines.Add(new LedgerLineData(SqliteRead.Int(lr, "account_id"),
-                        SqliteRead.Dec(lr, "credit"), SqliteRead.Dec(lr, "debit"),
+                        SqliteRead.Money(lr, "credit"), SqliteRead.Money(lr, "debit"),
                         SqliteRead.IntNull(lr, "party_id"), "برگشت تراکنش " + row.Number));
             if (lines.Count > 0)
             {

@@ -16,7 +16,7 @@ internal static class Mappers
             IsActive = SqliteRead.Bool(r, "is_active"),
             Description = SqliteRead.Str(r, "description")
         };
-        if (HasColumn(r, "balance")) account.Balance = SqliteRead.Dec(r, "balance");
+        if (HasColumn(r, "balance")) account.Balance = SqliteRead.Money(r, "balance");
         return account;
     }
 
@@ -35,14 +35,14 @@ internal static class Mappers
             Email = SqliteRead.Str(r, "email"),
             Address = SqliteRead.Str(r, "address"),
             PostalCode = SqliteRead.Str(r, "postal_code"),
-            CreditLimit = SqliteRead.Dec(r, "credit_limit"),
-            OpeningBalance = SqliteRead.Dec(r, "opening_balance"),
+            CreditLimit = SqliteRead.Money(r, "credit_limit"),
+            OpeningBalance = SqliteRead.Money(r, "opening_balance"),
             IsActive = SqliteRead.Bool(r, "is_active"),
             Notes = SqliteRead.Str(r, "notes"),
             CreatedAt = SqliteRead.Date(r, "created_at")
         };
-        if (HasColumn(r, "receivable")) party.Receivable = SqliteRead.Dec(r, "receivable");
-        if (HasColumn(r, "payable")) party.Payable = SqliteRead.Dec(r, "payable");
+        if (HasColumn(r, "receivable")) party.Receivable = SqliteRead.Money(r, "receivable");
+        if (HasColumn(r, "payable")) party.Payable = SqliteRead.Money(r, "payable");
         return party;
     }
 
@@ -56,8 +56,8 @@ internal static class Mappers
             Unit = SqliteRead.Str(r, "unit"),
             Category = SqliteRead.Str(r, "category"),
             Barcode = SqliteRead.Str(r, "barcode"),
-            SalePrice = SqliteRead.Dec(r, "sale_price"),
-            PurchasePrice = SqliteRead.Dec(r, "purchase_price"),
+            SalePrice = SqliteRead.Money(r, "sale_price"),
+            PurchasePrice = SqliteRead.Money(r, "purchase_price"),
             TaxRate = SqliteRead.Dec(r, "tax_rate"),
             IsService = SqliteRead.Bool(r, "is_service"),
             IsActive = SqliteRead.Bool(r, "is_active"),
@@ -97,8 +97,8 @@ internal static class Mappers
             AccountName = SqliteRead.Str(r, "account_name", ""),
             PartyId = SqliteRead.IntNull(r, "party_id"),
             PartyName = SqliteRead.Str(r, "party_name"),
-            Debit = SqliteRead.Dec(r, "debit"),
-            Credit = SqliteRead.Dec(r, "credit"),
+            Debit = SqliteRead.Money(r, "debit"),
+            Credit = SqliteRead.Money(r, "credit"),
             Description = SqliteRead.Str(r, "line_description")
         };
     }
@@ -118,10 +118,10 @@ internal static class Mappers
             CashboxId = SqliteRead.IntNull(r, "cashbox_id"),
             BankAccountId = SqliteRead.IntNull(r, "bank_account_id"),
             Description = SqliteRead.Str(r, "description"),
-            Subtotal = SqliteRead.Dec(r, "subtotal"),
-            TaxAmount = SqliteRead.Dec(r, "tax_amount"),
-            Total = SqliteRead.Dec(r, "total"),
-            PaidAmount = SqliteRead.Dec(r, "paid_amount"),
+            Subtotal = SqliteRead.Money(r, "subtotal"),
+            TaxAmount = SqliteRead.Money(r, "tax_amount"),
+            Total = SqliteRead.Money(r, "total"),
+            PaidAmount = SqliteRead.Money(r, "paid_amount"),
             Status = (InvoiceStatus)SqliteRead.Int(r, "status"),
             JournalEntryId = SqliteRead.IntNull(r, "journal_entry_id"),
             CreatedAt = SqliteRead.Date(r, "created_at"),
@@ -133,12 +133,12 @@ internal static class Mappers
             DepositBankAccountId = SqliteRead.IntNull(r, "deposit_bank_account_id"),
             InstallmentCount = SqliteRead.Int(r, "installment_count"),
             FirstInstallmentDate = SqliteRead.DateNull(r, "first_installment_date"),
-            DownPayment = SqliteRead.Dec(r, "down_payment"),
+            DownPayment = SqliteRead.Money(r, "down_payment"),
             DownPaymentCashboxId = SqliteRead.IntNull(r, "down_payment_cashbox_id"),
             DownPaymentBankAccountId = SqliteRead.IntNull(r, "down_payment_bank_account_id"),
-            CashAmount = SqliteRead.Dec(r, "cash_amount"),
-            ChequeAmount = SqliteRead.Dec(r, "cheque_amount"),
-            InstallmentAmount = SqliteRead.Dec(r, "installment_amount")
+            CashAmount = SqliteRead.Money(r, "cash_amount"),
+            ChequeAmount = SqliteRead.Money(r, "cheque_amount"),
+            InstallmentAmount = SqliteRead.Money(r, "installment_amount")
         };
     }
 
@@ -152,8 +152,8 @@ internal static class Mappers
             ProductName = SqliteRead.Str(r, "product_name"),
             Description = SqliteRead.Str(r, "description", ""),
             Quantity = SqliteRead.Dec(r, "quantity"),
-            UnitPrice = SqliteRead.Dec(r, "unit_price"),
-            Discount = SqliteRead.Dec(r, "discount"),
+            UnitPrice = SqliteRead.Money(r, "unit_price"),
+            Discount = SqliteRead.Money(r, "discount"),
             TaxRate = SqliteRead.Dec(r, "tax_rate"),
             AccountId = SqliteRead.Int(r, "account_id"),
             AccountName = SqliteRead.Str(r, "account_name", "")
@@ -173,7 +173,7 @@ internal static class Mappers
             PartyName = SqliteRead.Str(r, "party_name", ""),
             BankName = SqliteRead.Str(r, "bank_name", ""),
             AccountNumber = SqliteRead.Str(r, "account_number"),
-            Amount = SqliteRead.Dec(r, "amount"),
+            Amount = SqliteRead.Money(r, "amount"),
             IssueDate = SqliteRead.Date(r, "issue_date"),
             DueDate = SqliteRead.Date(r, "due_date"),
             InvoiceId = SqliteRead.IntNull(r, "invoice_id"),
@@ -200,10 +200,10 @@ internal static class Mappers
             Iban = SqliteRead.Str(r, "iban"),
             GlAccountId = SqliteRead.Int(r, "gl_account_id"),
             GlAccountName = SqliteRead.Str(r, "gl_account_name"),
-            OpeningBalance = SqliteRead.Dec(r, "opening_balance"),
+            OpeningBalance = SqliteRead.Money(r, "opening_balance"),
             IsActive = SqliteRead.Bool(r, "is_active"),
             Notes = SqliteRead.Str(r, "notes"),
-            Balance = HasColumn(r, "balance") ? SqliteRead.Dec(r, "balance") : 0
+            Balance = HasColumn(r, "balance") ? SqliteRead.Money(r, "balance") : 0
         };
     }
 
@@ -216,10 +216,10 @@ internal static class Mappers
             Responsible = SqliteRead.Str(r, "responsible"),
             GlAccountId = SqliteRead.Int(r, "gl_account_id"),
             GlAccountName = SqliteRead.Str(r, "gl_account_name"),
-            OpeningBalance = SqliteRead.Dec(r, "opening_balance"),
+            OpeningBalance = SqliteRead.Money(r, "opening_balance"),
             IsActive = SqliteRead.Bool(r, "is_active"),
             Notes = SqliteRead.Str(r, "notes"),
-            Balance = HasColumn(r, "balance") ? SqliteRead.Dec(r, "balance") : 0
+            Balance = HasColumn(r, "balance") ? SqliteRead.Money(r, "balance") : 0
         };
     }
 
@@ -234,9 +234,9 @@ internal static class Mappers
             PartyId = SqliteRead.Int(r, "party_id"),
             PartyName = SqliteRead.Str(r, "party_name", ""),
             Direction = (ChequeDirection)SqliteRead.Int(r, "direction"),
-            TotalAmount = SqliteRead.Dec(r, "total_amount"),
-            DownPayment = SqliteRead.Dec(r, "down_payment"),
-            FinancedAmount = SqliteRead.Dec(r, "financed_amount"),
+            TotalAmount = SqliteRead.Money(r, "total_amount"),
+            DownPayment = SqliteRead.Money(r, "down_payment"),
+            FinancedAmount = SqliteRead.Money(r, "financed_amount"),
             InstallmentCount = SqliteRead.Int(r, "installment_count"),
             StartDate = SqliteRead.Date(r, "start_date"),
             Status = (InstallmentPlanStatus)SqliteRead.Int(r, "status"),
@@ -246,8 +246,8 @@ internal static class Mappers
 
     public static Installment Installment(SqliteDataReader r)
     {
-        var paid = SqliteRead.Dec(r, "paid_amount");
-        var amount = SqliteRead.Dec(r, "amount");
+        var paid = SqliteRead.Money(r, "paid_amount");
+        var amount = SqliteRead.Money(r, "amount");
         var status = (InstallmentStatus)SqliteRead.Int(r, "status");
         var due = SqliteRead.Date(r, "due_date");
         if (status == InstallmentStatus.Pending && due.Date < DateTime.Today)
@@ -290,7 +290,7 @@ internal static class Mappers
             BankName = SqliteRead.Str(r, "bank_display", ""),
             CounterCashboxId = SqliteRead.IntNull(r, "counter_cashbox_id"),
             CounterBankAccountId = SqliteRead.IntNull(r, "counter_bank_id"),
-            Amount = SqliteRead.Dec(r, "amount"),
+            Amount = SqliteRead.Money(r, "amount"),
             Description = SqliteRead.Str(r, "description"),
             Reference = SqliteRead.Str(r, "reference"),
             JournalEntryId = SqliteRead.IntNull(r, "journal_entry_id"),
