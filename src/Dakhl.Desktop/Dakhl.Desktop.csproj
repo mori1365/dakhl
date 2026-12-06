@@ -8,6 +8,7 @@
 
   <ItemGroup>
     <Resource Include="Fonts\*.ttf" />
+    <Resource Include="..\..\assets\dakhl.ico" Link="Assets\dakhl.ico" />
   </ItemGroup>
 
   <ItemGroup>
@@ -20,6 +21,16 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
+    <ApplicationIcon>..\..\assets\dakhl.ico</ApplicationIcon>
+    <Version>1.1.0</Version>
+    <FileVersion>1.1.0.0</FileVersion>
+    <AssemblyVersion>1.1.0.0</AssemblyVersion>
+    <AssemblyTitle>دخل — سامانه حسابداری</AssemblyTitle>
+    <Product>دخل</Product>
+    <Company>دخل</Company>
+    <Description>سامانه یکپارچه حسابداری، فروش و خزانه‌داری</Description>
+    <Copyright>© 1405 دخل</Copyright>
+    <NeutralLanguage>fa-IR</NeutralLanguage>
   </PropertyGroup>
 
 </Project>

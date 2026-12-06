@@ -2,6 +2,8 @@
 bin/
 obj/
 publish/
+artifacts/
+installer/AppFiles.wxs
 
 # IDE
 .vs/

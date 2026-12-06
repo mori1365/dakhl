@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="دخل — سامانه حسابداری"
+           Manufacturer="دخل"
+           Version="$(var.Version)"
+           Language="1033"
+           Codepage="65001"
+           Scope="perUser"
+           UpgradeCode="7E2D2D2B-6D71-4C6F-9F8A-2E4D8C1B5A31">
+
+    <SummaryInformation Description="سامانه یکپارچه حسابداری، فروش و خزانه‌داری دخل"
+                        Manufacturer="دخل"/>
+
+    <MajorUpgrade DowngradeErrorMessage="نسخه جدیدتری از دخل نصب شده است. برای نصب این نسخه ابتدا نسخه فعلی را حذف کنید."/>
+    <MediaTemplate EmbedCab="yes"/>
+
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="ProgramsFolder" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="Dakhl"/>
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="AppMenuFolder" Name="دخل"/>
+    </StandardDirectory>
+    <StandardDirectory Id="DesktopFolder"/>
+
+    <Feature Id="MainFeature" Title="دخل" Level="1">
+      <ComponentGroupRef Id="AppFiles"/>
+      <ComponentRef Id="StartMenuShortcut"/>
+      <ComponentRef Id="DesktopShortcut"/>
+      <ComponentRef Id="InstallFolderCleanup"/>
+    </Feature>
+
+    <Component Id="InstallFolderCleanup" Directory="INSTALLFOLDER"
+               Guid="2E3F4051-6C7D-4E8F-9081-23344556677B">
+      <RemoveFolder Id="RemoveInstallFolder" Directory="INSTALLFOLDER" On="uninstall"/>
+      <RemoveFolder Id="RemoveProgramsFolder" Directory="ProgramsFolder" On="uninstall"/>
+      <RegistryValue Root="HKCU" Key="Software\Dakhl" Name="InstallFolderCleanup"
+                     Type="integer" Value="1" KeyPath="yes"/>
+    </Component>
+
+    <Component Id="StartMenuShortcut" Directory="AppMenuFolder"
+               Guid="0C1D2E3F-4A5B-4C6D-8E7F-901122334455">
+      <Shortcut Id="DakhlStartMenuShortcut" Name="دخل"
+                Description="سامانه حسابداری دخل"
+                Target="[INSTALLFOLDER]Dakhl.Desktop.exe"
+                WorkingDirectory="INSTALLFOLDER"/>
+      <RemoveFolder Id="RemoveAppMenuFolder" Directory="AppMenuFolder" On="uninstall"/>
+      <RegistryValue Root="HKCU" Key="Software\Dakhl" Name="StartMenuShortcut"
+                     Type="integer" Value="1" KeyPath="yes"/>
+    </Component>
+
+    <Component Id="DesktopShortcut" Directory="DesktopFolder"
+               Guid="1D2E3F40-5B6C-4D7E-9F80-12233445566A">
+      <Shortcut Id="DakhlDesktopShortcut" Name="دخل"
+                Description="سامانه حسابداری دخل"
+                Target="[INSTALLFOLDER]Dakhl.Desktop.exe"
+                WorkingDirectory="INSTALLFOLDER"/>
+      <RegistryValue Root="HKCU" Key="Software\Dakhl" Name="DesktopShortcut"
+                     Type="integer" Value="1" KeyPath="yes"/>
+    </Component>
+
+    <Icon Id="DakhlIcon" SourceFile="$(var.IconPath)"/>
+    <Property Id="ARPPRODUCTICON" Value="DakhlIcon"/>
+    <Property Id="ARPNOMODIFY" Value="1"/>
+    <Property Id="ARPHELPLINK" Value="https://github.com/"/>
+  </Package>
+</Wix>

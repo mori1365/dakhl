@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         Title="دخل — سامانه حسابداری"
+        Icon="Assets/dakhl.ico"
         Width="1500" Height="940" MinWidth="1180" MinHeight="760"
         WindowStartupLocation="CenterScreen" WindowStyle="None" ResizeMode="CanResize"
         Background="{StaticResource BackgroundBrush}" FontFamily="{StaticResource AppFont}"
