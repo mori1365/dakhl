@@ -100,7 +100,16 @@
                     </Border>
 
                     <Border Grid.Row="1" Style="{StaticResource Card}" Padding="0">
-                        <DataGrid x:Name="AccountsGrid" RowHeight="50" MouseDoubleClick="AccountsGrid_MouseDoubleClick">
+                        <Grid>
+                                                    <DataGrid x:Name="AccountsGrid" RowHeight="50" MouseDoubleClick="AccountsGrid_MouseDoubleClick">
+                                <DataGrid.ContextMenu>
+                                    <ContextMenu FontFamily="{StaticResource AppFont}" FlowDirection="RightToLeft">
+                                        <MenuItem Header="ویرایش حساب" Click="ContextEditAccount_Click"/>
+                                        <MenuItem Header="دفتر معین" Click="ContextLedger_Click"/>
+                                        <Separator/>
+                                        <MenuItem Header="تازه‌سازی" Click="ContextRefresh_Click"/>
+                                    </ContextMenu>
+                                </DataGrid.ContextMenu>
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="کد" Binding="{Binding Code}" Width="100"
                                                     ElementStyle="{StaticResource MutedCell}"/>
@@ -157,6 +166,25 @@
                                 </DataGridTemplateColumn>
                             </DataGrid.Columns>
                         </DataGrid>
+                        <Border x:Name="AccountsEmptyPanel" Background="{DynamicResource SurfaceBrush}"
+                                Visibility="Collapsed">
+                            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <Border Width="58" Height="58" CornerRadius="18"
+                                        Background="{DynamicResource PrimarySoftBrush}" HorizontalAlignment="Center">
+                                    <TextBlock Text="≡" FontSize="24" FontWeight="Bold"
+                                               Foreground="{DynamicResource PrimaryBrush}"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <TextBlock Text="حسابی یافت نشد" FontSize="14" FontWeight="SemiBold"
+                                           Margin="0,14,0,0" HorizontalAlignment="Center"/>
+                                <TextBlock Text="جستجو یا فیلتر نوع حساب را تغییر دهید یا حساب جدید بسازید"
+                                           Style="{StaticResource MutedText}" Margin="0,5,0,0"
+                                           HorizontalAlignment="Center"/>
+                                <Button Style="{StaticResource PrimaryButton}" Content="حساب جدید"
+                                        Margin="0,14,0,0" HorizontalAlignment="Center" Click="NewAccount_Click"/>
+                            </StackPanel>
+                        </Border>
+                        </Grid>
                     </Border>
                 </Grid>
             </TabItem>
@@ -209,7 +237,18 @@
                     </Border>
 
                     <Border Grid.Row="1" Style="{StaticResource Card}" Padding="0">
-                        <DataGrid x:Name="JournalsGrid" RowHeight="50" MouseDoubleClick="JournalsGrid_MouseDoubleClick">
+                        <Grid>
+                                                    <DataGrid x:Name="JournalsGrid" RowHeight="50" MouseDoubleClick="JournalsGrid_MouseDoubleClick">
+                                <DataGrid.ContextMenu>
+                                    <ContextMenu FontFamily="{StaticResource AppFont}" FlowDirection="RightToLeft">
+                                        <MenuItem Header="مشاهده سند" Click="ContextViewJournal_Click"/>
+                                        <MenuItem Header="برگشت سند" Click="ContextReverseJournal_Click"/>
+                                        <Separator/>
+                                        <MenuItem Header="حذف سند پیش‌نویس" Click="ContextDeleteJournal_Click"/>
+                                        <Separator/>
+                                        <MenuItem Header="تازه‌سازی" Click="ContextRefresh_Click"/>
+                                    </ContextMenu>
+                                </DataGrid.ContextMenu>
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="شماره سند" Binding="{Binding Number}" Width="100"
                                                     ElementStyle="{StaticResource MutedCell}"/>
@@ -260,6 +299,24 @@
                                 </DataGridTemplateColumn>
                             </DataGrid.Columns>
                         </DataGrid>
+                        <Border x:Name="JournalsEmptyPanel" Background="{DynamicResource SurfaceBrush}"
+                                Visibility="Collapsed">
+                            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <Border Width="58" Height="58" CornerRadius="18"
+                                        Background="{DynamicResource PrimarySoftBrush}" HorizontalAlignment="Center">
+                                    <TextBlock Text="◧" FontSize="22" Foreground="{DynamicResource PrimaryBrush}"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <TextBlock Text="سندی یافت نشد" FontSize="14" FontWeight="SemiBold"
+                                           Margin="0,14,0,0" HorizontalAlignment="Center"/>
+                                <TextBlock Text="بازه تاریخ یا فیلترها را تغییر دهید یا یک سند دستی ثبت کنید"
+                                           Style="{StaticResource MutedText}" Margin="0,5,0,0"
+                                           HorizontalAlignment="Center"/>
+                                <Button Style="{StaticResource PrimaryButton}" Content="سند دستی"
+                                        Margin="0,14,0,0" HorizontalAlignment="Center" Click="NewJournal_Click"/>
+                            </StackPanel>
+                        </Border>
+                        </Grid>
                     </Border>
                 </Grid>
             </TabItem>

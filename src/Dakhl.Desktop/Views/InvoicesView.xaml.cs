@@ -20,9 +20,16 @@ public partial class InvoicesView : UserControl, IRefreshablePage
     {
         _all = await AppServices.Invoices.GetAllAsync();
         CountText.Text = UiFormat.Number(_all.Count);
-        SalesTotalText.Text = UiFormat.Money(_all.Where(i => i.Type == InvoiceType.Sale && i.Status == InvoiceStatus.Posted).Sum(i => i.Total));
-        PurchaseTotalText.Text = UiFormat.Money(_all.Where(i => i.Type == InvoiceType.Purchase && i.Status == InvoiceStatus.Posted).Sum(i => i.Total));
-        RemainingText.Text = UiFormat.Money(_all.Where(i => i.Status == InvoiceStatus.Posted && i.Type == InvoiceType.Sale).Sum(i => i.Remaining));
+        var posted = _all.Where(i => i.Status == InvoiceStatus.Posted).ToList();
+        var sales = posted.Where(i => i.Type == InvoiceType.Sale).Sum(i => i.Total)
+                    - posted.Where(i => i.Type == InvoiceType.SaleReturn).Sum(i => i.Total);
+        var purchases = posted.Where(i => i.Type == InvoiceType.Purchase).Sum(i => i.Total)
+                        - posted.Where(i => i.Type == InvoiceType.PurchaseReturn).Sum(i => i.Total);
+        var remaining = posted.Where(i => i.Type is InvoiceType.Sale or InvoiceType.SaleReturn)
+            .Sum(i => i.Type == InvoiceType.Sale ? i.Remaining : -i.Remaining);
+        SalesTotalText.Text = UiFormat.Money(Math.Max(0, sales));
+        PurchaseTotalText.Text = UiFormat.Money(Math.Max(0, purchases));
+        RemainingText.Text = UiFormat.Money(Math.Max(0, remaining));
         ApplyFilter();
     }
 
@@ -48,6 +55,8 @@ public partial class InvoicesView : UserControl, IRefreshablePage
 
     private async void NewSale_Click(object sender, RoutedEventArgs e) => await OpenNewAsync(InvoiceType.Sale);
     private async void NewPurchase_Click(object sender, RoutedEventArgs e) => await OpenNewAsync(InvoiceType.Purchase);
+    private async void NewSaleReturn_Click(object sender, RoutedEventArgs e) => await OpenNewAsync(InvoiceType.SaleReturn);
+    private async void NewPurchaseReturn_Click(object sender, RoutedEventArgs e) => await OpenNewAsync(InvoiceType.PurchaseReturn);
 
     private async Task OpenNewAsync(InvoiceType type = InvoiceType.Sale)
     {
@@ -65,7 +74,30 @@ public partial class InvoicesView : UserControl, IRefreshablePage
     private async void Edit_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not Button { Tag: int id }) return;
-        var dialog = new InvoiceEditWindow(id) { Owner = Window.GetWindow(this) };
+        var dialog = new InvoiceEditorWindow(id, editMode: true) { Owner = Window.GetWindow(this) };
+        if (dialog.ShowDialog() == true) await RefreshAsync();
+    }
+
+    private async void Settle_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: int id }) return;
+        var invoice = _all.FirstOrDefault(x => x.Id == id);
+        if (invoice is null) return;
+        if (invoice.Status != InvoiceStatus.Posted)
+        {
+            UiMessage.Info("فقط فاکتورهای ثبت‌شده قابل تسویه هستند.");
+            return;
+        }
+        if (invoice.Remaining <= 0.009m)
+        {
+            UiMessage.Info("این فاکتور قبلاً تسویه شده است.");
+            return;
+        }
+
+        var kind = invoice.Type is InvoiceType.Sale or InvoiceType.PurchaseReturn
+            ? TreasuryEntryKind.Receipt
+            : TreasuryEntryKind.Payment;
+        var dialog = new TreasuryTransactionWindow(kind, invoice.Id) { Owner = Window.GetWindow(this) };
         if (dialog.ShowDialog() == true) await RefreshAsync();
     }
 
@@ -89,6 +121,8 @@ public partial class InvoicesView : UserControl, IRefreshablePage
             return;
         }
         UiMessage.Info(invoice.Status == InvoiceStatus.Posted ? "فاکتور برگشت داده شد." : "فاکتور حذف شد.");
+        await AppServices.Audit.LogAsync(invoice.Status == InvoiceStatus.Posted ? "برگشت" : "حذف",
+            "invoice", invoice.Id, $"فاکتور {invoice.Number} {action} شد.");
         await RefreshAsync();
     }
 
@@ -98,12 +132,15 @@ public partial class InvoicesView : UserControl, IRefreshablePage
         var invoice = await AppServices.Invoices.GetByIdAsync(id);
         if (invoice is null) return;
         var settings = await AppServices.Maintenance.GetSettingsAsync();
+        var compact = string.Equals(settings.GetValueOrDefault("print_template"), "compact", StringComparison.OrdinalIgnoreCase);
         var doc = ReportDocumentBuilder.InvoiceDocument(invoice,
             companyName: settings.GetValueOrDefault("company_name"),
             phone: settings.GetValueOrDefault("company_phone"),
             economicCode: settings.GetValueOrDefault("company_economic_code"),
             address: settings.GetValueOrDefault("company_address"),
-            footerNote: settings.GetValueOrDefault("invoice_footer"));
+            footerNote: settings.GetValueOrDefault("invoice_footer"),
+            logo: BrandingStore.Load(settings.GetValueOrDefault("company_logo")),
+            compact: compact);
         new PrintPreviewWindow(doc, "فاکتور " + invoice.Number) { Owner = Window.GetWindow(this) }.ShowDialog();
     }
 
@@ -115,5 +152,60 @@ public partial class InvoicesView : UserControl, IRefreshablePage
     }
 
     private void Search_TextChanged(object sender, TextChangedEventArgs e) => ApplyFilter();
-    private void Filter_Changed(object sender, SelectionChangedEventArgs e) => ApplyFilter();
+
+    private Invoice? SelectedInvoice => InvoicesGrid.SelectedItem as Invoice;
+
+    private async void ContextEdit_Click(object sender, RoutedEventArgs e)
+    {
+        if (SelectedInvoice is not { } inv) return;
+        var dialog = new InvoiceEditorWindow(inv.Id) { Owner = Window.GetWindow(this) };
+        if (dialog.ShowDialog() == true) await RefreshAsync();
+    }
+
+    private async void ContextPrint_Click(object sender, RoutedEventArgs e)
+    {
+        if (SelectedInvoice is not { } inv) return;
+        await PrintInvoiceByIdAsync(inv.Id);
+    }
+
+    private async void ContextDelete_Click(object sender, RoutedEventArgs e)
+    {
+        if (SelectedInvoice is not { } inv) return;
+        await DeleteInvoiceByIdAsync(inv);
+    }
+
+    private async void ContextRefresh_Click(object sender, RoutedEventArgs e) => await RefreshAsync();
+
+    private async Task PrintInvoiceByIdAsync(int id)
+    {
+        var invoice = await AppServices.Invoices.GetByIdAsync(id);
+        if (invoice is null) return;
+        var settings = await AppServices.Maintenance.GetSettingsAsync();
+        var compact = string.Equals(settings.GetValueOrDefault("print_template"), "compact", StringComparison.OrdinalIgnoreCase);
+        var doc = ReportDocumentBuilder.InvoiceDocument(invoice,
+            companyName: settings.GetValueOrDefault("company_name"),
+            phone: settings.GetValueOrDefault("company_phone"),
+            economicCode: settings.GetValueOrDefault("company_economic_code"),
+            address: settings.GetValueOrDefault("company_address"),
+            footerNote: settings.GetValueOrDefault("invoice_footer"),
+            logo: BrandingStore.Load(settings.GetValueOrDefault("company_logo")),
+            compact: compact);
+        new PrintPreviewWindow(doc, "فاکتور " + invoice.Number) { Owner = Window.GetWindow(this) }.ShowDialog();
+    }
+
+    private async Task DeleteInvoiceByIdAsync(Invoice invoice)
+    {
+        var action = invoice.Status == InvoiceStatus.Posted ? "لغو/برگشت" : "حذف";
+        if (!UiMessage.Confirm($"فاکتور {invoice.Number} {action} شود؟")) return;
+        var result = await AppServices.Invoices.DeleteAsync(invoice.Id);
+        if (!result.Success)
+        {
+            UiMessage.Error(result.Error ?? "عملیات ناموفق بود.");
+            return;
+        }
+        UiMessage.Info(invoice.Status == InvoiceStatus.Posted ? "فاکتور برگشت داده شد." : "فاکتور حذف شد.");
+        await AppServices.Audit.LogAsync(invoice.Status == InvoiceStatus.Posted ? "برگشت" : "حذف",
+            "invoice", invoice.Id, $"فاکتور {invoice.Number} {action} شد.");
+        await RefreshAsync();
+    }    private void Filter_Changed(object sender, SelectionChangedEventArgs e) => ApplyFilter();
 }

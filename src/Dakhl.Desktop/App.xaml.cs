@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Markup;
 using System.Windows.Media.Animation;
 using Dakhl.Application;
+using Dakhl.Desktop.Dialogs;
 using Dakhl.Desktop.Infrastructure;
 
 namespace Dakhl.Desktop;
@@ -31,13 +32,31 @@ public partial class App : System.Windows.Application
         {
             await AppServices.InitializeAsync();
 
+            // Pull the encrypted backup from GitHub (when enabled) before the
+            // theme, PIN and startup maintenance read the database, so those
+            // settings reflect the freshly synced data set.
+            await RunStartupSyncAsync();
+
+            var settings = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             try
             {
-                ThemeManager.Load(await AppServices.Maintenance.GetSettingsAsync());
+                settings = await AppServices.Maintenance.GetSettingsAsync();
+                ThemeManager.Load(settings);
             }
             catch
             {
                 // A missing settings table must not block startup; the light theme is the default.
+            }
+
+            if (settings.TryGetValue("security_pin", out var storedPin) &&
+                !string.IsNullOrWhiteSpace(storedPin))
+            {
+                var lockWindow = new PinWindow(storedPin);
+                if (lockWindow.ShowDialog() != true)
+                {
+                    Shutdown(0);
+                    return;
+                }
             }
 
             try
@@ -81,6 +100,33 @@ public partial class App : System.Windows.Application
     {
         if (sender is Window window)
             WindowEffects.AnimateIn(window);
+    }
+
+    private static async Task RunStartupSyncAsync()
+    {
+        try
+        {
+            var sync = await AppServices.Sync.GetSettingsAsync();
+            if (!sync.Enabled || !sync.AutoPullOnStartup || !sync.IsConfigured)
+                return;
+
+            var splash = new SyncSplashWindow();
+            try
+            {
+                splash.Show();
+                await Task.Delay(60);
+                await AppServices.Sync.SyncOnStartupAsync();
+            }
+            finally
+            {
+                splash.Close();
+            }
+        }
+        catch
+        {
+            // A sync failure must never block the application from starting;
+            // the error is kept in the sync status shown in settings.
+        }
     }
 
     private void OnDispatcherUnhandledException(object sender, System.Windows.Threading.DispatcherUnhandledExceptionEventArgs e)

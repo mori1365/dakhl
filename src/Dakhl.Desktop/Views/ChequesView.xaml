@@ -81,7 +81,17 @@
 
         <Border Grid.Row="2" Style="{StaticResource Card}" Padding="0">
             <Grid>
-                <DataGrid x:Name="ChequesGrid" RowHeight="64">
+                                        <DataGrid x:Name="ChequesGrid" RowHeight="64">
+                            <DataGrid.ContextMenu>
+                                <ContextMenu FontFamily="{StaticResource AppFont}" FlowDirection="RightToLeft">
+                                    <MenuItem Header="وصول / پاس شدن" Click="ContextSettle_Click"/>
+                                    <MenuItem Header="برگشت چک" Click="ContextBounce_Click"/>
+                                    <Separator/>
+                                    <MenuItem Header="حذف چک" Click="ContextDelete_Click"/>
+                                    <Separator/>
+                                    <MenuItem Header="تازه‌سازی" Click="ContextRefresh_Click"/>
+                                </ContextMenu>
+                            </DataGrid.ContextMenu>
                     <DataGrid.Columns>
                         <DataGridTemplateColumn Header="شماره چک" Width="118">
                             <DataGridTemplateColumn.CellTemplate>
@@ -115,11 +125,23 @@
                         <DataGridTemplateColumn Header="بانک" Width="135">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <StackPanel>
-                                        <TextBlock Text="{Binding BankName}" FontSize="10.5" TextTrimming="CharacterEllipsis"/>
-                                        <TextBlock Text="{Binding AccountNumber}" FontSize="9" Foreground="{DynamicResource MutedBrush}"
-                                                   FlowDirection="LeftToRight" TextAlignment="Right" Margin="0,2,0,0"/>
-                                    </StackPanel>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Border Width="26" Height="26" CornerRadius="7" Background="White"
+                                                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                                                VerticalAlignment="Center">
+                                            <Image Source="{Binding BankName, Converter={StaticResource BankLogo}}"
+                                                   Stretch="Uniform" Margin="1"/>
+                                        </Border>
+                                        <StackPanel Grid.Column="1" Margin="7,0,0,0" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding BankName}" FontSize="10.5" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{Binding AccountNumber}" FontSize="9" Foreground="{DynamicResource MutedBrush}"
+                                                       FlowDirection="LeftToRight" TextAlignment="Right" Margin="0,2,0,0"/>
+                                        </StackPanel>
+                                    </Grid>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>

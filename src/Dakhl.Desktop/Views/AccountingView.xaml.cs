@@ -57,6 +57,8 @@ public partial class AccountingView : UserControl, IRefreshablePage
             .ToList();
         AccountsGrid.ItemsSource = filtered;
         AccountCountText.Text = $"نمایش {UiFormat.Number(filtered.Count)} از {UiFormat.Number(_accounts.Count)} حساب";
+        if (AccountsEmptyPanel is not null)
+            AccountsEmptyPanel.Visibility = filtered.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void ApplyJournalFilter()
@@ -80,8 +82,49 @@ public partial class AccountingView : UserControl, IRefreshablePage
             .ToList();
         JournalsGrid.ItemsSource = filtered;
         JournalCountText.Text = $"نمایش {UiFormat.Number(filtered.Count)} از {UiFormat.Number(_journals.Count)} سند";
+        if (JournalsEmptyPanel is not null)
+            JournalsEmptyPanel.Visibility = filtered.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
+    private Account? SelectedAccount => AccountsGrid.SelectedItem as Account;
+    private JournalEntry? SelectedJournal => JournalsGrid.SelectedItem as JournalEntry;
+
+    private async void ContextEditAccount_Click(object sender, RoutedEventArgs e)
+    {
+        if (SelectedAccount is not { } a) return;
+        var dialog = new AccountEditorWindow(a.Id) { Owner = Window.GetWindow(this) };
+        if (dialog.ShowDialog() == true) await RefreshAsync();
+    }
+    private void ContextLedger_Click(object sender, RoutedEventArgs e)
+    {
+        if (SelectedAccount is not { } a) return;
+        new LedgerWindow(a.Id) { Owner = Window.GetWindow(this) }.ShowDialog();
+    }
+    private async void ContextViewJournal_Click(object sender, RoutedEventArgs e)
+    {
+        if (SelectedJournal is not { } j) return;
+        new JournalViewWindow(j.Id) { Owner = Window.GetWindow(this) }.ShowDialog();
+        await RefreshAsync();
+    }
+    private async void ContextDeleteJournal_Click(object sender, RoutedEventArgs e)
+    {
+        if (SelectedJournal is not { } j) return;
+        if (!UiMessage.Confirm($"سند {j.Number} حذف شود؟")) return;
+        var result = await AppServices.Journals.DeleteAsync(j.Id);
+        if (!result.Success) { UiMessage.Error(result.Error ?? "حذف سند ناموفق بود."); return; }
+        UiMessage.Info("سند حذف شد.");
+        await RefreshAsync();
+    }
+    private async void ContextReverseJournal_Click(object sender, RoutedEventArgs e)
+    {
+        if (SelectedJournal is not { } j) return;
+        if (!UiMessage.Confirm("یک سند برگشتی برای این سند ثبت شود؟")) return;
+        var result = await AppServices.Journals.ReverseAsync(j.Id, DateTime.Today);
+        if (!result.Success) { UiMessage.Error(result.Error ?? "برگشت سند ناموفق بود."); return; }
+        UiMessage.Info("سند برگشتی ثبت شد.");
+        await RefreshAsync();
+    }
+    private async void ContextRefresh_Click(object sender, RoutedEventArgs e) => await RefreshAsync();
     private void AccountSearch_TextChanged(object sender, TextChangedEventArgs e) => ApplyAccountFilter();
     private void AccountFilter_Changed(object sender, SelectionChangedEventArgs e) => ApplyAccountFilter();
     private void JournalSearch_TextChanged(object sender, TextChangedEventArgs e) => ApplyJournalFilter();

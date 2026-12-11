@@ -33,6 +33,8 @@
                     <ComboBoxItem Content="همه" Tag="everything"/>
                 </ComboBox>
             </StackPanel>
+            <Button Grid.Column="2" Style="{StaticResource GhostButton}" VerticalAlignment="Center"
+                    Click="Import_Click" Content="ورود CSV" ToolTip="ورود گروهی کالاها از فایل CSV"/>
         </Grid>
 
         <UniformGrid Grid.Row="1" Columns="4" Margin="0,0,0,14">
@@ -94,6 +96,16 @@
             <Grid>
                 <DataGrid x:Name="ProductsGrid" Margin="0" RowHeight="56" AutoGenerateColumns="False"
                           IsReadOnly="True" MouseDoubleClick="ProductsGrid_MouseDoubleClick">
+                    <DataGrid.ContextMenu>
+                        <ContextMenu FontFamily="{StaticResource AppFont}" FlowDirection="RightToLeft">
+                            <MenuItem Header="ویرایش" Click="ContextEdit_Click"/>
+                            <MenuItem Header="کارت کالا / گردش" Click="ContextStatement_Click"/>
+                            <Separator/>
+                            <MenuItem Header="حذف" Click="ContextDelete_Click"/>
+                            <Separator/>
+                            <MenuItem Header="تازه‌سازی" Click="ContextRefresh_Click"/>
+                        </ContextMenu>
+                    </DataGrid.ContextMenu>
                     <DataGrid.Columns>
                         <DataGridTemplateColumn Header="کالا / خدمت" Width="*" MinWidth="190">
                             <DataGridTemplateColumn.CellTemplate>
@@ -165,6 +177,22 @@
                                     <TextBlock Text="{Binding SalesAccountDisplay}" FontSize="10"
                                                Foreground="{DynamicResource MutedBrush}" TextTrimming="CharacterEllipsis"
                                                VerticalAlignment="Center"/>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="موجودی" Width="105">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding StockQuantity, Converter={StaticResource Number}}"
+                                                   FontSize="10.5" FlowDirection="LeftToRight"
+                                                   TextAlignment="Right"/>
+                                        <Border Style="{StaticResource Badge}" Background="{DynamicResource SurfaceAltBrush}"
+                                                HorizontalAlignment="Right" Margin="0,3,0,0">
+                                            <TextBlock Text="{Binding StockStatusName}" FontSize="8.5"
+                                                       Foreground="{DynamicResource MutedBrush}"/>
+                                        </Border>
+                                    </StackPanel>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>

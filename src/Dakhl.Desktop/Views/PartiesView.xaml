@@ -35,6 +35,8 @@
                     <ComboBoxItem Content="سایر" Tag="6"/>
                 </ComboBox>
             </StackPanel>
+            <Button Grid.Column="2" Style="{StaticResource GhostButton}" VerticalAlignment="Center"
+                    Click="Import_Click" Content="ورود CSV" ToolTip="ورود گروهی اشخاص از فایل CSV"/>
         </Grid>
 
         <UniformGrid Grid.Row="1" Columns="4" Margin="0,0,0,14">
@@ -96,7 +98,17 @@
 
         <Border Grid.Row="2" Style="{StaticResource Card}" Padding="0">
             <Grid>
-                <DataGrid x:Name="PartiesGrid" Margin="0" RowHeight="56" MouseDoubleClick="PartiesGrid_MouseDoubleClick">
+                                        <DataGrid x:Name="PartiesGrid" Margin="0" RowHeight="56" MouseDoubleClick="PartiesGrid_MouseDoubleClick">
+                            <DataGrid.ContextMenu>
+                                <ContextMenu FontFamily="{StaticResource AppFont}" FlowDirection="RightToLeft">
+                                    <MenuItem Header="ویرایش" Click="ContextEdit_Click"/>
+                                    <MenuItem Header="گردش حساب" Click="ContextStatement_Click"/>
+                                    <Separator/>
+                                    <MenuItem Header="حذف" Click="ContextDelete_Click"/>
+                                    <Separator/>
+                                    <MenuItem Header="تازه‌سازی" Click="ContextRefresh_Click"/>
+                                </ContextMenu>
+                            </DataGrid.ContextMenu>
                     <DataGrid.Columns>
                         <DataGridTemplateColumn Header="نام شخص" Width="*" MinWidth="190">
                             <DataGridTemplateColumn.CellTemplate>

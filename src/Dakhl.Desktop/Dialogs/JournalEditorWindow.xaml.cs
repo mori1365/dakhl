@@ -135,6 +135,8 @@ public partial class JournalEditorWindow : Window
                 return;
             }
             UiMessage.Info("سند با موفقیت ثبت شد.", "ثبت سند");
+            await AppServices.Audit.LogAsync("ایجاد", "journal", result.Value,
+                $"سند حسابداری «{entry.Description}» ثبت شد.");
             DialogResult = true;
         }
         catch (Exception ex)

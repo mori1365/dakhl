@@ -54,7 +54,35 @@ public partial class ChequesView : UserControl, IRefreshablePage
     }
 
     private void Search_TextChanged(object sender, TextChangedEventArgs e) => ApplyFilter();
-    private void Filter_Changed(object sender, SelectionChangedEventArgs e) => ApplyFilter();
+
+    private Cheque? SelectedCheque => ChequesGrid.SelectedItem as Cheque;
+    private async void ContextSettle_Click(object sender, RoutedEventArgs e)
+    {
+        if (SelectedCheque is not { } cheque) return;
+        var dialog = new ChequeSettlementWindow(cheque) { Owner = Window.GetWindow(this) };
+        if (dialog.ShowDialog() == true) await RefreshAsync();
+    }
+    private async void ContextBounce_Click(object sender, RoutedEventArgs e)
+    {
+        if (SelectedCheque is not { } cheque) return;
+        var prompt = new TextPromptWindow("علت برگشت چک", "علت برگشت را برای پیگیری وارد کنید.", "علت برگشت") { Owner = Window.GetWindow(this) };
+        if (prompt.ShowDialog() != true) return;
+        if (!UiMessage.Confirm($"چک {cheque.Number} به مبلغ {UiFormat.Money(cheque.Amount)} برگشت بخورد؟")) return;
+        var result = await AppServices.Cheques.BounceAsync(cheque.Id, prompt.Value);
+        if (!result.Success) { UiMessage.Error(result.Error ?? "ثبت برگشت ناموفق بود."); return; }
+        UiMessage.Info("وضعیت چک به برگشتی تغییر کرد.");
+        await RefreshAsync();
+    }
+    private async void ContextDelete_Click(object sender, RoutedEventArgs e)
+    {
+        if (SelectedCheque is not { } cheque) return;
+        if (!UiMessage.Confirm($"چک {cheque.Number} حذف شود؟")) return;
+        var result = await AppServices.Cheques.DeleteAsync(cheque.Id);
+        if (!result.Success) { UiMessage.Error(result.Error ?? "حذف چک ناموفق بود."); return; }
+        UiMessage.Info("چک حذف شد.");
+        await RefreshAsync();
+    }
+    private async void ContextRefresh_Click(object sender, RoutedEventArgs e) => await RefreshAsync();    private void Filter_Changed(object sender, SelectionChangedEventArgs e) => ApplyFilter();
 
     private async void Refresh_Click(object sender, RoutedEventArgs e) => await RefreshAsync();
 

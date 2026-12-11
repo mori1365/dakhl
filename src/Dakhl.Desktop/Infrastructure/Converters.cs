@@ -200,6 +200,9 @@ public sealed class JournalSourceNameConverter : IValueConverter
         "Transaction" => "تراکنش",
         "Cheque" => "چک",
         "Installment" => "قسط",
+        "Closing" => "بستن سال",
+        "Depreciation" => "استهلاک",
+        "Payroll" => "حقوق",
         _ => "—"
     };
 

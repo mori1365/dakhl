@@ -34,7 +34,14 @@
                     <StackPanel>
                         <StackPanel x:Name="PartyPanel">
                             <TextBlock Text="طرف حساب *" Style="{StaticResource FieldLabel}"/>
-                            <ComboBox x:Name="PartyCombo" DisplayMemberPath="Display" SelectedValuePath="Id"/>
+                            <ComboBox x:Name="PartyCombo" DisplayMemberPath="Display" SelectedValuePath="Id"
+                                      SelectionChanged="PartyCombo_SelectionChanged"/>
+                        </StackPanel>
+
+                        <StackPanel x:Name="InvoicePanel" Margin="0,13,0,0">
+                            <TextBlock Text="فاکتور مرتبط (اختیاری)" Style="{StaticResource FieldLabel}"/>
+                            <ComboBox x:Name="InvoiceCombo" DisplayMemberPath="Display" SelectedValuePath="Id"
+                                      SelectionChanged="InvoiceCombo_SelectionChanged"/>
                         </StackPanel>
 
                         <StackPanel x:Name="ExpenseAccountPanel" Visibility="Collapsed">
@@ -44,7 +51,7 @@
 
                         <StackPanel Margin="0,13,0,0">
                             <TextBlock Text="صندوق / حساب بانکی *" Style="{StaticResource FieldLabel}"/>
-                            <ComboBox x:Name="AccountCombo" DisplayMemberPath="Display" SelectedValuePath="Key"/>
+                            <ComboBox x:Name="AccountCombo" ItemTemplate="{StaticResource TreasuryOptionTemplate}" SelectedValuePath="Key"/>
                         </StackPanel>
 
                         <Grid Margin="0,13,0,0">

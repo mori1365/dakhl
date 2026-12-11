@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Media;
 using Dakhl.Application;
@@ -154,6 +155,63 @@ public static class ReportDocumentBuilder
         return doc;
     }
 
+    public static FlowDocument Vat(VatReport report)
+    {
+        var doc = CreateBase("گزارش مالیات بر ارزش افزوده",
+            $"از {UiFormat.DateLong(report.FromDate)} تا {UiFormat.DateLong(report.ToDate)}");
+        var table = NewTable(new[] { 1.5, 1.7, 2.1, 3.4, 1.8, 1.8 });
+        AddHeader(table, "تاریخ", "شماره", "نوع", "طرف حساب", "مبلغ پایه", "مالیات");
+
+        var group = new TableRowGroup();
+        table.RowGroups.Add(group);
+        var index = 0;
+        foreach (var row in report.Rows)
+        {
+            var bg = index++ % 2 == 0 ? Brushes.White : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FAFBFD"));
+            group.Rows.Add(NewRow(table, bg,
+                UiFormat.Date(row.Date),
+                row.Number,
+                row.TypeName,
+                row.PartyName ?? "—",
+                UiFormat.Money(row.SignedTax == 0 ? row.BaseAmount : row.BaseAmount * (row.IsReturn ? -1 : 1)),
+                UiFormat.Money(row.SignedTax)));
+        }
+        group.Rows.Add(NewRow(table, Header, "", "", "", "مالیات فروش (خروجی)", UiFormat.Money(report.OutputTax)));
+        group.Rows.Add(NewRow(table, Header, "", "", "", "مالیات خرید (ورودی)", UiFormat.Money(report.InputTax)));
+        group.Rows.Add(NewRow(table, Header, "", "", "",
+            report.Payable >= 0 ? "مالیات قابل پرداخت" : "اعتبار مالیاتی",
+            UiFormat.Money(Math.Abs(report.Payable))));
+        doc.Blocks.Add(table);
+
+        doc.Blocks.Add(new Paragraph(new Run(report.Payable >= 0
+                ? "مانده مالیات قابل پرداخت: " + UiFormat.MoneyWithUnit(report.Payable)
+                : "مانده اعتبار مالیاتی: " + UiFormat.MoneyWithUnit(Math.Abs(report.Payable))))
+        {
+            FontSize = 11, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 18, 0, 0),
+            Foreground = Primary
+        });
+        return doc;
+    }
+
+    public static FlowDocument Tabular(string title, string subtitle, IReadOnlyList<string> headers,
+        IReadOnlyList<IReadOnlyList<string>> rows)
+    {
+        var doc = CreateBase(title, subtitle);
+        var widths = Enumerable.Repeat(2.2, Math.Max(1, headers.Count)).ToArray();
+        var table = NewTable(widths);
+        AddHeader(table, headers.ToArray());
+        var group = new TableRowGroup();
+        table.RowGroups.Add(group);
+        var index = 0;
+        foreach (var row in rows)
+        {
+            var bg = index++ % 2 == 0 ? Brushes.White : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FAFBFD"));
+            group.Rows.Add(NewRow(table, bg, row.ToArray()));
+        }
+        doc.Blocks.Add(table);
+        return doc;
+    }
+
     public static FlowDocument Journal(JournalEntry entry)
     {
         var doc = CreateBase("سند حسابداری", $"شماره {entry.Number}   ·   تاریخ {UiFormat.DateLong(entry.EntryDate)}   ·   {entry.StatusName}");
@@ -168,6 +226,9 @@ public static class ReportDocumentBuilder
             JournalSource.Transaction => "تراکنش خزانه",
             JournalSource.Cheque => "چک",
             JournalSource.Installment => "قسط",
+            JournalSource.Closing => "بستن سال",
+            JournalSource.Depreciation => "استهلاک",
+            JournalSource.Payroll => "حقوق و دستمزد",
             _ => "سایر"
         }));
         if (!string.IsNullOrWhiteSpace(entry.Description))
@@ -204,12 +265,90 @@ public static class ReportDocumentBuilder
         return doc;
     }
 
+    public static FlowDocument TransactionReceipt(CashTransaction tx, string? companyName = null,
+        string? phone = null, string? address = null, System.Windows.Media.Imaging.BitmapSource? logo = null, bool compact = false)
+    {
+        var title = tx.Type switch
+        {
+            CashTransactionType.Receipt => "رسید دریافت",
+            CashTransactionType.Payment => "رسید پرداخت",
+            CashTransactionType.Transfer => "رسید انتقال وجه",
+            CashTransactionType.Deposit => "رسید واریز",
+            CashTransactionType.Withdrawal => "رسید برداشت",
+            _ => "رسید تراکنش"
+        };
+        var doc = CreateBase(title, $"شماره {tx.Number}   ·   تاریخ {UiFormat.DateLong(tx.TransactionDate)}");
+        if (logo is not null && !compact)
+        {
+            doc.Blocks.Add(new BlockUIContainer(new Image { Source = logo, Height = 54, Stretch = Stretch.Uniform })
+            { TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 2, 0, 6) });
+        }
+        if (!string.IsNullOrWhiteSpace(companyName))
+            doc.Blocks.Add(new Paragraph(new Run(companyName.Trim())) { FontSize = 13, FontWeight = FontWeights.Bold, Foreground = Text, TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 2, 0, 2) });
+        var contact = new List<string>();
+        if (!string.IsNullOrWhiteSpace(phone)) contact.Add("تلفن: " + phone.Trim());
+        if (!string.IsNullOrWhiteSpace(address)) contact.Add("نشانی: " + address.Trim());
+        if (contact.Count > 0)
+            doc.Blocks.Add(new Paragraph(new Run(string.Join("   ·   ", contact))) { FontSize = 9, Foreground = Muted, TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 0, 0, 8) });
+
+        var info = new Table { CellSpacing = 0, BorderBrush = Border, BorderThickness = new Thickness(1), Margin = new Thickness(0, 0, 0, 12) };
+        info.Columns.Add(new TableColumn { Width = new GridLength(130) });
+        info.Columns.Add(new TableColumn());
+        var rg = new TableRowGroup();
+        info.RowGroups.Add(rg);
+        void AddRow(string label, string value)
+        {
+            var row = new TableRow();
+            row.Cells.Add(new TableCell(new Paragraph(new Run(label)) { FontSize = 10, FontWeight = FontWeights.SemiBold, Foreground = Muted, Margin = new Thickness(8, 6, 8, 6) }) { BorderBrush = Border, BorderThickness = new Thickness(0, 0, 0, 1), Background = Header });
+            row.Cells.Add(new TableCell(new Paragraph(new Run(value)) { FontSize = 10.5, Foreground = Text, Margin = new Thickness(8, 6, 8, 6) }) { BorderBrush = Border, BorderThickness = new Thickness(0, 0, 0, 1) });
+            rg.Rows.Add(row);
+        }
+        AddRow("نوع تراکنش", tx.TypeName);
+        AddRow("طرف حساب", string.IsNullOrWhiteSpace(tx.PartyName) ? "—" : tx.PartyName);
+        AddRow("حساب/صندوق", !string.IsNullOrWhiteSpace(tx.BankName) ? tx.BankName : (string.IsNullOrWhiteSpace(tx.CashboxName) ? "—" : tx.CashboxName));
+        if (!string.IsNullOrWhiteSpace(tx.InvoiceNumber)) AddRow("فاکتور مرتبط", tx.InvoiceNumber!);
+        if (!string.IsNullOrWhiteSpace(tx.Reference)) AddRow("مرجع", tx.Reference!);
+        AddRow("شرح", string.IsNullOrWhiteSpace(tx.Description) ? "—" : tx.Description!);
+        doc.Blocks.Add(info);
+
+        var amountTable = new Table { CellSpacing = 0, BorderBrush = Border, BorderThickness = new Thickness(1), Margin = new Thickness(0, 0, 0, 10) };
+        amountTable.Columns.Add(new TableColumn());
+        amountTable.Columns.Add(new TableColumn { Width = new GridLength(180) });
+        var arg = new TableRowGroup();
+        amountTable.RowGroups.Add(arg);
+        var arow = new TableRow();
+        arow.Cells.Add(new TableCell(new Paragraph(new Run("مبلغ")) { FontSize = 11, FontWeight = FontWeights.Bold, Foreground = Muted, Margin = new Thickness(10, 10, 10, 10) }) { Background = Header });
+        arow.Cells.Add(new TableCell(new Paragraph(new Run(UiFormat.Money(tx.Amount) + " ریال")) { FontSize = 14, FontWeight = FontWeights.Bold, Foreground = Text, TextAlignment = TextAlignment.Left, Margin = new Thickness(10, 10, 10, 10) }) { Background = Header });
+        arg.Rows.Add(arow);
+        doc.Blocks.Add(amountTable);
+        if (!compact)
+            doc.Blocks.Add(new Paragraph(new Run("امضا دریافت‌کننده: ................................    امضا پرداخت‌کننده: ................................"))
+            { FontSize = 9.5, Foreground = Muted, Margin = new Thickness(0, 22, 0, 0), TextAlignment = TextAlignment.Center });
+        else
+            doc.Blocks.Add(new Paragraph(new Run("مهر / امضا: ................................"))
+            { FontSize = 9, Foreground = Muted, Margin = new Thickness(0, 10, 0, 0), TextAlignment = TextAlignment.Center });
+        return doc;
+    }
     public static FlowDocument InvoiceDocument(Invoice invoice, string? companyName = null,
         string? phone = null, string? economicCode = null, string? address = null,
-        string? footerNote = null)
+        string? footerNote = null, System.Windows.Media.Imaging.BitmapSource? logo = null, bool compact = false)
     {
         var doc = CreateBase(invoice.Type == InvoiceType.Sale ? "فاکتور فروش" : "فاکتور خرید",
             $"شماره {invoice.Number}   ·   تاریخ {UiFormat.DateLong(invoice.InvoiceDate)}   ·   وضعیت {invoice.StatusName}");
+
+        if (logo is not null && !compact)
+        {
+            doc.Blocks.Add(new BlockUIContainer(new Image
+            {
+                Source = logo,
+                Height = 62,
+                Stretch = Stretch.Uniform
+            })
+            {
+                TextAlignment = TextAlignment.Center,
+                Margin = new Thickness(0, 2, 0, 6)
+            });
+        }
 
         if (!string.IsNullOrWhiteSpace(companyName))
         {

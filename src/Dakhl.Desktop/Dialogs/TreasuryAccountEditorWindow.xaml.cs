@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
 using Dakhl.Application;
 using Dakhl.Desktop.Infrastructure;
@@ -61,6 +62,33 @@ public partial class TreasuryAccountEditorWindow : Window
         }
     }
 
+    private void PickBank_Click(object sender, RoutedEventArgs e)
+    {
+        var picker = new BankPickerWindow(BankCatalog.ResolveCode(BankNameBox.Text)) { Owner = this };
+        if (picker.ShowDialog() != true || picker.SelectedBank is not { } bank) return;
+        BankNameBox.Text = bank.Name;
+        BankNameBox.CaretIndex = bank.Name.Length;
+        RefreshBankMatch();
+    }
+
+    private void BankName_TextChanged(object sender, TextChangedEventArgs e) => RefreshBankMatch();
+
+    private void RefreshBankMatch()
+    {
+        var info = BankCatalog.Find(BankCatalog.ResolveCode(BankNameBox.Text));
+        var logo = BankLogoProvider.Get(info?.Code);
+        if (info is null || logo is null)
+        {
+            BankMatchLogo.Source = null;
+            BankMatchPanel.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        BankMatchLogo.Source = logo;
+        BankMatchText.Text = $"{info.Name} · شناسایی‌شده از فهرست بانک‌های ایران";
+        BankMatchPanel.Visibility = Visibility.Visible;
+    }
+
     private async void Save_Click(object sender, RoutedEventArgs e)
     {
         if (string.IsNullOrWhiteSpace(NameBox.Text))
@@ -89,6 +117,7 @@ public partial class TreasuryAccountEditorWindow : Window
                 var bank = _bank ?? new BankAccount();
                 bank.Name = NameBox.Text.Trim();
                 bank.BankName = BankNameBox.Text.Trim();
+                bank.BankCode = BankCatalog.ResolveCode(bank.BankName);
                 bank.AccountNumber = string.IsNullOrWhiteSpace(AccountNumberBox.Text) ? null : AccountNumberBox.Text.Trim();
                 bank.Branch = string.IsNullOrWhiteSpace(BranchBox.Text) ? null : BranchBox.Text.Trim();
                 bank.Iban = string.IsNullOrWhiteSpace(IbanBox.Text) ? null : IbanBox.Text.Trim();

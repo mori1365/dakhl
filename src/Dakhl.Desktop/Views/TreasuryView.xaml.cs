@@ -33,6 +33,9 @@ public partial class TreasuryView : UserControl, IRefreshablePage
             TotalText.Text = UiFormat.MoneyWithUnit(balances.Total);
 
             TransactionsGrid.ItemsSource = transactions.Take(8).ToList();
+            TransactionsEmptyPanel.Visibility = transactions.Count == 0
+                ? Visibility.Visible
+                : Visibility.Collapsed;
         }
         catch (Exception ex)
         {
@@ -48,6 +51,12 @@ public partial class TreasuryView : UserControl, IRefreshablePage
         return true;
     }
 
+    private void Reconcile_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new BankReconciliationWindow { Owner = Window.GetWindow(this) };
+        dialog.ShowDialog();
+        _ = RefreshAsync();
+    }
     private async void NewBank_Click(object sender, RoutedEventArgs e) =>
         await OpenDialog(new TreasuryAccountEditorWindow(true));
 
@@ -110,4 +119,6 @@ public partial class TreasuryView : UserControl, IRefreshablePage
 
     private void ViewAllTransactions_Click(object sender, RoutedEventArgs e) =>
         AppServices.Navigate("transactions");
+
+    private async void ContextRefresh_Click(object sender, RoutedEventArgs e) => await RefreshAsync();
 }

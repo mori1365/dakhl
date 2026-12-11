@@ -26,4 +26,21 @@
     <local:TreasuryAccountNameConverter x:Key="TreasuryAccountName"/>
     <local:CashTransactionTypeBrushConverter x:Key="TransactionFg" UseBackground="False"/>
     <local:CashTransactionTypeBrushConverter x:Key="TransactionBg" UseBackground="True"/>
+    <local:BankLogoConverter x:Key="BankLogo"/>
+
+    <!-- Shared look for bank/cashbox options in ComboBoxes. -->
+    <DataTemplate x:Key="TreasuryOptionTemplate">
+        <StackPanel Orientation="Horizontal">
+            <Border Width="26" Height="26" CornerRadius="7" Background="White"
+                    BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Margin="0,0,8,0">
+                <Grid>
+                    <TextBlock Text="{Binding IconText}" FontSize="10" FontWeight="Bold"
+                               Foreground="{DynamicResource MutedBrush}"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    <Image Source="{Binding Logo}" Stretch="Uniform" Margin="1"/>
+                </Grid>
+            </Border>
+            <TextBlock Text="{Binding Display}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+        </StackPanel>
+    </DataTemplate>
 </ResourceDictionary>

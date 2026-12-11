@@ -1,0 +1,154 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using Dakhl.Application;
+using Dakhl.Desktop.Infrastructure;
+using Dakhl.Domain;
+
+namespace Dakhl.Desktop.Dialogs;
+
+public partial class FixedAssetEditorWindow : Window
+{
+    private readonly int _assetId;
+
+    public FixedAssetEditorWindow()
+    {
+        InitializeComponent();
+        PurchaseDatePicker.SelectedDate = DateTime.Today;
+        Loaded += async (_, _) => await LoadAsync();
+        CostBox.TextChanged += OnAmountChanged;
+        SalvageBox.TextChanged += OnAmountChanged;
+        LifeBox.TextChanged += OnAmountChanged;
+    }
+
+    public FixedAssetEditorWindow(int assetId) : this()
+    {
+        _assetId = assetId;
+        HeaderTitle.Text = "ویرایش دارایی ثابت";
+        HeaderSubtitle.Text = "اطلاعات دارایی را اصلاح کنید";
+        SaveLabel.Text = "ذخیره تغییرات";
+    }
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            if (_assetId == 0)
+            {
+                CodeBox.Text = await AppServices.FixedAssets.GetNextCodeAsync();
+                UpdateHint();
+                return;
+            }
+
+            var asset = await AppServices.FixedAssets.GetByIdAsync(_assetId);
+            if (asset is null)
+            {
+                UiMessage.Error("دارایی مورد نظر یافت نشد.");
+                Close();
+                return;
+            }
+
+            CodeBox.Text = asset.Code;
+            NameBox.Text = asset.Name;
+            CategoryBox.Text = asset.Category ?? "";
+            PurchaseDatePicker.SelectedDate = asset.PurchaseDate;
+            CostBox.Text = UiFormat.Money(asset.Cost);
+            SalvageBox.Text = UiFormat.Money(asset.SalvageValue);
+            LifeBox.Text = asset.UsefulLifeMonths.ToString();
+            ActiveCheck.IsChecked = asset.IsActive;
+            NotesBox.Text = asset.Notes ?? "";
+            AccumulatedText.Text = "استهلاک ثبت‌شده تاکنون: " + UiFormat.Money(asset.AccumulatedDepreciation);
+            AccumulatedText.Visibility = Visibility.Visible;
+            UpdateHint();
+        }
+        catch (Exception ex)
+        {
+            UiMessage.Error("بارگذاری اطلاعات با خطا مواجه شد:\n" + ex.Message);
+        }
+    }
+
+    private decimal MonthlyDepreciation =>
+        int.TryParse(LifeBox.Text, out var life) && life > 0
+            ? Math.Round(Math.Max(0m, UiFormat.ParseAmount(CostBox.Text) - UiFormat.ParseAmount(SalvageBox.Text)) / life, 2)
+            : 0m;
+
+    private void OnAmountChanged(object sender, TextChangedEventArgs e) => UpdateHint();
+
+    private void UpdateHint()
+    {
+        if (DepreciationHint is null) return;
+        DepreciationHint.Text = "استهلاک ماهانه: " + UiFormat.MoneyWithUnit(MonthlyDepreciation);
+    }
+
+    private async void Save_Click(object sender, RoutedEventArgs e)
+    {
+        if (string.IsNullOrWhiteSpace(NameBox.Text))
+        {
+            UiMessage.Error("نام دارایی را وارد کنید.");
+            return;
+        }
+        var cost = UiFormat.ParseAmount(CostBox.Text);
+        if (cost <= 0)
+        {
+            UiMessage.Error("بهای تمام‌شده باید بیشتر از صفر باشد.");
+            return;
+        }
+        if (!int.TryParse(LifeBox.Text, out var life) || life <= 0 || life > 600)
+        {
+            UiMessage.Error("عمر مفید باید عددی بین ۱ تا ۶۰۰ ماه باشد.");
+            return;
+        }
+        if (PurchaseDatePicker.SelectedDate is not DateTime purchase)
+        {
+            UiMessage.Error("تاریخ خرید را انتخاب کنید.");
+            return;
+        }
+
+        SaveButton.IsEnabled = false;
+        try
+        {
+            var asset = new FixedAsset
+            {
+                Id = _assetId,
+                Code = CodeBox.Text.Trim(),
+                Name = NameBox.Text.Trim(),
+                Category = string.IsNullOrWhiteSpace(CategoryBox.Text) ? null : CategoryBox.Text.Trim(),
+                PurchaseDate = purchase,
+                Cost = cost,
+                SalvageValue = UiFormat.ParseAmount(SalvageBox.Text),
+                UsefulLifeMonths = life,
+                IsActive = ActiveCheck.IsChecked == true,
+                Notes = string.IsNullOrWhiteSpace(NotesBox.Text) ? null : NotesBox.Text.Trim()
+            };
+
+            var result = await AppServices.FixedAssets.SaveAsync(asset);
+            if (!result.Success)
+            {
+                UiMessage.Error(result.Error ?? "ذخیره دارایی انجام نشد.");
+                return;
+            }
+
+            await AppServices.Audit.LogAsync(_assetId == 0 ? "ایجاد" : "ویرایش", "asset", result.Value,
+                $"دارایی ثابت «{asset.Name}» ذخیره شد.");
+            UiMessage.Info(_assetId == 0 ? "دارایی ثابت با موفقیت ثبت شد." : "تغییرات دارایی ذخیره شد.",
+                _assetId == 0 ? "ثبت دارایی" : "ویرایش دارایی");
+            DialogResult = true;
+        }
+        catch (Exception ex)
+        {
+            UiMessage.Error("ذخیره دارایی با خطا مواجه شد:\n" + ex.Message);
+        }
+        finally
+        {
+            SaveButton.IsEnabled = true;
+        }
+    }
+
+    private void Header_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ButtonState == MouseButtonState.Pressed) DragMove();
+    }
+
+    private void Close_Click(object sender, RoutedEventArgs e) => Close();
+    private void Window_PreviewKeyDown(object sender, KeyEventArgs e) { if (e.Key == Key.Escape) Close(); }
+}

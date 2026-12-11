@@ -33,6 +33,8 @@ public partial class ProductEditorWindow : Window
             TaxRateBox.Text = "10";
             SalePriceBox.Text = "0";
             PurchasePriceBox.Text = "0";
+            ReorderLevelBox.Text = "0";
+            TrackInventoryCheck.IsChecked = true;
             return;
         }
 
@@ -55,10 +57,20 @@ public partial class ProductEditorWindow : Window
         PurchasePriceBox.Text = product.PurchasePrice.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
         TaxRateBox.Text = product.TaxRate.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
         NotesBox.Text = product.Notes ?? "";
+        ReorderLevelBox.Text = product.ReorderLevel.ToString("0.##",
+            System.Globalization.CultureInfo.InvariantCulture);
+        TrackInventoryCheck.IsChecked = product.TrackInventory;
         IsServiceCheck.IsChecked = product.IsService;
         IsActiveCheck.IsChecked = product.IsActive;
         if (product.SalesAccountId is int salesId) SalesAccountCombo.SelectedValue = salesId;
         if (product.PurchaseAccountId is int purchaseId) PurchaseAccountCombo.SelectedValue = purchaseId;
+
+        if (product.TracksStock)
+        {
+            CurrentStockText.Text = $"موجودی فعلی: {UiFormat.Number(product.StockQuantity)} {product.UnitName}" +
+                                    $"  ·  میانگین بهای تمام شده: {UiFormat.Money(product.AverageCost)}";
+            CurrentStockText.Visibility = Visibility.Visible;
+        }
     }
 
     private async Task LoadAccountsAsync()
@@ -115,6 +127,8 @@ public partial class ProductEditorWindow : Window
                 TaxRate = UiFormat.ParseAmount(TaxRateBox.Text),
                 IsService = IsServiceCheck.IsChecked == true,
                 IsActive = IsActiveCheck.IsChecked == true,
+                TrackInventory = IsServiceCheck.IsChecked != true && TrackInventoryCheck.IsChecked == true,
+                ReorderLevel = UiFormat.ParseAmount(ReorderLevelBox.Text),
                 SalesAccountId = SalesAccountCombo.SelectedValue as int?,
                 PurchaseAccountId = PurchaseAccountCombo.SelectedValue as int?,
                 Notes = NotesBox.Text.Trim()
@@ -127,12 +141,22 @@ public partial class ProductEditorWindow : Window
                 return;
             }
 
+            await AppServices.Audit.LogAsync(_existing is null ? "ایجاد" : "ویرایش", "product", product.Id,
+                $"کالا/خدمت «{product.Name}» ذخیره شد.");
             DialogResult = true;
         }
         finally
         {
             SaveButton.IsEnabled = true;
         }
+    }
+
+    private void IsService_Changed(object sender, RoutedEventArgs e)
+    {
+        if (TrackInventoryCheck is null) return;
+        var isService = IsServiceCheck.IsChecked == true;
+        TrackInventoryCheck.IsEnabled = !isService;
+        if (isService) TrackInventoryCheck.IsChecked = false;
     }
 
     private void Cancel_Click(object sender, RoutedEventArgs e) => Close();

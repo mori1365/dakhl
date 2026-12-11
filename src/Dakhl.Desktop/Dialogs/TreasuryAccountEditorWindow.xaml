@@ -50,19 +50,42 @@
                         <StackPanel x:Name="BankFields">
                             <Grid Margin="0,13,0,0">
                                 <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
                                     <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="12"/>
-                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
-                                <StackPanel Grid.Column="0">
-                                    <TextBlock Text="نام بانک *" Style="{StaticResource FieldLabel}"/>
-                                    <TextBox x:Name="BankNameBox" MaxLength="120"/>
-                                </StackPanel>
-                                <StackPanel Grid.Column="2">
-                                    <TextBlock Text="شماره حساب" Style="{StaticResource FieldLabel}"/>
-                                    <TextBox x:Name="AccountNumberBox" FlowDirection="LeftToRight" MaxLength="60"/>
-                                </StackPanel>
+                                <TextBlock Grid.Column="0" Text="نام بانک *" Style="{StaticResource FieldLabel}"
+                                           VerticalAlignment="Center"/>
+                                <Button Grid.Column="2" Style="{StaticResource GhostButton}" Height="28" Padding="9,0"
+                                        AutomationProperties.Name="انتخاب از فهرست بانک‌ها"
+                                        Click="PickBank_Click" ToolTip="انتخاب از فهرست بانک‌های ایران">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="⌕" FontSize="13" Foreground="{DynamicResource PrimaryBrush}"
+                                                   Margin="0,0,5,0" VerticalAlignment="Center"/>
+                                        <TextBlock Text="انتخاب از فهرست بانک‌ها" FontSize="10"
+                                                   VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
                             </Grid>
+                            <TextBox x:Name="BankNameBox" MaxLength="120" TextChanged="BankName_TextChanged"/>
+                            <Border x:Name="BankMatchPanel" Visibility="Collapsed" Margin="0,7,0,0"
+                                    Background="{DynamicResource PrimarySoftBrush}" CornerRadius="9" Padding="9,6">
+                                <StackPanel Orientation="Horizontal">
+                                    <Border Width="28" Height="28" CornerRadius="7" Background="White"
+                                            BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+                                        <Grid>
+                                            <TextBlock Text="ب" FontSize="10" FontWeight="Bold"
+                                                       Foreground="{DynamicResource InfoBrush}"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            <Image x:Name="BankMatchLogo" Stretch="Uniform" Margin="1"/>
+                                        </Grid>
+                                    </Border>
+                                    <TextBlock x:Name="BankMatchText" FontSize="10" Margin="8,0,0,0"
+                                               Foreground="{DynamicResource PrimaryDarkBrush}"
+                                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                </StackPanel>
+                            </Border>
+
                             <Grid Margin="0,13,0,0">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*"/>
@@ -70,14 +93,18 @@
                                     <ColumnDefinition Width="*"/>
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0">
+                                    <TextBlock Text="شماره حساب" Style="{StaticResource FieldLabel}"/>
+                                    <TextBox x:Name="AccountNumberBox" FlowDirection="LeftToRight" MaxLength="60"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
                                     <TextBlock Text="شعبه" Style="{StaticResource FieldLabel}"/>
                                     <TextBox x:Name="BranchBox" MaxLength="120"/>
                                 </StackPanel>
-                                <StackPanel Grid.Column="2">
-                                    <TextBlock Text="شبا" Style="{StaticResource FieldLabel}"/>
-                                    <TextBox x:Name="IbanBox" FlowDirection="LeftToRight" MaxLength="40"/>
-                                </StackPanel>
                             </Grid>
+                            <StackPanel Margin="0,13,0,0">
+                                <TextBlock Text="شبا" Style="{StaticResource FieldLabel}"/>
+                                <TextBox x:Name="IbanBox" FlowDirection="LeftToRight" MaxLength="40"/>
+                            </StackPanel>
                         </StackPanel>
 
                         <Grid Margin="0,13,0,0">

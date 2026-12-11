@@ -9,6 +9,8 @@
   <ItemGroup>
     <Resource Include="Fonts\*.ttf" />
     <Resource Include="..\..\assets\dakhl.ico" Link="Assets\dakhl.ico" />
+    <Resource Include="..\..\assets\welcome-default.jpg" Link="Assets\welcome-default.jpg" />
+    <Resource Include="..\..\assets\banks\*.png" Link="Assets\banks\%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>
@@ -22,9 +24,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <ApplicationIcon>..\..\assets\dakhl.ico</ApplicationIcon>
-    <Version>1.2.1</Version>
-    <FileVersion>1.2.1.0</FileVersion>
-    <AssemblyVersion>1.2.1.0</AssemblyVersion>
+    <Version>1.7.0</Version>
+    <FileVersion>1.7.0.0</FileVersion>
+    <AssemblyVersion>1.7.0.0</AssemblyVersion>
     <AssemblyTitle>دخل — سامانه حسابداری</AssemblyTitle>
     <Product>دخل</Product>
     <Company>دخل</Company>

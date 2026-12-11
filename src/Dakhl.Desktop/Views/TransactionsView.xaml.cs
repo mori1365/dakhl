@@ -115,6 +115,45 @@ public partial class TransactionsView : UserControl, IRefreshablePage
         await OpenDialog(new TreasuryTransactionWindow(transaction));
     }
 
+    private CashTransaction? SelectedTx => TransactionsGrid.SelectedItem as CashTransaction;
+    private async void ContextReconcile_Click(object sender, RoutedEventArgs e)
+    {
+        if (SelectedTx is not { } tx) return;
+        var next = !tx.IsReconciled;
+        var result = await AppServices.Treasury.SetTransactionReconciledAsync(tx.Id, next);
+        if (!result.Success) { UiMessage.Error(result.Error ?? "تغییر وضعیت تطبیق ناموفق بود."); return; }
+        await AppServices.Audit.LogAsync(next ? "تطبیق" : "لغو تطبیق", "cash_transaction", tx.Id,
+            $"تراکنش {tx.Number} {(next ? "تطبیق شد" : "از تطبیق خارج شد")}.");
+        await RefreshAsync();
+    }    private async void ContextPrint_Click(object sender, RoutedEventArgs e) => await PrintReceiptAsync(false);
+    private async void ContextPrintCompact_Click(object sender, RoutedEventArgs e) => await PrintReceiptAsync(true);
+
+    private async Task PrintReceiptAsync(bool compact)
+    {
+        if (SelectedTx is not { } tx) return;
+        var settings = await AppServices.Maintenance.GetSettingsAsync();
+        var doc = ReportDocumentBuilder.TransactionReceipt(tx,
+            companyName: settings.GetValueOrDefault("company_name"),
+            phone: settings.GetValueOrDefault("company_phone"),
+            address: settings.GetValueOrDefault("company_address"),
+            logo: BrandingStore.Load(settings.GetValueOrDefault("company_logo")),
+            compact: compact);
+        new PrintPreviewWindow(doc, "رسید " + tx.Number) { Owner = Window.GetWindow(this) }.ShowDialog();
+    }    private async void ContextEdit_Click(object sender, RoutedEventArgs e)
+    {
+        if (SelectedTx is not { } tx) return;
+        await OpenDialog(new TreasuryTransactionWindow(tx));
+    }
+    private async void ContextDelete_Click(object sender, RoutedEventArgs e)
+    {
+        if (SelectedTx is not { } tx) return;
+        if (!UiMessage.Confirm($"تراکنش {tx.Number} حذف شود؟")) return;
+        var result = await AppServices.Treasury.DeleteTransactionAsync(tx.Id);
+        if (!result.Success) { UiMessage.Error(result.Error ?? "حذف ناموفق بود."); return; }
+        UiMessage.Info("تراکنش حذف شد.");
+        await RefreshAsync();
+    }
+    private async void ContextRefresh_Click(object sender, RoutedEventArgs e) => await RefreshAsync();
     private async void Delete_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not Button { Tag: int id }) return;

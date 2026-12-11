@@ -20,9 +20,9 @@ public partial class TransferWindow : Window
             var cashboxes = await AppServices.Treasury.GetCashboxesAsync();
             var banks = await AppServices.Treasury.GetBanksAsync();
             var options = cashboxes.Where(c => c.IsActive)
-                .Select(c => new TreasuryOption { Key = "cashbox:" + c.Id, Kind = "cashbox", Id = c.Id, Display = $"صندوق — {c.Name}" })
+                .Select(c => TreasuryOption.ForCashbox(c))
                 .Concat(banks.Where(b => b.IsActive)
-                    .Select(b => new TreasuryOption { Key = "bank:" + b.Id, Kind = "bank", Id = b.Id, Display = $"بانک — {b.Name} ({b.BankName})" }))
+                    .Select(b => TreasuryOption.ForBank(b)))
                 .ToList();
             FromCombo.ItemsSource = options;
             ToCombo.ItemsSource = options;

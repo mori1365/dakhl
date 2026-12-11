@@ -56,6 +56,8 @@
                                     <ComboBox x:Name="TypeCombo" SelectionChanged="TypeCombo_SelectionChanged">
                                         <ComboBoxItem Content="فاکتور فروش" Tag="1" IsSelected="True"/>
                                         <ComboBoxItem Content="فاکتور خرید" Tag="2"/>
+                                        <ComboBoxItem Content="برگشت از فروش" Tag="3"/>
+                                        <ComboBoxItem Content="برگشت از خرید" Tag="4"/>
                                     </ComboBox>
                                 </StackPanel>
                                 <StackPanel Grid.Column="2">
@@ -92,6 +94,7 @@
                                         <ComboBoxItem Content="چکی" Tag="2"/>
                                         <ComboBoxItem Content="اقساطی" Tag="3"/>
                                         <ComboBoxItem Content="ترکیبی (نقد + چک + اقساط)" Tag="4"/>
+                                        <ComboBoxItem Content="نسیه (بدون پرداخت)" Tag="5"/>
                                     </ComboBox>
                                 </StackPanel>
                                 <StackPanel Grid.Column="4">
@@ -102,6 +105,11 @@
                             <StackPanel Margin="0,14,0,0">
                                 <TextBlock Text="شرح فاکتور" Style="{StaticResource FieldLabel}"/>
                                 <TextBox x:Name="DescriptionBox" Height="38" MaxLength="500"/>
+                            </StackPanel>
+                            <StackPanel Margin="0,14,0,0" Width="300" HorizontalAlignment="Right">
+                                <TextBlock Text="تخفیف کل فاکتور (تومان)" Style="{StaticResource FieldLabel}"/>
+                                <TextBox x:Name="DiscountTotalBox" Text="0" FlowDirection="LeftToRight"
+                                         TextAlignment="Right" TextChanged="DiscountTotal_TextChanged"/>
                             </StackPanel>
                         </StackPanel>
                     </Border>
@@ -143,7 +151,7 @@
                                                     </Grid.ColumnDefinitions>
                                                     <ComboBox Grid.Column="0" Height="36"
                                                               ItemsSource="{Binding DataContext.CashOptions, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                              DisplayMemberPath="Display" SelectedValuePath="Key"
+                                                              ItemTemplate="{StaticResource TreasuryOptionTemplate}" SelectedValuePath="Key"
                                                               SelectedValue="{Binding TreasuryKey, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
                                                     <TextBox Grid.Column="2" Height="36" Text="{Binding AmountText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                                              FlowDirection="LeftToRight" TextAlignment="Right" TextChanged="PaymentAmount_TextChanged"/>
@@ -228,7 +236,7 @@
                                                         <TextBlock Text="حساب بانکی مرتبط" Style="{StaticResource FieldLabel}"/>
                                                         <ComboBox Height="35"
                                                                   ItemsSource="{Binding DataContext.BankOptions, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                                  DisplayMemberPath="Display" SelectedValuePath="Key"
+                                                                  ItemTemplate="{StaticResource TreasuryOptionTemplate}" SelectedValuePath="Key"
                                                                   SelectedValue="{Binding DepositKey, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
                                                     </StackPanel>
                                                 </Grid>
@@ -254,7 +262,7 @@
                                     </StackPanel>
                                     <StackPanel x:Name="DownPaymentAccountField" Grid.Column="2">
                                         <TextBlock Text="حساب پیش‌پرداخت" Style="{StaticResource FieldLabel}"/>
-                                        <ComboBox x:Name="DownPaymentAccountCombo" DisplayMemberPath="Display" SelectedValuePath="Key"/>
+                                        <ComboBox x:Name="DownPaymentAccountCombo" ItemTemplate="{StaticResource TreasuryOptionTemplate}" SelectedValuePath="Key"/>
                                     </StackPanel>
                                 </Grid>
                                 <Grid Margin="0,0,0,8">
@@ -333,13 +341,19 @@
                                     <TextBlock Text="شرح، حساب مرتبط، تعداد و مبلغ هر قلم را وارد کنید" Style="{StaticResource MutedText}"
                                                Margin="0,4,0,0"/>
                                 </StackPanel>
-                                <Button x:Name="AddLineButton" Style="{StaticResource SecondaryButton}" Height="34" Padding="11,0"
-                                        HorizontalAlignment="Left" Click="AddLine_Click">
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="+" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource PrimaryBrush}"/>
-                                        <TextBlock Text="افزودن ردیف" Margin="5,0,0,0" VerticalAlignment="Center"/>
-                                    </StackPanel>
-                                </Button>
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                    <TextBox x:Name="BarcodeBox" Width="170" Height="34" FlowDirection="LeftToRight"
+                                             TextAlignment="Left" VerticalContentAlignment="Center"
+                                             ToolTip="بارکد کالا را اسکن یا وارد کنید و Enter بزنید"
+                                             KeyDown="BarcodeBox_KeyDown" Margin="0,0,8,0"/>
+                                    <Button x:Name="AddLineButton" Style="{StaticResource SecondaryButton}" Height="34" Padding="11,0"
+                                            Click="AddLine_Click">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="+" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource PrimaryBrush}"/>
+                                            <TextBlock Text="افزودن ردیف" Margin="5,0,0,0" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
                             </Grid>
 
                             <Grid Margin="4,0,4,5">
@@ -476,6 +490,14 @@
                                 <TextBlock Text="چاپ فاکتور" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
+                        <Button x:Name="AttachmentButton" Style="{StaticResource SecondaryButton}" Width="106" Visibility="Collapsed"
+                                Click="Attachments_Click" Margin="0,0,8,0">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="📎" FontSize="14" Foreground="{DynamicResource MutedBrush}" Margin="0,0,6,0"
+                                           VerticalAlignment="Center"/>
+                                <TextBlock Text="پیوست‌ها" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
                         <Button x:Name="CancelInvoiceButton" Style="{StaticResource DangerButton}" Width="122" Visibility="Collapsed"
                                 Click="CancelInvoice_Click" Margin="0,0,8,0" Content="لغو فاکتور"/>
                         <Button x:Name="CloseButton" Style="{StaticResource SecondaryButton}" Content="بستن" Width="90"
@@ -483,7 +505,7 @@
                         <Button x:Name="SaveButton" Style="{StaticResource PrimaryButton}" Width="154" Click="Save_Click">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="✓" FontSize="14" Foreground="White" Margin="0,0,7,0" VerticalAlignment="Center"/>
-                                <TextBlock Text="ثبت نهایی فاکتور" Foreground="White" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="SaveButtonText" Text="ثبت نهایی فاکتور" Foreground="White" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
                     </StackPanel>

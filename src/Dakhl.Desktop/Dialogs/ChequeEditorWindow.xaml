@@ -103,7 +103,7 @@
 
                         <StackPanel Margin="0,13,0,0">
                             <TextBlock Text="حساب بانکی مرتبط (اختیاری)" Style="{StaticResource FieldLabel}"/>
-                            <ComboBox x:Name="BankAccountCombo" DisplayMemberPath="Display" SelectedValuePath="Key"/>
+                            <ComboBox x:Name="BankAccountCombo" ItemTemplate="{StaticResource TreasuryOptionTemplate}" SelectedValuePath="Key"/>
                         </StackPanel>
 
                         <StackPanel Margin="0,13,0,0">

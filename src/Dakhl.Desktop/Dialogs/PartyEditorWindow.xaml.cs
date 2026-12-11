@@ -119,6 +119,8 @@ public partial class PartyEditorWindow : Window
                 return;
             }
 
+            await AppServices.Audit.LogAsync(_party is null ? "ایجاد" : "ویرایش", "party", party.Id,
+                $"شخص «{party.Name}» ذخیره شد.");
             DialogResult = true;
         }
         catch (Exception ex)

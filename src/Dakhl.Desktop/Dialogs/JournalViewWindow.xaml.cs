@@ -54,6 +54,9 @@ public partial class JournalViewWindow : Window
                 JournalSource.Transaction => "تراکنش خزانه",
                 JournalSource.Cheque => "چک",
                 JournalSource.Installment => "قسط",
+                JournalSource.Closing => "بستن سال",
+                JournalSource.Depreciation => "استهلاک",
+                JournalSource.Payroll => "حقوق و دستمزد",
                 _ => "سایر"
             };
             TotalText.Text = UiFormat.MoneyWithUnit(_entry.TotalDebit);

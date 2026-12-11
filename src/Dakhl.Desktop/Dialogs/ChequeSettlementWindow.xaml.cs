@@ -39,7 +39,7 @@ public partial class ChequeSettlementWindow : Window
         {
             var banks = await AppServices.Treasury.GetBanksAsync();
             var options = banks.Where(b => b.IsActive)
-                .Select(b => new TreasuryOption { Key = "bank:" + b.Id, Kind = "bank", Id = b.Id, Display = $"بانک — {b.Name} ({b.BankName})" })
+                .Select(b => TreasuryOption.ForBank(b))
                 .ToList();
             BankAccountCombo.ItemsSource = options;
             if (_cheque.BankAccountId is int bankId)

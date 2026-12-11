@@ -55,7 +55,15 @@ public partial class InstallmentsView : UserControl, IRefreshablePage
     }
 
     private void Search_TextChanged(object sender, TextChangedEventArgs e) => ApplyFilter();
-    private void Filter_Changed(object sender, SelectionChangedEventArgs e) => ApplyFilter();
+
+    private InstallmentPlan? SelectedPlan => PlansGrid.SelectedItem as InstallmentPlan;
+    private async void ContextOpen_Click(object sender, RoutedEventArgs e)
+    {
+        if (SelectedPlan is not { } plan) return;
+        var dialog = new InstallmentPlanWindow(plan.Id) { Owner = Window.GetWindow(this) };
+        if (dialog.ShowDialog() == true) await RefreshAsync();
+    }
+    private async void ContextRefresh_Click(object sender, RoutedEventArgs e) => await RefreshAsync();    private void Filter_Changed(object sender, SelectionChangedEventArgs e) => ApplyFilter();
 
     private async void Refresh_Click(object sender, RoutedEventArgs e) => await RefreshAsync();
 

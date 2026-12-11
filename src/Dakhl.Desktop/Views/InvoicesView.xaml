@@ -25,6 +25,14 @@
                         <TextBlock Text="فاکتور خرید" Margin="7,0,0,0" VerticalAlignment="Center"/>
                     </StackPanel>
                 </Button>
+                <Button Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Padding="10,0" Click="NewSaleReturn_Click"
+                        ToolTip="ثبت برگشت از فروش">
+                    <TextBlock Text="برگشت فروش" VerticalAlignment="Center"/>
+                </Button>
+                <Button Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Padding="10,0" Click="NewPurchaseReturn_Click"
+                        ToolTip="ثبت برگشت از خرید">
+                    <TextBlock Text="برگشت خرید" VerticalAlignment="Center"/>
+                </Button>
             </StackPanel>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
                 <controls:SearchBox x:Name="Search" Width="260" Placeholder="جستجوی شماره یا طرف حساب..." Margin="0,0,8,0"
@@ -33,6 +41,8 @@
                     <ComboBoxItem Content="همه انواع" Tag="0" IsSelected="True"/>
                     <ComboBoxItem Content="فروش" Tag="1"/>
                     <ComboBoxItem Content="خرید" Tag="2"/>
+                    <ComboBoxItem Content="برگشت از فروش" Tag="3"/>
+                    <ComboBoxItem Content="برگشت از خرید" Tag="4"/>
                 </ComboBox>
                 <ComboBox x:Name="StatusFilter" Width="130" Margin="8,0,0,0" SelectionChanged="Filter_Changed">
                     <ComboBoxItem Content="همه وضعیت‌ها" Tag="-1" IsSelected="True"/>
@@ -74,7 +84,17 @@
 
         <Border Grid.Row="2" Style="{StaticResource Card}" Padding="0">
             <Grid>
-                <DataGrid x:Name="InvoicesGrid" RowHeight="58" MouseDoubleClick="InvoicesGrid_MouseDoubleClick">
+                                        <DataGrid x:Name="InvoicesGrid" RowHeight="58" MouseDoubleClick="InvoicesGrid_MouseDoubleClick">
+                            <DataGrid.ContextMenu>
+                                <ContextMenu FontFamily="{StaticResource AppFont}" FlowDirection="RightToLeft">
+                                    <MenuItem Header="ویرایش / مشاهده" Click="ContextEdit_Click"/>
+                                    <MenuItem Header="چاپ فاکتور" Click="ContextPrint_Click"/>
+                                    <Separator/>
+                                    <MenuItem Header="حذف / لغو فاکتور" Click="ContextDelete_Click"/>
+                                    <Separator/>
+                                    <MenuItem Header="تازه‌سازی" Click="ContextRefresh_Click"/>
+                                </ContextMenu>
+                            </DataGrid.ContextMenu>
                     <DataGrid.Columns>
                         <DataGridTemplateColumn Header="شماره فاکتور" Width="125">
                             <DataGridTemplateColumn.CellTemplate>
@@ -145,10 +165,12 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn Header="عملیات" Width="355">
+                        <DataGridTemplateColumn Header="عملیات" Width="420">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <StackPanel Orientation="Horizontal">
+                                        <Button Style="{StaticResource GhostButton}" Content="تسویه" Tag="{Binding Id}"
+                                                Click="Settle_Click" Margin="0,0,2,0"/>
                                         <Button Style="{StaticResource GhostButton}" Content="مشاهده" Tag="{Binding Id}"
                                                 Click="View_Click" Margin="0,0,2,0"/>
                                         <Button Style="{StaticResource GhostButton}" Content="ویرایش" Tag="{Binding Id}"

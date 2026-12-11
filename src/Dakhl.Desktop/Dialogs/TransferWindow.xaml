@@ -40,13 +40,13 @@
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
                                 <TextBlock Text="از حساب *" Style="{StaticResource FieldLabel}"/>
-                                <ComboBox x:Name="FromCombo" DisplayMemberPath="Display" SelectedValuePath="Key"/>
+                                <ComboBox x:Name="FromCombo" ItemTemplate="{StaticResource TreasuryOptionTemplate}" SelectedValuePath="Key"/>
                             </StackPanel>
                             <TextBlock Grid.Column="1" Text="←" FontSize="20" Foreground="{DynamicResource MutedBrush}"
                                        HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,8"/>
                             <StackPanel Grid.Column="2">
                                 <TextBlock Text="به حساب *" Style="{StaticResource FieldLabel}"/>
-                                <ComboBox x:Name="ToCombo" DisplayMemberPath="Display" SelectedValuePath="Key"/>
+                                <ComboBox x:Name="ToCombo" ItemTemplate="{StaticResource TreasuryOptionTemplate}" SelectedValuePath="Key"/>
                             </StackPanel>
                         </Grid>
                         <Grid Margin="0,13,0,0">

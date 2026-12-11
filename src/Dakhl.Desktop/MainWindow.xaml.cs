@@ -1,7 +1,9 @@
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media.Animation;
+using System.Windows.Threading;
 using Dakhl.Application;
 using Dakhl.Desktop.Dialogs;
 using Dakhl.Desktop.Infrastructure;
@@ -18,21 +20,36 @@ public partial class MainWindow : Window
     };
 
     private bool _ready;
-    private string _currentPage = "dashboard";
+    private bool _navSyncing;
+    private bool _exitSyncStarted;
+    private bool _exitSyncFinished;
+    private string _currentPage = "welcome";
+    private string _activeGroup = string.Empty;
     private ReminderSummary? _reminders;
+    private ReminderToastWindow? _reminderToast;
+    private readonly DispatcherTimer _bannerTimer = new() { Interval = TimeSpan.FromSeconds(12) };
+    private TrayNotifier? _tray;
+    private readonly DispatcherTimer _reminderPollTimer = new() { Interval = TimeSpan.FromMinutes(30) };
 
     public MainWindow()
     {
         InitializeComponent();
+        BuildNavigation();
+        ApplyMenuLayout(ThemeManager.MenuLayout);
         ClampToWorkingArea();
         DateText.Text = UiFormat.DateLong(DateTime.Today);
         AppServices.NavigationRequested += OnNavigationRequested;
         ThemeManager.ThemeChanged += OnThemeChanged;
+        ThemeManager.MenuLayoutChanged += OnMenuLayoutChanged;
         SourceInitialized += (_, _) => WindowEffects.ApplyChrome(this);
         Closed += (_, _) =>
         {
+            _bannerTimer.Stop();
+            _reminderPollTimer.Stop();
+            _tray?.Dispose();
             AppServices.NavigationRequested -= OnNavigationRequested;
             ThemeManager.ThemeChanged -= OnThemeChanged;
+            ThemeManager.MenuLayoutChanged -= OnMenuLayoutChanged;
         };
     }
 
@@ -41,7 +58,99 @@ public partial class MainWindow : Window
         WindowEffects.ApplyChrome(this);
         UpdateResponsiveChrome();
         if (Content is FrameworkElement content) ThemeManager.FadeIn(content, 240);
+        InitializeTray();
         _ = LoadAsync();
+    }
+
+    /// <summary>
+    /// Takes a local backup and pushes the encrypted copy to GitHub before the
+    /// window actually closes. Closing is cancelled for the duration of the
+    /// operation and retried once it finishes (or fails), so slow networks can
+    /// never leave the process hanging half-closed.
+    /// </summary>
+    protected override async void OnClosing(CancelEventArgs e)
+    {
+        if (!_exitSyncFinished)
+        {
+            e.Cancel = true;
+            if (_exitSyncStarted) return;
+            _exitSyncStarted = true;
+
+            BusyText.Text = "در حال ساخت نسخه پشتیبان و همگام‌سازی...";
+            BusyOverlay.Visibility = Visibility.Visible;
+            ThemeManager.FadeIn(BusyOverlay, 120);
+            try
+            {
+                var result = await AppServices.Sync.OnExitAsync();
+                if (!result.Success && !string.IsNullOrWhiteSpace(result.Error))
+                    _tray?.ShowBalloon("همگام‌سازی انجام نشد", result.Error);
+            }
+            catch
+            {
+                // A failed backup must never prevent the application from closing.
+            }
+            finally
+            {
+                _exitSyncFinished = true;
+                Close();
+            }
+            return;
+        }
+
+        base.OnClosing(e);
+    }
+
+    private void InitializeTray()
+    {
+        try
+        {
+            _tray = new TrayNotifier("دخل — سامانه حسابداری");
+            _tray.Clicked += () => Dispatcher.Invoke(ShowFromTray);
+            _tray.DoubleClicked += () => Dispatcher.Invoke(ShowFromTray);
+            _tray.RightClicked += () => Dispatcher.Invoke(ShowTrayMenu);
+            _reminderPollTimer.Tick += async (_, _) => await PollRemindersAsync();
+            _reminderPollTimer.Start();
+        }
+        catch
+        {
+            // Tray is optional; app must continue without it.
+        }
+    }
+
+    private void ShowFromTray()
+    {
+        Show();
+        WindowState = WindowState.Normal;
+        Activate();
+        _ = OpenRemindersAsync();
+    }
+
+    private void ShowTrayMenu()
+    {
+        var menu = new System.Windows.Controls.ContextMenu();
+        var open = new System.Windows.Controls.MenuItem { Header = "باز کردن دخل" };
+        open.Click += (_, _) => { Show(); WindowState = WindowState.Normal; Activate(); };
+        var reminders = new System.Windows.Controls.MenuItem { Header = "یادآوری‌ها" };
+        reminders.Click += async (_, _) => { Show(); WindowState = WindowState.Normal; Activate(); await OpenRemindersAsync(); };
+        var exit = new System.Windows.Controls.MenuItem { Header = "خروج" };
+        exit.Click += (_, _) => Close();
+        menu.Items.Add(open);
+        menu.Items.Add(reminders);
+        menu.Items.Add(new System.Windows.Controls.Separator());
+        menu.Items.Add(exit);
+        menu.IsOpen = true;
+    }
+
+    private async Task PollRemindersAsync()
+    {
+        try
+        {
+            _reminders = await AppServices.Reminders.GetAsync();
+            UpdateReminderBadge();
+            if (_reminders.TotalCount > 0)
+                _tray?.ShowBalloon("یادآوری سررسید", _reminders.Headline);
+        }
+        catch { }
     }
 
     private async Task LoadAsync()
@@ -56,12 +165,113 @@ public partial class MainWindow : Window
         {
             // A missing settings table must not block the main window.
         }
-        NavDashboard.IsChecked = true;
-        await NavigateAsync("dashboard");
+        SyncNavigation("welcome");
+        await NavigateAsync("welcome");
         await LoadRemindersAsync();
     }
 
     private void OnThemeChanged() => WindowEffects.ApplyChrome(this);
+
+    private void OnMenuLayoutChanged() => ApplyMenuLayout(ThemeManager.MenuLayout);
+
+    private void BuildNavigation()
+    {
+        RailList.ItemsSource = NavigationCatalog.Groups;
+        PrimaryNavList.ItemsSource = NavigationCatalog.Groups;
+        MenuList.ItemsSource = Array.Empty<NavItem>();
+        SecondaryNavList.ItemsSource = Array.Empty<NavItem>();
+    }
+
+    /// <summary>
+    /// Reworks the shell grid between the two supported menus without rebuilding
+    /// the pages: a compact rail + submenu, or two stacked horizontal bars.
+    /// </summary>
+    private void ApplyMenuLayout(MenuLayoutKind layout)
+    {
+        var horizontal = layout == MenuLayoutKind.Horizontal;
+
+        VerticalRailHost.Visibility = horizontal ? Visibility.Collapsed : Visibility.Visible;
+        VerticalMenuHost.Visibility = horizontal ? Visibility.Collapsed : Visibility.Visible;
+        PrimaryNavHost.Visibility = horizontal ? Visibility.Visible : Visibility.Collapsed;
+        SecondaryNavHost.Visibility = horizontal ? Visibility.Visible : Visibility.Collapsed;
+        HeaderBrand.Visibility = horizontal ? Visibility.Visible : Visibility.Collapsed;
+
+        RailColumn.Width = new GridLength(horizontal ? 0 : 78);
+        MenuColumn.Width = new GridLength(horizontal ? 0 : 218);
+        PrimaryNavRow.Height = horizontal ? GridLength.Auto : new GridLength(0);
+        SecondaryNavRow.Height = horizontal ? GridLength.Auto : new GridLength(0);
+
+        Grid.SetColumn(HeaderHost, horizontal ? 0 : 2);
+        Grid.SetColumnSpan(HeaderHost, horizontal ? 3 : 1);
+        Grid.SetColumn(BodyHost, horizontal ? 0 : 2);
+        Grid.SetColumnSpan(BodyHost, horizontal ? 3 : 1);
+
+        if (horizontal) ThemeManager.FadeIn(BodyHost, 160);
+        UpdateResponsiveChrome();
+    }
+
+    private void Group_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_navSyncing || sender is not ListBox { SelectedItem: NavGroup group }) return;
+
+        _navSyncing = true;
+        try
+        {
+            RailList.SelectedItem = group;
+            PrimaryNavList.SelectedItem = group;
+
+            if (_activeGroup == group.Key) return;
+
+            _activeGroup = group.Key;
+            MenuGroupTitle.Text = group.Title;
+            MenuList.ItemsSource = group.Items;
+            SecondaryNavList.ItemsSource = group.Items;
+
+            var current = group.Items.FirstOrDefault(item => item.Key == _currentPage);
+            MenuList.SelectedItem = current;
+            SecondaryNavList.SelectedItem = current;
+        }
+        finally
+        {
+            _navSyncing = false;
+        }
+    }
+
+    private async void Page_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_navSyncing || !_ready) return;
+        if (sender is not ListBox { SelectedItem: NavItem item }) return;
+        await NavigateToAsync(item.Key);
+    }
+
+    /// <summary>Keeps every menu surface (rail, submenu, horizontal bars) on the same page.</summary>
+    private void SyncNavigation(string key)
+    {
+        var group = NavigationCatalog.FindGroupFor(key);
+        if (group is null) return;
+
+        var item = group.Items.FirstOrDefault(entry => entry.Key == key);
+        _navSyncing = true;
+        try
+        {
+            if (_activeGroup != group.Key || !ReferenceEquals(MenuList.ItemsSource, group.Items))
+            {
+                _activeGroup = group.Key;
+                MenuGroupTitle.Text = group.Title;
+                MenuList.ItemsSource = group.Items;
+                SecondaryNavList.ItemsSource = group.Items;
+            }
+
+            RailList.SelectedItem = group;
+            PrimaryNavList.SelectedItem = group;
+            MenuList.SelectedItem = item;
+            SecondaryNavList.SelectedItem = item;
+        }
+        finally
+        {
+            _navSyncing = false;
+        }
+    }
 
     /// <summary>On 125%/150% Windows scaling the default size can exceed the desktop; fit it.</summary>
     private void ClampToWorkingArea()
@@ -91,44 +301,17 @@ public partial class MainWindow : Window
     {
         var display = string.IsNullOrWhiteSpace(name) ? "دخل" : name.Trim();
         BusinessNameText.Text = display;
+        HzBusinessNameText.Text = display;
         Title = $"{display} — سامانه حسابداری";
     }
 
     private async void OnNavigationRequested(string page) => await NavigateToAsync(page);
 
-    private async void Nav_Checked(object sender, RoutedEventArgs e)
-    {
-        if (!_ready || sender is not RadioButton { Tag: string key }) return;
-        await NavigateAsync(key);
-    }
-
     private async Task NavigateToAsync(string key)
     {
-        if (NavButtonFor(key) is { } button && button.IsChecked != true)
-        {
-            var ready = _ready;
-            _ready = false;
-            button.IsChecked = true;
-            _ready = ready;
-        }
+        SyncNavigation(key);
         await NavigateAsync(key);
     }
-
-    private RadioButton? NavButtonFor(string key) => key switch
-    {
-        "dashboard" => NavDashboard,
-        "settings" => NavSettings,
-        "invoices" => NavInvoices,
-        "products" => NavProducts,
-        "parties" => NavParties,
-        "cheques" => NavCheques,
-        "installments" => NavInstallments,
-        "treasury" => NavTreasury,
-        "transactions" => NavTransactions,
-        "accounting" => NavAccounting,
-        "reports" => NavReports,
-        _ => null
-    };
 
     private async Task NavigateAsync(string key)
     {
@@ -143,6 +326,10 @@ public partial class MainWindow : Window
         (string title, string subtitle) header;
         switch (key)
         {
+            case "welcome":
+                page = new WelcomeView();
+                header = ("صفحه اصلی", "خوش آمدید؛ میانبرهای شروع و تصویر اختصاصی صفحه");
+                break;
             case "invoices":
                 page = new InvoicesView();
                 header = ("فاکتورها و فروش", "صدور، پیگیری و چاپ فاکتورهای فروش و خرید");
@@ -150,6 +337,10 @@ public partial class MainWindow : Window
             case "products":
                 page = new ProductsView();
                 header = ("کالاها و خدمات", "کاتالوگ اقلام قابل استفاده در ردیف‌های فاکتور");
+                break;
+            case "inventory":
+                page = new InventoryView();
+                header = ("انبار و موجودی", "موجودی کالاها، گردش انبار و اصلاح شمارش دوره‌ای");
                 break;
             case "parties":
                 page = new PartiesView();
@@ -171,6 +362,14 @@ public partial class MainWindow : Window
                 page = new TransactionsView();
                 header = ("تراکنش‌های مالی", "ثبت و پیگیری دریافت‌ها، پرداخت‌ها و انتقال‌ها");
                 break;
+            case "assets":
+                page = new FixedAssetsView();
+                header = ("دارایی‌های ثابت", "ثبت دارایی، استهلاک ماهانه و ارزش دفتری");
+                break;
+            case "payroll":
+                page = new PayrollView();
+                header = ("حقوق و دستمزد", "ثبت فیش حقوقی و صدور خودکار سند هزینه حقوق");
+                break;
             case "accounting":
                 page = new AccountingView();
                 header = ("دفترداری و کدینگ حساب‌ها", "کدینگ جامع، اسناد دوبل و دفتر معین");
@@ -178,6 +377,10 @@ public partial class MainWindow : Window
             case "reports":
                 page = new ReportsView();
                 header = ("گزارش‌های مالی", "تراز آزمایشی، سود و زیان و ترازنامه");
+                break;
+            case "help":
+                page = new HelpView();
+                header = ("راهنما و پشتیبانی", "میانبرها، نکات مهم و راهنمای بخش‌های برنامه");
                 break;
             case "settings":
                 page = new SettingsView();
@@ -235,7 +438,15 @@ public partial class MainWindow : Window
             var dismissedToday = string.Equals(dismissedDate, DateTime.Today.ToString("yyyy-MM-dd"),
                 StringComparison.OrdinalIgnoreCase);
             if (_reminders.TotalCount > 0 && !dismissedToday)
+            {
                 ShowReminderBanner();
+                ShowReminderToast();
+                _tray?.ShowBalloon("یادآوری سررسید", _reminders.Headline);
+            }
+            else if (_reminders.TotalCount > 0)
+            {
+                _tray?.ShowBalloon("یادآوری سررسید", _reminders.Headline);
+            }
             else
                 ReminderBanner.Visibility = Visibility.Collapsed;
         }
@@ -266,10 +477,47 @@ public partial class MainWindow : Window
         ReminderBannerDetail.Text = "جمع مبلغ " + UiFormat.Money(_reminders.TotalAmount) +
                                    "  ·  برای دیدن جزئیات کلیک کنید";
         ReminderBanner.Visibility = Visibility.Visible;
+        ReminderBanner.MouseEnter -= ReminderBanner_MouseEnter;
+        ReminderBanner.MouseLeave -= ReminderBanner_MouseLeave;
+        ReminderBanner.MouseEnter += ReminderBanner_MouseEnter;
+        ReminderBanner.MouseLeave += ReminderBanner_MouseLeave;
         ThemeManager.FadeSlideIn(ReminderBanner, 8, 180);
+        StartBannerTimer();
     }
 
-    private async void Reminders_Click(object sender, RoutedEventArgs e)
+    private void StartBannerTimer()
+    {
+        _bannerTimer.Stop();
+        _bannerTimer.Tick -= BannerTimer_Tick;
+        _bannerTimer.Tick += BannerTimer_Tick;
+        _bannerTimer.Start();
+    }
+
+    private void BannerTimer_Tick(object? sender, EventArgs e)
+    {
+        _bannerTimer.Stop();
+        if (ReminderBanner.IsMouseOver) return;
+        ReminderBanner.Visibility = Visibility.Collapsed;
+    }
+
+    private void ReminderBanner_MouseEnter(object sender, MouseEventArgs e) => _bannerTimer.Stop();
+    private void ReminderBanner_MouseLeave(object sender, MouseEventArgs e) => StartBannerTimer();
+
+    private void ShowReminderToast()
+    {
+        if (_reminders is null || _reminders.TotalCount == 0) return;
+        if (_reminderToast is { IsVisible: true }) return;
+        if (WindowState == WindowState.Minimized) return;
+
+        _reminderToast = new ReminderToastWindow(_reminders,
+            async () => await OpenRemindersAsync());
+        _reminderToast.Closed += (_, _) => _reminderToast = null;
+        _reminderToast.Show();
+    }
+
+    private async void Reminders_Click(object sender, RoutedEventArgs e) => await OpenRemindersAsync();
+
+    private async Task OpenRemindersAsync()
     {
         if (_reminders is null)
             await LoadRemindersAsync();
@@ -359,8 +607,27 @@ public partial class MainWindow : Window
             await NavigateToAsync("accounting");
     }
 
+    private async void ContextRefresh_Click(object sender, RoutedEventArgs e)
+    {
+        if (PageHost.Content is IRefreshablePage page) await SafeLoadAsync(page);
+    }
+
+    private async void ContextSearch_Click(object sender, RoutedEventArgs e) => await OpenSearchAsync();
+    private async void ContextNewInvoice_Click(object sender, RoutedEventArgs e) => await NewInvoiceAsync();
+    private async void ContextNewJournal_Click(object sender, RoutedEventArgs e) => await NewJournalAsync();
+    private async void ContextReminders_Click(object sender, RoutedEventArgs e) => await OpenRemindersAsync();
+    private async void ContextSettings_Click(object sender, RoutedEventArgs e) => await NavigateToAsync("settings");
+    private async void ContextHelp_Click(object sender, RoutedEventArgs e) => await NavigateToAsync("help");
+
     private async void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {
+        if (e.Key == Key.F1)
+        {
+            await NavigateToAsync("help");
+            e.Handled = true;
+            return;
+        }
+
         if (e.Key == Key.F5)
         {
             if (PageHost.Content is IRefreshablePage page) await SafeLoadAsync(page);

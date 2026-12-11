@@ -1,8 +1,10 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using Dakhl.Application;
 using Dakhl.Desktop.Infrastructure;
 using Microsoft.Win32;
@@ -12,6 +14,8 @@ namespace Dakhl.Desktop.Views;
 public partial class SettingsView : UserControl, IRefreshablePage
 {
     private bool _appearanceLoading;
+    private string? _companyLogo;
+    private DateTime? _fiscalLock;
 
     public SettingsView()
     {
@@ -31,6 +35,19 @@ public partial class SettingsView : UserControl, IRefreshablePage
             CompanyEconomicCodeBox.Text = Get(settings, "company_economic_code");
             CompanyAddressBox.Text = Get(settings, "company_address");
             InvoiceFooterBox.Text = Get(settings, "invoice_footer");
+            _companyLogo = string.IsNullOrWhiteSpace(Get(settings, "company_logo"))
+                ? null
+                : Get(settings, "company_logo");
+            UpdateCompanyLogoPreview();
+            var pt = Get(settings, "print_template");
+            PrintTemplateCombo.SelectedIndex = string.Equals(pt, "compact", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
+
+            _fiscalLock = DateTime.TryParseExact(Get(settings, "fiscal_lock_date"), "yyyy-MM-dd",
+                CultureInfo.InvariantCulture, DateTimeStyles.None, out var lockDate)
+                ? lockDate.Date
+                : null;
+            FiscalLockDatePicker.SelectedDate = _fiscalLock;
+            UpdateFiscalLockUi();
             if (System.Windows.Application.Current.MainWindow is MainWindow main)
                 main.ApplyBusinessIdentity(CompanyNameBox.Text);
 
@@ -44,8 +61,15 @@ public partial class SettingsView : UserControl, IRefreshablePage
             LightThemeOption.IsChecked = ThemeManager.Current == AppTheme.Light;
             DarkThemeOption.IsChecked = ThemeManager.Current == AppTheme.Dark;
             AnimationsCheck.IsChecked = ThemeManager.AnimationsEnabled;
+            MenuVerticalOption.IsChecked = ThemeManager.MenuLayout == MenuLayoutKind.Vertical;
+            MenuHorizontalOption.IsChecked = ThemeManager.MenuLayout == MenuLayoutKind.Horizontal;
+            UpdateHomeBackgroundPreview();
             AppearanceHint.Text = string.Empty;
             _appearanceLoading = false;
+
+            PinStatusText.Text = string.IsNullOrWhiteSpace(Get(settings, "security_pin"))
+                ? "قفل برنامه فعال نیست."
+                : "قفل برنامه فعال است؛ هنگام اجرای بعدی رمز عبور خواسته می‌شود.";
 
             if (App.StartupMaintenance is { } startup)
                 SetIntegrityState(startup.IntegrityOk, startup.IntegrityMessage);
@@ -57,6 +81,18 @@ public partial class SettingsView : UserControl, IRefreshablePage
             BackupsGrid.ItemsSource = backups;
             BackupEmptyPanel.Visibility = backups.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
             LastBackupText.Text = backups.Count == 0 ? "—" : backups[0].CreatedAt.ToString("yyyy/MM/dd HH:mm");
+
+            var sync = await AppServices.Sync.GetSettingsAsync();
+            SyncEnabledCheck.IsChecked = sync.Enabled;
+            SyncOwnerBox.Text = sync.Owner;
+            SyncRepoBox.Text = sync.Repository;
+            SyncBranchBox.Text = sync.Branch;
+            SyncPathBox.Text = sync.DataPath;
+            SyncAutoPushCheck.IsChecked = sync.AutoPushOnExit;
+            SyncAutoPullCheck.IsChecked = sync.AutoPullOnStartup;
+            SyncTokenBox.Clear();
+            SyncPasswordBox.Clear();
+            await UpdateSyncStatusAsync(sync);
 
             var accounts = await AppServices.Accounts.GetAllAsync();
             var parties = await AppServices.Parties.GetAllAsync();
@@ -88,18 +124,113 @@ public partial class SettingsView : UserControl, IRefreshablePage
         await SaveAppearanceAsync("تنظیم انیمیشن ذخیره شد.");
     }
 
-    private async Task SaveAppearanceAsync(string message)
+    private async void MenuLayout_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_appearanceLoading) return;
+        var layout = MenuHorizontalOption.IsChecked == true
+            ? MenuLayoutKind.Horizontal
+            : MenuLayoutKind.Vertical;
+        ThemeManager.SetMenuLayout(layout);
+        await SaveAppearanceAsync("چیدمان منو ذخیره شد.");
+    }
+
+    private async Task<bool> SaveAppearanceAsync(string message)
     {
         AppearanceHint.Text = "در حال ذخیره...";
         try
         {
             await AppServices.Maintenance.SaveSettingsAsync(ThemeManager.ToSettings());
             AppearanceHint.Text = message;
+            return true;
         }
         catch (Exception ex)
         {
             AppearanceHint.Text = "ذخیره نشد";
             UiMessage.Error("ذخیره تنظیمات ظاهری ناموفق بود:\n" + ex.Message);
+            return false;
+        }
+    }
+
+    private void UpdateHomeBackgroundPreview()
+    {
+        var hasCustomImage = ThemeManager.HomeBackground is not null &&
+                             HomeBackgroundStore.Resolve(ThemeManager.HomeBackground) is not null;
+        var image = HomeBackgroundStore.Load(ThemeManager.HomeBackground, 480)
+                    ?? HomeBackgroundStore.LoadDefault(480);
+        if (image is null)
+        {
+            HomeBackgroundPreview.Background = null;
+            HomeBackgroundPlaceholder.Visibility = Visibility.Visible;
+            RemoveHomeBackgroundButton.IsEnabled = false;
+            ChooseHomeBackgroundButton.Content = "انتخاب تصویر";
+            return;
+        }
+
+        HomeBackgroundPreview.Background = new ImageBrush(image)
+        {
+            Stretch = Stretch.UniformToFill,
+            AlignmentX = AlignmentX.Center,
+            AlignmentY = AlignmentY.Center
+        };
+        HomeBackgroundPlaceholder.Visibility = Visibility.Collapsed;
+        RemoveHomeBackgroundButton.IsEnabled = hasCustomImage;
+        ChooseHomeBackgroundButton.Content = hasCustomImage ? "تغییر تصویر" : "انتخاب تصویر";
+    }
+
+    private async void ChooseHomeBackground_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = "انتخاب تصویر پس‌زمینه صفحه اصلی",
+            Filter = "تصاویر (*.png;*.jpg;*.jpeg;*.bmp;*.gif)|*.png;*.jpg;*.jpeg;*.bmp;*.gif|همه فایل‌ها (*.*)|*.*",
+            CheckFileExists = true
+        };
+        if (dialog.ShowDialog() != true) return;
+
+        if (!HomeBackgroundStore.CanDecode(dialog.FileName))
+        {
+            UiMessage.Error("فایل انتخاب‌شده یک تصویر معتبر نیست.");
+            return;
+        }
+
+        ChooseHomeBackgroundButton.IsEnabled = false;
+        try
+        {
+            var name = HomeBackgroundStore.Import(dialog.FileName);
+            ThemeManager.SetHomeBackground(name);
+            UpdateHomeBackgroundPreview();
+            if (await SaveAppearanceAsync("پس‌زمینه صفحه اصلی ذخیره شد."))
+                HomeBackgroundStore.Prune(name);
+        }
+        catch (Exception ex)
+        {
+            UiMessage.Error("ثبت تصویر پس‌زمینه ناموفق بود:\n" + ex.Message);
+        }
+        finally
+        {
+            ChooseHomeBackgroundButton.IsEnabled = true;
+        }
+    }
+
+    private async void RemoveHomeBackground_Click(object sender, RoutedEventArgs e)
+    {
+        if (ThemeManager.HomeBackground is null) return;
+
+        RemoveHomeBackgroundButton.IsEnabled = false;
+        try
+        {
+            ThemeManager.SetHomeBackground(null);
+            UpdateHomeBackgroundPreview();
+            if (await SaveAppearanceAsync("تصویر دلخواه حذف شد؛ تصویر پیش‌فرض بازگشت."))
+                HomeBackgroundStore.Prune(null);
+        }
+        catch (Exception ex)
+        {
+            UiMessage.Error("حذف تصویر پس‌زمینه ناموفق بود:\n" + ex.Message);
+        }
+        finally
+        {
+            RemoveHomeBackgroundButton.IsEnabled = ThemeManager.HomeBackground is not null;
         }
     }
 
@@ -113,6 +244,224 @@ public partial class SettingsView : UserControl, IRefreshablePage
         _ => UiFormat.Number(bytes) + " بایت"
     };
 
+    private async void SavePin_Click(object sender, RoutedEventArgs e)
+    {
+        var pin = NewPinBox.Password?.Trim() ?? "";
+        var confirm = ConfirmPinBox.Password?.Trim() ?? "";
+        if (pin.Length < 4)
+        {
+            UiMessage.Error("رمز عبور باید حداقل ۴ کاراکتر باشد.");
+            return;
+        }
+        if (!string.Equals(pin, confirm, StringComparison.Ordinal))
+        {
+            UiMessage.Error("رمز عبور و تکرار آن یکسان نیست.");
+            return;
+        }
+
+        SavePinButton.IsEnabled = false;
+        try
+        {
+            await AppServices.Maintenance.SaveSettingsAsync(
+                new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                {
+                    ["security_pin"] = PinHasher.Hash(pin)
+                });
+            NewPinBox.Clear();
+            ConfirmPinBox.Clear();
+            PinStatusText.Text = "قفل برنامه فعال شد؛ از اجرای بعدی رمز عبور خواسته می‌شود.";
+            UiMessage.Info("رمز عبور برنامه ذخیره شد.", "امنیت");
+        }
+        catch (Exception ex)
+        {
+            UiMessage.Error("ذخیره رمز عبور ناموفق بود:\n" + ex.Message);
+        }
+        finally
+        {
+            SavePinButton.IsEnabled = true;
+        }
+    }
+
+    private async void RemovePin_Click(object sender, RoutedEventArgs e)
+    {
+        if (!UiMessage.Confirm("قفل برنامه حذف شود؟ از این پس برنامه بدون رمز باز می‌شود.")) return;
+        try
+        {
+            await AppServices.Maintenance.SaveSettingsAsync(
+                new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                {
+                    ["security_pin"] = ""
+                });
+            NewPinBox.Clear();
+            ConfirmPinBox.Clear();
+            PinStatusText.Text = "قفل برنامه فعال نیست.";
+            UiMessage.Info("قفل برنامه حذف شد.", "امنیت");
+        }
+        catch (Exception ex)
+        {
+            UiMessage.Error("حذف قفل برنامه ناموفق بود:\n" + ex.Message);
+        }
+    }
+
+    private void UpdateCompanyLogoPreview()
+    {
+        var image = BrandingStore.Load(_companyLogo, 240);
+        CompanyLogoPreview.Source = image;
+        CompanyLogoPlaceholder.Visibility = image is null ? Visibility.Visible : Visibility.Collapsed;
+        RemoveCompanyLogoButton.IsEnabled = image is not null;
+    }
+
+    private async void ChooseCompanyLogo_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = "انتخاب لوگوی کسب‌وکار",
+            Filter = "تصاویر (*.png;*.jpg;*.jpeg;*.bmp;*.gif)|*.png;*.jpg;*.jpeg;*.bmp;*.gif|همه فایل‌ها (*.*)|*.*",
+            CheckFileExists = true
+        };
+        if (dialog.ShowDialog() != true) return;
+
+        if (!BrandingStore.CanDecode(dialog.FileName))
+        {
+            UiMessage.Error("فایل انتخاب‌شده یک تصویر معتبر نیست.");
+            return;
+        }
+
+        ChooseCompanyLogoButton.IsEnabled = false;
+        try
+        {
+            var name = BrandingStore.Import(dialog.FileName);
+            _companyLogo = name;
+            UpdateCompanyLogoPreview();
+            await AppServices.Maintenance.SaveSettingsAsync(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["company_logo"] = name
+            });
+            BrandingStore.Prune(name);
+            CompanySaveHint.Text = "لوگو ذخیره شد و در فاکتور چاپی نمایش داده می‌شود.";
+        }
+        catch (Exception ex)
+        {
+            CompanySaveHint.Text = string.Empty;
+            UiMessage.Error("ثبت لوگو ناموفق بود:\n" + ex.Message);
+        }
+        finally
+        {
+            ChooseCompanyLogoButton.IsEnabled = true;
+        }
+    }
+
+    private async void RemoveCompanyLogo_Click(object sender, RoutedEventArgs e)
+    {
+        if (_companyLogo is null) return;
+
+        RemoveCompanyLogoButton.IsEnabled = false;
+        try
+        {
+            _companyLogo = null;
+            UpdateCompanyLogoPreview();
+            await AppServices.Maintenance.SaveSettingsAsync(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["company_logo"] = ""
+            });
+            BrandingStore.Prune(null);
+            CompanySaveHint.Text = "لوگو حذف شد.";
+        }
+        catch (Exception ex)
+        {
+            UiMessage.Error("حذف لوگو ناموفق بود:\n" + ex.Message);
+        }
+        finally
+        {
+            RemoveCompanyLogoButton.IsEnabled = BrandingStore.Load(_companyLogo, 240) is not null;
+        }
+    }
+
+    private void UpdateFiscalLockUi()
+    {
+        if (_fiscalLock is { } date)
+        {
+            FiscalLockStatusText.Text = "قفل تا " + UiFormat.Date(date);
+            FiscalLockHint.Text = "ثبت، ویرایش و حذف اسناد و فاکتورها با تاریخ مساوی یا قبل از "
+                                  + UiFormat.Date(date) + " مسدود است. برای تغییر، تاریخ جدید را اعمال کنید.";
+            ClearFiscalLockButton.IsEnabled = true;
+        }
+        else
+        {
+            FiscalLockStatusText.Text = "قفل غیرفعال";
+            FiscalLockHint.Text = "برای فعال‌سازی، تاریخ پایان دوره بسته‌شده را انتخاب و «اعمال قفل» را بزنید.";
+            ClearFiscalLockButton.IsEnabled = false;
+        }
+    }
+
+    private void FiscalLockDate_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (FiscalLockDatePicker.SelectedDate is { } date)
+            FiscalLockHint.Text = "تاریخ انتخابی: " + UiFormat.Date(date)
+                                  + " — برای اعمال، دکمه «اعمال قفل» را بزنید.";
+    }
+
+    private async void SaveFiscalLock_Click(object sender, RoutedEventArgs e)
+    {
+        if (FiscalLockDatePicker.SelectedDate is not { } date)
+        {
+            UiMessage.Error("ابتدا تاریخ قفل را انتخاب کنید.");
+            return;
+        }
+
+        if (!UiMessage.Confirm(
+                $"از این پس ثبت، ویرایش و حذف اسناد با تاریخ {UiFormat.Date(date)} یا قبل از آن ممکن نیست.\n\nاعمال شود؟",
+                "قفل دوره مالی"))
+            return;
+
+        SaveFiscalLockButton.IsEnabled = false;
+        try
+        {
+            await AppServices.Maintenance.SaveSettingsAsync(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["fiscal_lock_date"] = date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
+            });
+            _fiscalLock = date.Date;
+            UpdateFiscalLockUi();
+            FiscalLockHint.Text = "قفل دوره مالی اعمال شد.";
+        }
+        catch (Exception ex)
+        {
+            UiMessage.Error("اعمال قفل دوره مالی ناموفق بود:\n" + ex.Message);
+        }
+        finally
+        {
+            SaveFiscalLockButton.IsEnabled = true;
+        }
+    }
+
+    private async void ClearFiscalLock_Click(object sender, RoutedEventArgs e)
+    {
+        if (_fiscalLock is null) return;
+        if (!UiMessage.Confirm("قفل دوره مالی برداشته شود؟ پس از آن ویرایش اسناد قدیمی مجاز می‌شود.", "قفل دوره مالی"))
+            return;
+
+        ClearFiscalLockButton.IsEnabled = false;
+        try
+        {
+            await AppServices.Maintenance.SaveSettingsAsync(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["fiscal_lock_date"] = ""
+            });
+            _fiscalLock = null;
+            UpdateFiscalLockUi();
+            FiscalLockHint.Text = "قفل دوره مالی برداشته شد.";
+        }
+        catch (Exception ex)
+        {
+            UiMessage.Error("برداشتن قفل ناموفق بود:\n" + ex.Message);
+        }
+        finally
+        {
+            ClearFiscalLockButton.IsEnabled = _fiscalLock is not null;
+        }
+    }
+
     private async void SaveCompany_Click(object sender, RoutedEventArgs e)
     {
         SaveCompanyButton.IsEnabled = false;
@@ -125,7 +474,9 @@ public partial class SettingsView : UserControl, IRefreshablePage
                 ["company_phone"] = CompanyPhoneBox.Text,
                 ["company_economic_code"] = CompanyEconomicCodeBox.Text,
                 ["company_address"] = CompanyAddressBox.Text,
-                ["invoice_footer"] = InvoiceFooterBox.Text
+                ["invoice_footer"] = InvoiceFooterBox.Text,
+                ["company_logo"] = _companyLogo ?? "",
+                ["print_template"] = (PrintTemplateCombo.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "formal"
             };
             await AppServices.Maintenance.SaveSettingsAsync(values);
             CompanySaveHint.Text = "اطلاعات ذخیره شد.";
@@ -281,6 +632,8 @@ public partial class SettingsView : UserControl, IRefreshablePage
                 return;
             }
             CompanySaveHint.Text = string.Empty;
+            ThemeManager.SetHomeBackground(null);
+            HomeBackgroundStore.Prune(null);
             UiMessage.Info("ریست کلی انجام شد و اطلاعات پایه بازسازی شدند.\n\nنسخه پشتیبان خودکار قبل از ریست:\n" + result.Value,
                 "ریست کلی");
             await RefreshAsync();
@@ -375,6 +728,136 @@ public partial class SettingsView : UserControl, IRefreshablePage
     }
 
     private static string BackupFolder() => AppServices.Maintenance.BackupFolderPath;
+
+    private SyncSettings ReadSyncSettings() => new()
+    {
+        Enabled = SyncEnabledCheck.IsChecked == true,
+        Owner = SyncOwnerBox.Text,
+        Repository = SyncRepoBox.Text,
+        Branch = SyncBranchBox.Text,
+        DataPath = SyncPathBox.Text,
+        AutoPushOnExit = SyncAutoPushCheck.IsChecked != false,
+        AutoPullOnStartup = SyncAutoPullCheck.IsChecked != false,
+        Token = SyncTokenBox.Password,
+        Password = SyncPasswordBox.Password
+    };
+
+    private async Task<bool> SaveSyncAsync(bool showSuccess)
+    {
+        SaveSyncButton.IsEnabled = false;
+        try
+        {
+            var result = await AppServices.Sync.SaveSettingsAsync(ReadSyncSettings());
+            if (!result.Success)
+            {
+                UiMessage.Error(result.Error ?? "ذخیره تنظیمات همگام‌سازی ناموفق بود.");
+                return false;
+            }
+
+            SyncTokenBox.Clear();
+            SyncPasswordBox.Clear();
+            var sync = await AppServices.Sync.GetSettingsAsync();
+            await UpdateSyncStatusAsync(sync);
+            if (showSuccess)
+                UiMessage.Info("تنظیمات همگام‌سازی با گیت‌هاب ذخیره شد.");
+            return true;
+        }
+        finally
+        {
+            SaveSyncButton.IsEnabled = true;
+        }
+    }
+
+    private async Task UpdateSyncStatusAsync(SyncSettings sync)
+    {
+        var status = await AppServices.Sync.GetStatusAsync();
+        var parts = new List<string>();
+        if (!sync.Enabled)
+            parts.Add("همگام‌سازی غیرفعال است.");
+        else if (!sync.IsConfigured)
+            parts.Add("برای فعال‌سازی، توکن و رمز رمزنگاری را کامل کنید.");
+        else
+            parts.Add($"متصل به {sync.Owner}/{sync.Repository} · شاخه {sync.Branch}");
+
+        parts.Add(status.LastSyncText);
+        if (!string.IsNullOrWhiteSpace(status.CommitText)) parts.Add(status.CommitText);
+        if (!string.IsNullOrWhiteSpace(status.LastError)) parts.Add("آخرین خطا: " + status.LastError);
+        SyncStatusText.Text = string.Join("  ·  ", parts);
+    }
+
+    private async void SaveSync_Click(object sender, RoutedEventArgs e) => await SaveSyncAsync(true);
+
+    private async void TestSync_Click(object sender, RoutedEventArgs e)
+    {
+        TestSyncButton.IsEnabled = false;
+        try
+        {
+            var result = await AppServices.Sync.TestConnectionAsync(ReadSyncSettings());
+            if (result.Success)
+                UiMessage.Info("اتصال به مخزن گیت‌هاب برقرار است.");
+            else
+                UiMessage.Error(result.Error ?? "آزمایش اتصال ناموفق بود.");
+        }
+        finally
+        {
+            TestSyncButton.IsEnabled = true;
+        }
+    }
+
+    private async void SyncPushNow_Click(object sender, RoutedEventArgs e)
+    {
+        if (!await SaveSyncAsync(false)) return;
+        SyncPushButton.IsEnabled = false;
+        try
+        {
+            var result = await AppServices.Sync.PushAsync("manual-sync", force: true);
+            if (result.Success)
+            {
+                UiMessage.Info(result.Value ?? "نسخه پشتیبان به گیت‌هاب ارسال شد.");
+                await RefreshAsync();
+            }
+            else
+            {
+                UiMessage.Error(result.Error ?? "ارسال به گیت‌هاب ناموفق بود.");
+            }
+        }
+        finally
+        {
+            SyncPushButton.IsEnabled = true;
+        }
+    }
+
+    private async void SyncPullNow_Click(object sender, RoutedEventArgs e)
+    {
+        var answer = MessageBox.Show(
+            "داده‌های فعلی با آخرین نسخه موجود روی گیت‌هاب جایگزین می‌شود.\n" +
+            "پیش از جایگزینی، به‌صورت خودکار از داده فعلی نسخه پشتیبان ساخته می‌شود.\n\n" +
+            "ادامه می‌دهید؟",
+            "دریافت از گیت‌هاب", MessageBoxButton.YesNo, MessageBoxImage.Question,
+            MessageBoxResult.No, MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign);
+        if (answer != MessageBoxResult.Yes) return;
+
+        if (!await SaveSyncAsync(false)) return;
+        SyncPullButton.IsEnabled = false;
+        try
+        {
+            var result = await AppServices.Sync.PullAsync(force: true);
+            if (result.Success)
+            {
+                UiMessage.Info((result.Value ?? "داده‌ها بازیابی شد.") +
+                               "\nبرای به‌روز شدن همه صفحه‌ها، برنامه را یک‌بار ببندید و دوباره باز کنید.");
+                await RefreshAsync();
+            }
+            else
+            {
+                UiMessage.Error(result.Error ?? "دریافت از گیت‌هاب ناموفق بود.");
+            }
+        }
+        finally
+        {
+            SyncPullButton.IsEnabled = true;
+        }
+    }
 
     private async void Refresh_Click(object sender, RoutedEventArgs e) => await RefreshAsync();
 }

@@ -79,7 +79,7 @@
 
                             <StackPanel x:Name="AccountPanel" Margin="0,13,0,0">
                                 <TextBlock Text="صندوق / حساب بانکی *" Style="{StaticResource FieldLabel}"/>
-                                <ComboBox x:Name="AccountCombo" DisplayMemberPath="Display" SelectedValuePath="Key"/>
+                                <ComboBox x:Name="AccountCombo" ItemTemplate="{StaticResource TreasuryOptionTemplate}" SelectedValuePath="Key"/>
                             </StackPanel>
 
                             <Grid x:Name="ChequePanel" Visibility="Collapsed" Margin="0,13,0,0">

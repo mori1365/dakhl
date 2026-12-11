@@ -28,6 +28,12 @@ public static class AppServices
     public static IMaintenanceService Maintenance => _services.Get<IMaintenanceService>();
     public static ISearchService Search => _services.Get<ISearchService>();
     public static IReminderService Reminders => _services.Get<IReminderService>();
+    public static IAttachmentService Attachments => _services.Get<IAttachmentService>();
+    public static IAuditService Audit => _services.Get<IAuditService>();
+    public static IFixedAssetService FixedAssets => _services.Get<IFixedAssetService>();
+    public static IPayrollService Payroll => _services.Get<IPayrollService>();
+    public static IInventoryService Inventory => _services.Get<IInventoryService>();
+    public static ISyncService Sync => _services.Get<ISyncService>();
 
     public static string DatabasePath => Database.DatabasePath;
 
@@ -54,6 +60,12 @@ public static class AppServices
         services.AddSingleton<IMaintenanceService, MaintenanceService>();
         services.AddSingleton<ISearchService, SearchService>();
         services.AddSingleton<IReminderService, ReminderService>();
+        services.AddSingleton<IAttachmentService, AttachmentService>();
+        services.AddSingleton<IAuditService, AuditService>();
+        services.AddSingleton<IFixedAssetService, FixedAssetService>();
+        services.AddSingleton<IPayrollService, PayrollService>();
+        services.AddSingleton<IInventoryService, InventoryService>();
+        services.AddSingleton<ISyncService, GitHubSyncService>();
         services.AddSingleton<DemoDataSeeder>();
         _services = services;
 
