@@ -43,6 +43,7 @@ public sealed class GitHubSyncService : ISyncService
             DataPath = Read(values, "sync_path"),
             AutoPushOnExit = ReadBool(values, "sync_auto_push", true),
             AutoPullOnStartup = ReadBool(values, "sync_auto_pull", true),
+            AskBeforePush = ReadBool(values, "sync_ask_before_push"),
             Token = state.Token,
             Password = state.Password
         };
@@ -76,7 +77,8 @@ public sealed class GitHubSyncService : ISyncService
                 ["sync_branch"] = normalized.Branch,
                 ["sync_path"] = normalized.DataPath,
                 ["sync_auto_push"] = normalized.AutoPushOnExit ? "true" : "false",
-                ["sync_auto_pull"] = normalized.AutoPullOnStartup ? "true" : "false"
+                ["sync_auto_pull"] = normalized.AutoPullOnStartup ? "true" : "false",
+                ["sync_ask_before_push"] = normalized.AskBeforePush ? "true" : "false"
             });
 
             var state = SyncStateStore.Load();
@@ -230,13 +232,38 @@ public sealed class GitHubSyncService : ISyncService
         }
     }
 
-    public async Task<ServiceResult> OnExitAsync()
+    public async Task<ServiceResult<ExitBackupInfo>> CreateExitBackupAsync()
+    {
+        try
+        {
+            var path = await _maintenance.CreateBackupAsync("exit");
+            var state = SyncStateStore.Load();
+            var bytes = await File.ReadAllBytesAsync(path);
+            var hash = Convert.ToHexString(SHA256.HashData(bytes));
+            var changed = string.IsNullOrEmpty(state.LastCommitSha) ||
+                          !string.Equals(hash, state.LastHash, StringComparison.OrdinalIgnoreCase);
+            return ServiceResult<ExitBackupInfo>.Ok(new ExitBackupInfo
+            {
+                BackupPath = path,
+                Changed = changed
+            });
+        }
+        catch (Exception ex)
+        {
+            return ServiceResult<ExitBackupInfo>.Fail(
+                "ساخت نسخه پشتیبان هنگام خروج ناموفق بود: " + ex.Message);
+        }
+    }
+
+    public async Task<ServiceResult> OnExitAsync(string? preparedBackupPath = null, bool upload = true)
     {
         string backupPath;
         try
         {
             // A local backup is always taken on close, even when the sync is off.
-            backupPath = await _maintenance.CreateBackupAsync("exit");
+            backupPath = !string.IsNullOrWhiteSpace(preparedBackupPath) && File.Exists(preparedBackupPath)
+                ? preparedBackupPath
+                : await _maintenance.CreateBackupAsync("exit");
         }
         catch (Exception ex)
         {
@@ -245,6 +272,8 @@ public sealed class GitHubSyncService : ISyncService
 
         try
         {
+            if (!upload) return ServiceResult.Ok();
+
             var settings = await GetSettingsAsync();
             if (!settings.Enabled || !settings.AutoPushOnExit || !settings.IsConfigured)
                 return ServiceResult.Ok();

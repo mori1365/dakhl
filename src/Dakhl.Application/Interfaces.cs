@@ -154,7 +154,8 @@ public interface ISyncService
     Task<ServiceResult<string>> PushAsync(string prefix = "sync", bool force = false);
     Task<ServiceResult<string>> PullAsync(bool force = false);
     Task<ServiceResult> SyncOnStartupAsync();
-    Task<ServiceResult> OnExitAsync();
+    Task<ServiceResult<ExitBackupInfo>> CreateExitBackupAsync();
+    Task<ServiceResult> OnExitAsync(string? preparedBackupPath = null, bool upload = true);
 }
 
 public interface IAttachmentService

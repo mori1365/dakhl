@@ -77,11 +77,41 @@ public partial class MainWindow : Window
             _exitSyncStarted = true;
 
             BusyText.Text = "در حال ساخت نسخه پشتیبان و همگام‌سازی...";
-            BusyOverlay.Visibility = Visibility.Visible;
-            ThemeManager.FadeIn(BusyOverlay, 120);
             try
             {
-                var result = await AppServices.Sync.OnExitAsync();
+                string? preparedBackup = null;
+                var upload = true;
+
+                // When the user asked to be prompted, prepare the exit backup
+                // first so the question is only shown when data actually changed.
+                var settings = await AppServices.Sync.GetSettingsAsync();
+                if (settings.Enabled && settings.AutoPushOnExit && settings.IsConfigured && settings.AskBeforePush)
+                {
+                    var prepared = await AppServices.Sync.CreateExitBackupAsync();
+                    if (prepared.Success && prepared.Value is not null)
+                    {
+                        preparedBackup = prepared.Value.BackupPath;
+                        if (prepared.Value.Changed)
+                        {
+                            var answer = MessageBox.Show(
+                                "داده‌ها از آخرین ارسال تغییر کرده‌اند.\n" +
+                                "نسخه پشتیبان رمزنگاری‌شده به گیت‌هاب ارسال شود؟\n\n" +
+                                "در هر صورت یک نسخه پشتیبان محلی ساخته می‌شود.",
+                                "ارسال به گیت‌هاب", MessageBoxButton.YesNo, MessageBoxImage.Question,
+                                MessageBoxResult.Yes, MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign);
+                            upload = answer == MessageBoxResult.Yes;
+                        }
+                        else
+                        {
+                            upload = false;
+                        }
+                    }
+                }
+
+                BusyOverlay.Visibility = Visibility.Visible;
+                ThemeManager.FadeIn(BusyOverlay, 120);
+
+                var result = await AppServices.Sync.OnExitAsync(preparedBackup, upload);
                 if (!result.Success && !string.IsNullOrWhiteSpace(result.Error))
                     _tray?.ShowBalloon("همگام‌سازی انجام نشد", result.Error);
             }

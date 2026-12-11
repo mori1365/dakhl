@@ -170,6 +170,9 @@ public sealed class SyncSettings
     public bool AutoPushOnExit { get; set; } = true;
     public bool AutoPullOnStartup { get; set; } = true;
 
+    /// <summary>When true, closing the app asks before uploading changed data.</summary>
+    public bool AskBeforePush { get; set; }
+
     /// <summary>Only kept in memory; persisted outside the database via DPAPI.</summary>
     public string Token { get; set; } = string.Empty;
 
@@ -188,6 +191,15 @@ public sealed class SyncSettings
         HasPassword;
 
     public SyncSettings Clone() => (SyncSettings)MemberwiseClone();
+}
+
+/// <summary>Result of the local backup created while closing the application.</summary>
+public sealed class ExitBackupInfo
+{
+    public string BackupPath { get; set; } = string.Empty;
+
+    /// <summary>True when the database differs from the last successfully uploaded copy.</summary>
+    public bool Changed { get; set; }
 }
 
 public sealed class SyncStatus

@@ -661,7 +661,9 @@
                     <WrapPanel Margin="0,10,0,0">
                         <CheckBox x:Name="SyncAutoPushCheck" Content="ارسال خودکار هنگام بستن" FontSize="11"
                                   Margin="0,0,18,0"/>
-                        <CheckBox x:Name="SyncAutoPullCheck" Content="دریافت خودکار هنگام اجرا" FontSize="11"/>
+                        <CheckBox x:Name="SyncAutoPullCheck" Content="دریافت خودکار هنگام اجرا" FontSize="11"
+                                  Margin="0,0,18,0"/>
+                        <CheckBox x:Name="SyncAskBeforePushCheck" Content="قبل از ارسال هنگام بستن بپرس" FontSize="11"/>
                     </WrapPanel>
 
                     <WrapPanel Margin="0,14,0,0">

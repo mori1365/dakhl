@@ -90,6 +90,7 @@ public partial class SettingsView : UserControl, IRefreshablePage
             SyncPathBox.Text = sync.DataPath;
             SyncAutoPushCheck.IsChecked = sync.AutoPushOnExit;
             SyncAutoPullCheck.IsChecked = sync.AutoPullOnStartup;
+            SyncAskBeforePushCheck.IsChecked = sync.AskBeforePush;
             SyncTokenBox.Clear();
             SyncPasswordBox.Clear();
             await UpdateSyncStatusAsync(sync);
@@ -738,6 +739,7 @@ public partial class SettingsView : UserControl, IRefreshablePage
         DataPath = SyncPathBox.Text,
         AutoPushOnExit = SyncAutoPushCheck.IsChecked != false,
         AutoPullOnStartup = SyncAutoPullCheck.IsChecked != false,
+        AskBeforePush = SyncAskBeforePushCheck.IsChecked == true,
         Token = SyncTokenBox.Password,
         Password = SyncPasswordBox.Password
     };

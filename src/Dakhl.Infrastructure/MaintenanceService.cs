@@ -24,7 +24,7 @@ public sealed class MaintenanceService : IMaintenanceService
         "fiscal_lock_date",
         "print_template",
         "sync_enabled", "sync_owner", "sync_repo", "sync_branch", "sync_path",
-        "sync_auto_push", "sync_auto_pull"
+        "sync_auto_push", "sync_auto_pull", "sync_ask_before_push"
     };
 
     private const int DefaultRetention = 30;
