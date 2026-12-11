@@ -262,6 +262,24 @@ public sealed class GitHubSyncService : ISyncService
     private async Task<ServiceResult<string>> PushBackupAsync(SyncSettings settings, string backupPath, bool force)
     {
         var state = SyncStateStore.Load();
+
+        // Safety rail for a machine that has never pulled: if a backup already
+        // exists remotely, uploading the fresh/empty local database would wipe
+        // the other machine's data. Force the user to pull (or verify) first.
+        if (string.IsNullOrEmpty(state.LastCommitSha))
+        {
+            var existingRemote = await GetLatestCommitAsync(settings, default);
+            if (existingRemote is not null)
+            {
+                const string message =
+                    "نسخه‌ای روی گیت‌هاب وجود دارد اما این سیستم هنوز آن را دریافت نکرده است. " +
+                    "ابتدا «دریافت و بازیابی از گیت‌هاب» را اجرا کنید تا داده این سیستم با نسخه اصلی جایگزین شود.";
+                state.LastError = message;
+                SyncStateStore.Save(state);
+                return ServiceResult<string>.Fail(message);
+            }
+        }
+
         var plainBytes = await File.ReadAllBytesAsync(backupPath);
         var hash = Convert.ToHexString(SHA256.HashData(plainBytes));
 
