@@ -1,0 +1,30 @@
+name: build
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Restore
+        run: dotnet restore Dakhl.sln
+
+      - name: Build
+        run: dotnet build Dakhl.sln --no-restore -c Release -v minimal
+
+      - name: Test
+        run: dotnet test Dakhl.sln --no-build -c Release --nologo -v minimal
