@@ -1,0 +1,491 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>پیش‌نمایش چیدمان منو — دخل</title>
+<style>
+  :root{
+    --bg:#F5F6FA;
+    --surface:#FFFFFF;
+    --surface-alt:#F8F9FC;
+    --border:#E5E8F0;
+    --text:#141824;
+    --muted:#6B7280;
+    --primary:#2563EB;
+    --primary-dark:#1D4ED8;
+    --primary-soft:#EFF6FF;
+    --primary-ring:#BFDBFE;
+    --sidebar:#121826;
+    --sidebar-hover:#1E2637;
+    --sidebar-text:#D5DAE6;
+    --sidebar-muted:#8892A6;
+    --accent:#F59E0B;
+    --success:#059669;
+    --success-soft:#ECFDF5;
+    --warning:#D97706;
+    --warning-soft:#FFF7ED;
+    --danger:#DC2626;
+    --danger-soft:#FEF2F2;
+    --shadow:0 20px 40px -24px rgba(20,24,36,.35);
+    --font:"Vazirmatn","Segoe UI",Tahoma,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:var(--font);
+    font-size:13px;
+    padding:34px 30px 60px;
+  }
+  h1,h2,h3,p{margin:0}
+  .page-head{max-width:1180px;margin:0 auto 26px}
+  .page-head h1{font-size:24px;font-weight:800;letter-spacing:-.2px}
+  .page-head p{color:var(--muted);margin-top:7px;font-size:12.5px;line-height:1.9;max-width:760px}
+  .variants{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:34px}
+  .variant-head{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+  .tag{
+    display:inline-flex;align-items:center;justify-content:center;
+    background:var(--primary-soft);color:var(--primary-dark);
+    border:1px solid var(--primary-ring);
+    border-radius:999px;padding:4px 11px;font-size:10.5px;font-weight:700;
+  }
+  .variant-head h2{font-size:16.5px;font-weight:800}
+  .variant-head .hint{color:var(--muted);font-size:11.5px}
+  .swatch-note{
+    max-width:1180px;margin:10px auto 0;color:var(--muted);font-size:11px;line-height:1.9;
+  }
+
+  /* ---------- shared app frame ---------- */
+  .frame{
+    background:var(--bg);
+    border:1px solid var(--border);
+    border-radius:18px;
+    box-shadow:var(--shadow);
+    overflow:hidden;
+    direction:rtl;
+  }
+  .icon{width:18px;height:18px;flex:none}
+  .icon-sm{width:16px;height:16px}
+
+  /* ================= VARIANT A — two-panel vertical ================= */
+  .frame.vertical{
+    display:grid;
+    grid-template-columns:76px 232px 1fr;
+    min-height:560px;
+  }
+  .rail{
+    background:linear-gradient(160deg,#1B2140 0%,#111729 55%,#0C101C 100%);
+    display:flex;flex-direction:column;align-items:center;
+    padding:16px 8px;gap:6px;color:var(--sidebar-text);
+  }
+  .rail-brand{
+    width:40px;height:40px;border-radius:12px;
+    background:linear-gradient(135deg,#3B82F6,#1D4ED8);
+    display:grid;place-items:center;color:#fff;font-weight:800;font-size:18px;
+    box-shadow:0 8px 18px -8px rgba(37,99,235,.9);
+    margin-bottom:14px;position:relative;
+  }
+  .rail-brand::after{
+    content:"";position:absolute;width:9px;height:9px;border-radius:50%;
+    background:var(--accent);left:-3px;bottom:-3px;border:2px solid var(--sidebar);
+  }
+  .rail-btn{
+    width:58px;border:0;background:transparent;color:var(--sidebar-muted);
+    border-radius:13px;padding:9px 4px 7px;cursor:pointer;
+    display:flex;flex-direction:column;align-items:center;gap:4px;
+    font-family:inherit;font-size:8.5px;line-height:1.2;
+    transition:background .18s ease,color .18s ease,transform .18s ease;
+  }
+  .rail-btn .chip{
+    width:32px;height:32px;border-radius:10px;display:grid;place-items:center;
+    background:rgba(255,255,255,.07);
+  }
+  .rail-btn:hover{background:rgba(255,255,255,.06);color:#fff;transform:translateY(-1px)}
+  .rail-btn.active{background:rgba(37,99,235,.18);color:#fff}
+  .rail-btn.active .chip{background:rgba(37,99,235,.35);color:#DBEAFE}
+  .rail-spacer{flex:1}
+  .rail-user{
+    width:38px;height:38px;border-radius:50%;background:#2A3350;color:#fff;
+    display:grid;place-items:center;font-size:12px;font-weight:700;
+  }
+
+  .submenu{
+    background:var(--surface);border-left:1px solid var(--border);
+    display:flex;flex-direction:column;padding:18px 14px;
+  }
+  .submenu-title{font-size:10px;font-weight:700;color:var(--muted);letter-spacing:.3px;margin:2px 8px 10px}
+  .submenu-group{font-size:15px;font-weight:800;margin:0 8px 14px}
+  .submenu-item{
+    display:flex;align-items:center;gap:9px;
+    padding:9px 10px;border-radius:10px;color:var(--text);
+    cursor:pointer;border:0;background:transparent;font-family:inherit;
+    font-size:12px;text-align:right;width:100%;
+    transition:background .16s ease,color .16s ease;
+  }
+  .submenu-item .ico{width:30px;height:30px;border-radius:9px;background:var(--surface-alt);display:grid;place-items:center;color:var(--muted);flex:none}
+  .submenu-item:hover{background:var(--primary-soft)}
+  .submenu-item:hover .ico{color:var(--primary-dark)}
+  .submenu-item.active{background:var(--primary-soft);color:var(--primary-dark);font-weight:700}
+  .submenu-item.active .ico{background:#DBEAFE;color:var(--primary-dark)}
+  .submenu-foot{margin-top:auto;padding:10px 8px 0;border-top:1px solid var(--border);color:var(--muted);font-size:9.5px;line-height:1.8}
+
+  /* ---------- page content ---------- */
+  .app-main{display:flex;flex-direction:column;min-width:0;background:var(--bg)}
+  .app-top{
+    height:62px;display:flex;align-items:center;gap:12px;
+    padding:0 22px;background:var(--surface);border-bottom:1px solid var(--border);
+  }
+  .app-top .titles{min-width:0}
+  .app-top h3{font-size:15.5px;font-weight:800}
+  .app-top .sub{font-size:10px;color:var(--muted);margin-top:2px}
+  .app-top .grow{flex:1}
+  .pill{
+    display:inline-flex;align-items:center;gap:6px;background:var(--surface-alt);
+    border:1px solid var(--border);border-radius:10px;padding:7px 10px;
+    font-size:10.5px;color:var(--muted);
+  }
+  .btn{
+    display:inline-flex;align-items:center;gap:6px;border:0;border-radius:10px;
+    padding:9px 14px;font-family:inherit;font-size:11.5px;font-weight:600;cursor:pointer;
+    transition:transform .15s ease,box-shadow .15s ease,background .15s ease;
+  }
+  .btn.primary{background:var(--primary);color:#fff;box-shadow:0 10px 18px -12px rgba(37,99,235,.9)}
+  .btn.primary:hover{background:var(--primary-dark);transform:translateY(-1px)}
+  .btn.ghost{background:var(--surface-alt);color:var(--text);border:1px solid var(--border)}
+  .btn.ghost:hover{background:var(--primary-soft);border-color:var(--primary-ring)}
+
+  .content{padding:20px 22px;display:flex;flex-direction:column;gap:16px;min-height:0;min-width:0}
+  .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+  .stat{
+    background:var(--surface-alt);border:1px solid var(--border);border-radius:14px;padding:14px;
+    display:flex;align-items:flex-start;justify-content:space-between;gap:8px;min-width:0;
+    transition:box-shadow .18s ease,transform .18s ease;
+  }
+  .stat:hover{box-shadow:0 14px 26px -18px rgba(20,24,36,.45);transform:translateY(-2px)}
+  .stat .label{font-size:10px;color:var(--muted)}
+  .stat .value{font-size:18px;font-weight:800;margin-top:6px;direction:ltr;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stat .value.small{font-size:13.5px;margin-top:8px}
+  .stat .badge{
+    width:30px;height:30px;border-radius:9px;display:grid;place-items:center;flex:none;
+  }
+  .badge.blue{background:var(--primary-soft);color:var(--primary-dark)}
+  .badge.cyan{background:#ECFEFF;color:#0891B2}
+  .badge.amber{background:var(--warning-soft);color:var(--warning)}
+  .badge.green{background:var(--success-soft);color:var(--success)}
+
+  .panel{background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:hidden}
+  .panel-head{display:flex;align-items:center;gap:8px;padding:13px 16px;border-bottom:1px solid var(--border)}
+  .panel-head h4{font-size:12.5px;font-weight:700}
+  .panel-head .grow{flex:1}
+  .panel-head .link{color:var(--primary);font-size:10.5px;text-decoration:none}
+  .table{width:100%;border-collapse:collapse}
+  .table th{
+    text-align:right;font-size:9.5px;color:var(--muted);font-weight:600;
+    padding:10px 16px;background:var(--surface-alt);border-bottom:1px solid var(--border);
+  }
+  .table td{padding:11px 16px;border-bottom:1px solid #EFF1F6;font-size:11px}
+  .table tr:last-child td{border-bottom:0}
+  .table tr:hover td{background:#F5F6FF}
+  .doc{display:flex;align-items:center;gap:9px}
+  .doc .mini{
+    width:28px;height:28px;border-radius:8px;background:var(--primary-soft);color:var(--primary-dark);
+    display:grid;place-items:center;font-size:11px;font-weight:800;flex:none;
+  }
+  .doc b{font-size:11px;display:block}
+  .doc span{font-size:9px;color:var(--muted);direction:ltr;display:block;margin-top:2px}
+  .amount{direction:ltr;text-align:right;font-weight:700;font-size:11px}
+  .status{display:inline-flex;border-radius:999px;padding:3px 9px;font-size:9px;font-weight:600}
+  .status.paid{background:var(--success-soft);color:var(--success)}
+  .status.open{background:var(--warning-soft);color:var(--warning)}
+
+  /* ================= VARIANT B — horizontal two rows ================= */
+  .frame.horizontal{display:flex;flex-direction:column;min-height:560px}
+  .hz-top{
+    display:flex;align-items:center;gap:14px;padding:12px 20px;
+    background:linear-gradient(160deg,#1B2140 0%,#111729 55%,#0C101C 100%);color:#fff;
+  }
+  .hz-brand{display:flex;align-items:center;gap:10px}
+  .hz-brand .logo{
+    width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,#3B82F6,#1D4ED8);
+    display:grid;place-items:center;font-weight:800;font-size:17px;
+  }
+  .hz-brand b{font-size:17px;display:block}
+  .hz-brand span{font-size:9.5px;color:var(--sidebar-muted);display:block;margin-top:2px}
+  .hz-top .grow{flex:1}
+  .hz-top .clock{color:var(--sidebar-text);font-size:10.5px;display:flex;align-items:center;gap:6px}
+  .hz-avatar{width:34px;height:34px;border-radius:50%;background:#2A3350;display:grid;place-items:center;font-size:11px;font-weight:700}
+
+  .hz-primary{
+    display:flex;align-items:center;gap:6px;padding:8px 18px;
+    background:var(--surface);border-bottom:1px solid var(--border);
+  }
+  .hz-cat{
+    display:inline-flex;align-items:center;gap:7px;border:0;background:transparent;
+    border-radius:10px;padding:8px 13px;font-family:inherit;font-size:11.5px;
+    color:var(--muted);cursor:pointer;transition:background .16s,color .16s;
+  }
+  .hz-cat:hover{background:var(--surface-alt);color:var(--text)}
+  .hz-cat.active{background:var(--primary-soft);color:var(--primary-dark);font-weight:700}
+  .hz-primary .grow{flex:1}
+  .hz-search{
+    display:flex;align-items:center;gap:6px;border:1px solid var(--border);
+    border-radius:9px;padding:6px 10px;color:var(--muted);font-size:10px;background:var(--surface-alt);
+  }
+
+  .hz-secondary{
+    display:flex;align-items:center;gap:4px;padding:7px 18px;
+    background:var(--surface-alt);border-bottom:1px solid var(--border);
+    overflow-x:auto;
+  }
+  .hz-item{
+    display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;
+    border-radius:8px;padding:7px 11px;font-family:inherit;font-size:10.5px;
+    color:var(--muted);cursor:pointer;white-space:nowrap;transition:background .16s,color .16s;
+  }
+  .hz-item:hover{background:var(--surface);color:var(--text)}
+  .hz-item.active{background:var(--surface);color:var(--primary-dark);font-weight:700;box-shadow:0 1px 0 var(--border)}
+  .hz-crumb{display:flex;align-items:center;gap:6px;padding:9px 22px 0;color:var(--muted);font-size:10px}
+  .hz-crumb b{color:var(--text);font-size:10.5px}
+
+  .compare{
+    max-width:1180px;margin:14px auto 0;display:grid;grid-template-columns:1fr 1fr;gap:14px;
+  }
+  .compare .card{
+    background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px 16px;
+  }
+  .compare h4{font-size:12px;margin-bottom:8px}
+  .compare ul{margin:0;padding:0 16px 0 0;color:var(--muted);font-size:11px;line-height:2}
+  .compare li::marker{color:var(--primary)}
+  @media (max-width:900px){
+    .frame.vertical{grid-template-columns:64px 200px 1fr}
+    .stats{grid-template-columns:repeat(2,1fr)}
+    .compare{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+
+<header class="page-head">
+  <h1>پیش‌نمایش چیدمان منو</h1>
+  <p>دو گزینه برای بازطراحی ناوبری برنامه «دخل». گزینه اول منو را به دو منوی عمودی (ریل دسته‌ها + پنل زیرآیتم‌ها) تبدیل می‌کند و گزینه دوم همان دو سطح را به‌صورت افقی در بالای صفحه می‌چیند. هر دو با همان پالت و فونت برنامه ساخته شده‌اند تا مقایسه واقعی باشد.</p>
+</header>
+
+<div class="variants" id="variants"></div>
+
+<div class="compare">
+  <div class="card">
+    <h4>گزینه ۱ — دو منویی عمودی</h4>
+    <ul>
+      <li>همه ۱۴ صفحه بدون شلوغی دیده می‌شوند؛ فقط دسته فعال باز است.</li>
+      <li>فضای کاری عمودی برای جدول‌ها و فرم‌ها بیشتر می‌ماند.</li>
+      <li>در مانیتورهای عریض، ریل نازک حس اپلیکیشن حرفه‌ای می‌دهد.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h4>گزینه ۲ — افقی دو ردیفه</h4>
+    <ul>
+      <li>پهنای کامل صفحه برای جداول و نمودارها آزاد می‌شود.</li>
+      <li>مناسب صفحه‌های عریض؛ در ارتفاع کم، دو نوار فضای کمی می‌گیرند.</li>
+      <li>در پنجره باریک، ردیف دوم نیاز به اسکرول افقی دارد.</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+const ICONS = {
+  home:'M3 11 L12 3 L21 11 M5 10 V21 H19 V10',
+  invoice:'M6 3 H18 V21 L15 18 L12 21 L9 18 L6 21 Z M9 8 H15 M9 12 H15',
+  products:'M4 8 L8 4 H16 L20 8 V18 H4 Z M4 8 H20 M9 12 H15',
+  inventory:'M4 8 L12 3 L20 8 V19 H4 Z M8 8 V19 M16 8 V19 M4 13 H20',
+  parties:'M8 11 A3 3 0 1 0 8 5 A3 3 0 1 0 8 11 M2 20 C2 16 4.5 14 8 14 C11.5 14 14 16 14 20 M16 11 A3 3 0 1 0 16 5 M16 14 C19 14 22 16 22 20',
+  settings:'M12 8 A4 4 0 1 0 12 16 A4 4 0 1 0 12 8 M12 2 V5 M12 19 V22 M2 12 H5 M19 12 H22 M5 5 L7 7 M17 17 L19 19 M19 5 L17 7 M7 17 L5 19',
+  cheque:'M4 3 H20 V21 H4 Z M7 7 H17 M7 12 H17 M7 16 H13',
+  installments:'M5 4 H19 V20 H5 Z M8 2 V6 M16 2 V6 M5 9 H19 M8 13 H16 M8 17 H13',
+  treasury:'M3 10 L12 4 L21 10 M5 10 V20 H19 V10 M8 13 V18 M12 13 V18 M16 13 V18',
+  transactions:'M4 8 H16 M13 5 L16 8 L13 11 M20 16 H8 M11 13 L8 16 L11 19',
+  assets:'M4 8 L8 4 H16 L20 8 V18 H4 Z M8 12 H16 M8 16 H12',
+  payroll:'M8 11 A3 3 0 1 0 8 5 A3 3 0 1 0 8 11 M2 20 C2 16 4.5 14 8 14 C11.5 14 14 16 14 20 M17 4 H21 V12 H17 Z M18 7 H20 M18 10 H20',
+  accounting:'M5 3 H19 V21 H5 Z M8 7 H16 M8 11 H16 M8 15 H12',
+  reports:'M4 20 V10 M10 20 V4 M16 20 V14 M22 20 V8'
+};
+const GROUPS = [
+  {id:'home', title:'خانه', icon:'home', items:[
+    {id:'dashboard', title:'داشبورد', icon:'home'}
+  ]},
+  {id:'sales', title:'فروش و خرید', icon:'invoice', items:[
+    {id:'invoices', title:'فاکتورها و فروش', icon:'invoice'},
+    {id:'products', title:'کالاها و خدمات', icon:'products'},
+    {id:'inventory', title:'انبار و موجودی', icon:'inventory'},
+    {id:'parties', title:'اشخاص و طرف‌حساب‌ها', icon:'parties'}
+  ]},
+  {id:'money', title:'خزانه و اعتبار', icon:'treasury', items:[
+    {id:'treasury', title:'بانک و صندوق', icon:'treasury'},
+    {id:'transactions', title:'تراکنش‌های مالی', icon:'transactions'},
+    {id:'cheques', title:'مدیریت چک‌ها', icon:'cheque'},
+    {id:'installments', title:'دفتر اقساط', icon:'installments'}
+  ]},
+  {id:'accounting', title:'حسابداری', icon:'accounting', items:[
+    {id:'accounting', title:'دفترداری و کدینگ', icon:'accounting'},
+    {id:'assets', title:'دارایی‌های ثابت', icon:'assets'},
+    {id:'payroll', title:'حقوق و دستمزد', icon:'payroll'},
+    {id:'reports', title:'گزارش‌های مالی', icon:'reports'}
+  ]},
+  {id:'system', title:'سیستم', icon:'settings', items:[
+    {id:'settings', title:'تنظیمات و پشتیبان‌گیری', icon:'settings'}
+  ]}
+];
+
+const svg = (name, cls='icon') =>
+  `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="${ICONS[name]||ICONS.home}"/></svg>`;
+
+function stat(label, value, icon, tone, small=false){
+  return `<div class="stat">
+    <div><div class="label">${label}</div><div class="value ${small?'small':''}">${value}</div></div>
+    <div class="badge ${tone}">${svg(icon,'icon-sm')}</div>
+  </div>`;
+}
+
+function table(){
+  return `<div class="panel">
+    <div class="panel-head"><h4>آخرین فاکتورها</h4><div class="grow"></div><a class="link" href="#">مشاهده همه ←</a></div>
+    <table class="table">
+      <thead><tr><th>شماره</th><th>طرف حساب</th><th>تاریخ</th><th>مبلغ</th><th>وضعیت</th></tr></thead>
+      <tbody>
+        <tr><td><div class="doc"><div class="mini">ف</div><div><b>INV-1405-0142</b><span>فروش</span></div></div></td><td>شرکت پارس تجارت</td><td>۱۴۰۵/۰۹/۱۷</td><td class="amount">۴۸٬۵۰۰٬۰۰۰</td><td><span class="status paid">پرداخت‌شده</span></td></tr>
+        <tr><td><div class="doc"><div class="mini">ف</div><div><b>INV-1405-0141</b><span>فروش</span></div></div></td><td>آقای رضایی</td><td>۱۴۰۵/۰۹/۱۶</td><td class="amount">۱۲٬۳۰۰٬۰۰۰</td><td><span class="status open">اعتباری</span></td></tr>
+        <tr><td><div class="doc"><div class="mini">خ</div><div><b>PUR-1405-0088</b><span>خرید</span></div></div></td><td>بازرگانی آرین</td><td>۱۴۰۵/۰۹/۱۵</td><td class="amount">۲۱٬۸۰۰٬۰۰۰</td><td><span class="status paid">پرداخت‌شده</span></td></tr>
+      </tbody>
+    </table>
+  </div>`;
+}
+
+function content(){
+  return `<div class="content">
+    <div class="stats">
+      ${stat('فروش امروز','۱۲٬۴۵۰٬۰۰۰','invoice','blue')}
+      ${stat('مطالبات','۸۶٬۳۰۰٬۰۰۰','parties','cyan')}
+      ${stat('موجودی نقدی','۴۲٬۹۰۰٬۰۰۰','treasury','green')}
+      ${stat('سود سال','۱۹۳٬۷۰۰٬۰۰۰','reports','amber')}
+    </div>
+    ${table()}
+  </div>`;
+}
+
+function appTop(){
+  return `<div class="app-top">
+    <div class="titles"><h3>داشبورد</h3><div class="sub">نمای کلی وضعیت مالی کسب‌وکار شما</div></div>
+    <div class="grow"></div>
+    <div class="pill">☀ ۱۴۰۵/۰۹/۱۷</div>
+    <button class="btn ghost">⋮</button>
+    <button class="btn primary">+ فاکتور فروش</button>
+  </div>`;
+}
+
+/* ---------- Variant A ---------- */
+function buildVertical(){
+  return `<div class="frame vertical">
+    <aside class="rail" id="railA"></aside>
+    <nav class="submenu" id="subA"></nav>
+    <main class="app-main">${appTop()}${content()}</main>
+  </div>`;
+}
+
+/* ---------- Variant B ---------- */
+function buildHorizontal(){
+  return `<div class="frame horizontal">
+    <div class="hz-top">
+      <div class="hz-brand"><div class="logo">د</div><div><b>دخل</b><span>سامانه حسابداری</span></div></div>
+      <div class="grow"></div>
+      <div class="clock">☀ ۱۴۰۵/۰۹/۱۷</div>
+      <div class="hz-avatar">م</div>
+    </div>
+    <div class="hz-primary" id="railB"></div>
+    <div class="hz-secondary" id="subB"></div>
+    <main class="app-main">
+      <div class="hz-crumb" id="crumbB">خانه <span>／</span> <b>داشبورد</b></div>
+      ${content()}
+    </main>
+  </div>`;
+}
+
+const stateA = {group:'sales', item:'invoices'};
+const stateB = {group:'sales', item:'invoices'};
+
+function renderA(){
+  const rail = document.getElementById('railA');
+  const sub = document.getElementById('subA');
+  if(!rail || !sub) return;
+  rail.innerHTML = `<div class="rail-brand">د</div>` + GROUPS.map(g => `
+    <button class="rail-btn ${g.id===stateA.group?'active':''}" data-group="${g.id}" title="${g.title}">
+      <span class="chip">${svg(g.icon)}</span><span>${g.title}</span>
+    </button>`).join('') + `<div class="rail-spacer"></div><div class="rail-user">م</div>`;
+
+  const group = GROUPS.find(g=>g.id===stateA.group) || GROUPS[0];
+  sub.innerHTML = `<div class="submenu-title">منوی اصلی</div>
+    <div class="submenu-group">${group.title}</div>` +
+    group.items.map(it => `
+      <button class="submenu-item ${it.id===stateA.item?'active':''}" data-item="${it.id}">
+        <span class="ico">${svg(it.icon,'icon-sm')}</span><span>${it.title}</span>
+      </button>`).join('') +
+    `<div class="submenu-foot">دسترسی سریع: Alt + ۱…۹</div>`;
+
+  rail.querySelectorAll('[data-group]').forEach(b => b.onclick = () => {
+    stateA.group = b.dataset.group;
+    stateA.item = (GROUPS.find(g=>g.id===stateA.group)||GROUPS[0]).items[0].id;
+    renderA();
+  });
+  sub.querySelectorAll('[data-item]').forEach(b => b.onclick = () => {
+    stateA.item = b.dataset.item;
+    renderA();
+  });
+}
+
+function renderB(){
+  const primary = document.getElementById('railB');
+  const secondary = document.getElementById('subB');
+  if(!primary || !secondary) return;
+  primary.innerHTML = GROUPS.map(g => `
+    <button class="hz-cat ${g.id===stateB.group?'active':''}" data-group="${g.id}">
+      ${svg(g.icon,'icon-sm')}<span>${g.title}</span>
+    </button>`).join('') + `<div class="grow"></div><div class="hz-search">⌕ جستجو…</div>`;
+
+  const group = GROUPS.find(g=>g.id===stateB.group) || GROUPS[0];
+  secondary.innerHTML = group.items.map(it => `
+    <button class="hz-item ${it.id===stateB.item?'active':''}" data-item="${it.id}">
+      ${svg(it.icon,'icon-sm')}<span>${it.title}</span>
+    </button>`).join('');
+
+  const crumb = document.getElementById('crumbB');
+  if (crumb) {
+    const active = group.items.find(i=>i.id===stateB.item) || group.items[0];
+    crumb.innerHTML = `${group.title} <span>／</span> <b>${active.title}</b>`;
+  }
+
+  primary.querySelectorAll('[data-group]').forEach(b => b.onclick = () => {
+    stateB.group = b.dataset.group;
+    stateB.item = (GROUPS.find(g=>g.id===stateB.group)||GROUPS[0]).items[0].id;
+    renderB();
+  });
+  secondary.querySelectorAll('[data-item]').forEach(b => b.onclick = () => {
+    stateB.item = b.dataset.item;
+    renderB();
+  });
+}
+
+document.getElementById('variants').innerHTML = `
+  <section class="variant">
+    <div class="variant-head"><span class="tag">گزینه ۱</span><h2>دو منویی عمودی</h2><span class="hint">ریل دسته‌ها + پنل زیرآیتم‌ها</span></div>
+    ${buildVertical()}
+  </section>
+  <section class="variant">
+    <div class="variant-head"><span class="tag">گزینه ۲</span><h2>افقی دو ردیفه</h2><span class="hint">دسته‌ها + زیرآیتم‌ها در بالای صفحه</span></div>
+    ${buildHorizontal()}
+  </section>`;
+
+renderA();
+renderB();
+</script>
+</body>
+</html>
