@@ -78,6 +78,12 @@ public sealed class Product
     public string? Notes { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.Now;
 
+    // انبار و موجودی
+    public bool TrackInventory { get; set; } = true;
+    public decimal StockQuantity { get; set; }
+    public decimal AverageCost { get; set; }
+    public decimal ReorderLevel { get; set; }
+
     public string Display => string.IsNullOrWhiteSpace(Code) ? Name : $"{Code} — {Name}";
     public string TypeName => IsService ? "خدمت" : "کالا";
     public string UnitName => string.IsNullOrWhiteSpace(Unit) ? "—" : Unit;
@@ -85,8 +91,45 @@ public sealed class Product
     public string PurchaseAccountDisplay => string.IsNullOrWhiteSpace(PurchaseAccountName) ? "—" : PurchaseAccountName;
     public string ActiveActionText => IsActive ? "غیرفعال" : "فعال‌سازی";
     public string StatusName => IsActive ? "فعال" : "غیرفعال";
+    public bool TracksStock => !IsService && TrackInventory;
+    public decimal StockValue => Math.Round(StockQuantity * AverageCost, 2);
+    public bool IsLowStock => TracksStock && StockQuantity <= ReorderLevel;
+    public bool IsOutOfStock => TracksStock && StockQuantity <= 0;
+    public string StockStatusName => !TracksStock ? "بدون انبار" : IsOutOfStock ? "ناموجود" : IsLowStock ? "کم‌موجود" : "موجود";
 
     public override string ToString() => Display;
+}
+
+public sealed class InventoryMovement
+{
+    public int Id { get; set; }
+    public DateTime MovementDate { get; set; } = DateTime.Today;
+    public int ProductId { get; set; }
+    public string ProductName { get; set; } = string.Empty;
+    public string ProductCode { get; set; } = string.Empty;
+    public InventoryMovementType Type { get; set; }
+    public decimal Quantity { get; set; }
+    public decimal UnitCost { get; set; }
+    public decimal TotalCost { get; set; }
+    public string SourceType { get; set; } = string.Empty;
+    public int? SourceId { get; set; }
+    public string? Description { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.Now;
+
+    public bool IsIn => Type == InventoryMovementType.In;
+    public decimal SignedQuantity => IsIn ? Quantity : -Quantity;
+    public string TypeName => IsIn ? "ورود" : "خروج";
+    public string DateText => MovementDate.ToString("yyyy/MM/dd");
+    public string SourceName => SourceType switch
+    {
+        "purchase" => "خرید",
+        "sale" => "فروش",
+        "sale_return" => "برگشت از فروش",
+        "purchase_return" => "برگشت از خرید",
+        "adjustment" => "اصلاح موجودی",
+        "opening" => "موجودی اولیه",
+        _ => "—"
+    };
 }
 
 public sealed class JournalEntry
@@ -140,12 +183,15 @@ public sealed class Invoice
     public int? BankAccountId { get; set; }
     public string? Description { get; set; }
     public decimal Subtotal { get; set; }
+    public decimal DiscountTotal { get; set; }
     public decimal TaxAmount { get; set; }
     public decimal Total { get; set; }
     public decimal PaidAmount { get; set; }
     public decimal Remaining => Math.Max(0, Total - PaidAmount);
     public InvoiceStatus Status { get; set; } = InvoiceStatus.Posted;
     public int? JournalEntryId { get; set; }
+    public bool IsReconciled { get; set; }
+    public DateTime? ReconciledAt { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.Now;
     public List<InvoiceLine> Lines { get; set; } = new();
     public List<InvoiceCashPayment> CashPayments { get; set; } = new();
@@ -173,6 +219,7 @@ public sealed class Invoice
     public decimal InstallmentAmount { get; set; }
 
     public bool IsSale => Type is InvoiceType.Sale or InvoiceType.SaleReturn;
+    public bool IsReturn => Type is InvoiceType.SaleReturn or InvoiceType.PurchaseReturn;
     public string TypeName => Type switch
     {
         InvoiceType.Sale => "فروش",
@@ -187,6 +234,7 @@ public sealed class Invoice
         PaymentType.Cheque => "چکی",
         PaymentType.Installment => "قسطی",
         PaymentType.Combined => "ترکیبی",
+        PaymentType.Credit => "نسیه",
         _ => "-"
     };
     public string StatusName => Status switch
@@ -354,6 +402,7 @@ public sealed class BankAccount
     public int Id { get; set; }
     public string Name { get; set; } = string.Empty;
     public string BankName { get; set; } = string.Empty;
+    public string? BankCode { get; set; }
     public string? AccountNumber { get; set; }
     public string? Branch { get; set; }
     public string? Iban { get; set; }
@@ -401,6 +450,8 @@ public sealed class CashTransaction
     public string? Description { get; set; }
     public string? Reference { get; set; }
     public int? JournalEntryId { get; set; }
+    public bool IsReconciled { get; set; }
+    public DateTime? ReconciledAt { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.Now;
 
     public string TypeName => Type switch
@@ -419,4 +470,90 @@ public sealed class CashTransaction
         PaymentMethod.Cheque => "چک",
         _ => "-"
     };
+}
+
+public sealed class Attachment
+{
+    public int Id { get; set; }
+    public string OwnerType { get; set; } = string.Empty;
+    public int OwnerId { get; set; }
+    public string FileName { get; set; } = string.Empty;
+    public string StoredPath { get; set; } = string.Empty;
+    public long SizeBytes { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.Now;
+    public string SizeText => SizeBytes switch
+    {
+        >= 1024 * 1024 => (SizeBytes / 1024d / 1024d).ToString("N1") + " مگابایت",
+        >= 1024 => (SizeBytes / 1024d).ToString("N0") + " کیلوبایت",
+        _ => SizeBytes + " بایت"
+    };
+    public string CreatedText => CreatedAt.ToString("yyyy/MM/dd HH:mm");
+}
+
+public sealed class AuditEntry
+{
+    public int Id { get; set; }
+    public DateTime OccurredAt { get; set; } = DateTime.Now;
+    public string Action { get; set; } = string.Empty;
+    public string EntityType { get; set; } = string.Empty;
+    public int? EntityId { get; set; }
+    public string? Description { get; set; }
+    public string TimeText => OccurredAt.ToString("yyyy/MM/dd HH:mm");
+    public string EntityTypeName => EntityType switch
+    {
+        "invoice" => "فاکتور",
+        "journal" => "سند حسابداری",
+        "party" => "شخص",
+        "product" => "کالا/خدمت",
+        "transaction" => "تراکنش",
+        "cheque" => "چک",
+        "installment" => "قسط",
+        "settings" => "تنظیمات",
+        "year" => "سال مالی",
+        "asset" => "دارایی ثابت",
+        "payroll" => "حقوق و دستمزد",
+        _ => EntityType
+    };
+}
+
+public sealed class FixedAsset
+{
+    public int Id { get; set; }
+    public string Code { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
+    public string? Category { get; set; }
+    public DateTime PurchaseDate { get; set; } = DateTime.Today;
+    public decimal Cost { get; set; }
+    public decimal SalvageValue { get; set; }
+    public int UsefulLifeMonths { get; set; } = 60;
+    public decimal AccumulatedDepreciation { get; set; }
+    public DateTime? LastDepreciationDate { get; set; }
+    public bool IsActive { get; set; } = true;
+    public string? Notes { get; set; }
+
+    public decimal MonthlyDepreciation => UsefulLifeMonths > 0
+        ? Math.Round((Cost - SalvageValue) / UsefulLifeMonths, 2)
+        : 0m;
+    public decimal DepreciableBase => Math.Max(0m, Cost - SalvageValue);
+    public decimal BookValue => Math.Max(0m, Cost - AccumulatedDepreciation);
+    public decimal RemainingDepreciation => Math.Max(0m, DepreciableBase - AccumulatedDepreciation);
+    public string StatusName => IsActive ? "فعال" : "غیرفعال";
+}
+
+public sealed class PayrollEntry
+{
+    public int Id { get; set; }
+    public DateTime PayDate { get; set; } = DateTime.Today;
+    public int PartyId { get; set; }
+    public string PartyName { get; set; } = string.Empty;
+    public decimal BaseSalary { get; set; }
+    public decimal Allowances { get; set; }
+    public decimal Deductions { get; set; }
+    public string? Description { get; set; }
+    public int? JournalEntryId { get; set; }
+
+    public decimal Gross => BaseSalary + Allowances;
+    public decimal Net => Gross - Deductions;
+    public string DateText => PayDate.ToString("yyyy/MM/dd");
+    public string NetText => Net.ToString("N0");
 }

@@ -32,7 +32,8 @@ public enum PaymentType
     Cash = 1,
     Cheque = 2,
     Installment = 3,
-    Combined = 4
+    Combined = 4,
+    Credit = 5
 }
 
 public enum InvoiceStatus
@@ -56,7 +57,11 @@ public enum JournalSource
     Invoice = 3,
     Transaction = 4,
     Cheque = 5,
-    Installment = 6
+    Installment = 6,
+    Closing = 7,
+    Depreciation = 8,
+    Payroll = 9,
+    Inventory = 10
 }
 
 public enum ChequeDirection
@@ -104,4 +109,10 @@ public enum PaymentMethod
     Cash = 1,
     Bank = 2,
     Cheque = 3
+}
+
+public enum InventoryMovementType
+{
+    In = 1,
+    Out = 2
 }

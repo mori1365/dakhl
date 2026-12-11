@@ -37,6 +37,19 @@ public static class PersianDateUtil
     public static DateTime EndOfMonth(DateTime date) =>
         StartOfMonth(date).AddMonths(1).AddDays(-1);
 
+    public static DateTime StartOfYear(DateTime date)
+    {
+        var year = Year(date);
+        return Calendar.ToDateTime(year, 1, 1, 0, 0, 0, 0);
+    }
+
+    public static DateTime EndOfYear(DateTime date)
+    {
+        var year = Year(date);
+        return Calendar.ToDateTime(year, 12, 1, 0, 0, 0, 0)
+            .AddMonths(1).AddDays(-1);
+    }
+
     public static (DateTime Start, DateTime End) MonthRange(int year, int month)
     {
         var start = Calendar.ToDateTime(year, month, 1, 0, 0, 0, 0);

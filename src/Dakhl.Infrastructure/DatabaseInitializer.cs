@@ -4,7 +4,7 @@ namespace Dakhl.Infrastructure;
 
 public sealed class DatabaseInitializer : IDatabaseInitializer
 {
-    private const int CurrentSchemaVersion = 3;
+    private const int CurrentSchemaVersion = 9;
 
     private static readonly Dictionary<string, string[]> MoneyColumns = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -19,11 +19,14 @@ public sealed class DatabaseInitializer : IDatabaseInitializer
         ["banks"] = ["opening_balance"],
         ["cashboxes"] = ["opening_balance"],
         ["parties"] = ["credit_limit", "opening_balance"],
-        ["products"] = ["sale_price", "purchase_price"],
+        ["products"] = ["sale_price", "purchase_price", "average_cost"],
         ["cheques"] = ["amount"],
         ["installment_plans"] = ["total_amount", "down_payment", "financed_amount"],
         ["installments"] = ["amount", "paid_amount"],
-        ["cash_transactions"] = ["amount"]
+        ["cash_transactions"] = ["amount"],
+        ["fixed_assets"] = ["cost", "salvage_value", "accumulated_depreciation"],
+        ["payroll_entries"] = ["base_salary", "allowances", "deductions"],
+        ["inventory_movements"] = ["unit_cost", "total_cost"]
     };
 
     private readonly SqliteDatabase _database;
@@ -96,6 +99,16 @@ public sealed class DatabaseInitializer : IDatabaseInitializer
         await EnsureColumnAsync(connection, "cheques", "deposit_bank_account_id", "INTEGER NULL");
         await EnsureColumnAsync(connection, "cheques", "settlement_journal_id", "INTEGER NULL");
         await EnsureColumnAsync(connection, "invoices", "deposit_bank_account_id", "INTEGER NULL");
+        await EnsureColumnAsync(connection, "products", "track_inventory", "INTEGER NOT NULL DEFAULT 1");
+        await EnsureColumnAsync(connection, "products", "stock_quantity", "REAL NOT NULL DEFAULT 0");
+        await EnsureColumnAsync(connection, "products", "average_cost", "INTEGER NOT NULL DEFAULT 0");
+        await EnsureColumnAsync(connection, "products", "reorder_level", "REAL NOT NULL DEFAULT 0");
+        await EnsureColumnAsync(connection, "banks", "bank_code", "TEXT NULL");
+        await EnsureColumnAsync(connection, "cash_transactions", "reconciled", "INTEGER NOT NULL DEFAULT 0");
+        await EnsureColumnAsync(connection, "cash_transactions", "reconciled_at", "TEXT NULL");
+        await ExecuteAsync(connection, "CREATE INDEX IF NOT EXISTS ix_cash_tx_reconciled ON cash_transactions(reconciled, tx_date);");
+        await ExecuteAsync(connection, "UPDATE products SET track_inventory=0 WHERE is_service=1;");
+        await BackfillBankCodesAsync(connection);
 
         // Version 2: monetary columns moved from REAL (Rial) to INTEGER (Rial x 100).
         if (await NeedsMoneyMigrationAsync(connection))
@@ -274,11 +287,52 @@ public sealed class DatabaseInitializer : IDatabaseInitializer
         }
 
         await SetSettingAsync(connection, "app_name", "دخل — سامانه حسابداری");
-        await SetSettingAsync(connection, "schema_version", "5");
+        await SetSettingAsync(connection, "schema_version", "7");
         await SetSettingAsync(connection, "vat_rate", "10");
+
+        await EnsureFeatureAccountsAsync(connection);
 
         if (seedDemoData)
             await SeedProductsAsync(connection);
+    }
+
+    /// <summary>
+    /// Adds accounts introduced by newer features to existing databases without
+    /// touching the rest of the chart of accounts.
+    /// </summary>
+    private static async Task EnsureFeatureAccountsAsync(SqliteConnection connection)
+    {
+        async Task EnsureAsync(string code, string name, AccountType type, string parentCode)
+        {
+            var exists = await ScalarAsync(connection,
+                "SELECT COUNT(*) FROM accounts WHERE code=$c", null, ("$c", code));
+            if (Convert.ToInt32(exists) > 0) return;
+
+            var parent = await ScalarAsync(connection,
+                "SELECT id FROM accounts WHERE code=$c", null, ("$c", parentCode));
+            if (parent is null) return;
+
+            var level = Convert.ToInt32(await ScalarAsync(connection,
+                "SELECT level FROM accounts WHERE code=$c", null, ("$c", parentCode)));
+
+            var cmd = connection.CreateCommand();
+            cmd.CommandText = """
+                INSERT INTO accounts(code, name, type, parent_id, level, is_postable, is_active, created_at)
+                VALUES($c, $n, $t, $p, $l, 1, 1, $d);
+                """;
+            cmd.Parameters.AddWithValue("$c", code);
+            cmd.Parameters.AddWithValue("$n", name);
+            cmd.Parameters.AddWithValue("$t", (int)type);
+            cmd.Parameters.AddWithValue("$p", Convert.ToInt32(parent));
+            cmd.Parameters.AddWithValue("$l", level + 1);
+            cmd.Parameters.AddWithValue("$d", SqliteRead.Iso(DateTime.Now));
+            await cmd.ExecuteNonQueryAsync();
+        }
+
+        await EnsureAsync("1104", "موجودی کالا", AccountType.Asset, "1100");
+        await EnsureAsync("1202", "استهلاک انباشته دارایی ثابت", AccountType.Asset, "1200");
+        await EnsureAsync("2105", "کسورات حقوق و دستمزد", AccountType.Liability, "2100");
+        await EnsureAsync("5101", "بهای تمام شده کالای فروش رفته", AccountType.Expense, "5000");
     }
 
     private static async Task SeedDefaultCashboxAsync(SqliteConnection connection, SqliteTransaction tx)
@@ -353,6 +407,82 @@ public sealed class DatabaseInitializer : IDatabaseInitializer
         await SetSettingAsync(connection, "products_seeded", "1");
     }
 
+    private static async Task BackfillBankCodesAsync(SqliteConnection connection)
+    {
+        // Only fills rows that have no code yet. Manual/unknown banks remain null.
+        var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["مرکزی"] = "markazi", ["central"] = "markazi", ["bank markazi"] = "markazi",
+            ["ملت"] = "mellat", ["mellat"] = "mellat",
+            ["ملی"] = "melli", ["melli"] = "melli", ["bmi"] = "melli",
+            ["سپه"] = "sepah", ["sepah"] = "sepah",
+            ["صادرات"] = "saderat", ["saderat"] = "saderat", ["bsi"] = "saderat",
+            ["تجارت"] = "tejarat", ["tejarat"] = "tejarat",
+            ["مسکن"] = "maskan", ["maskan"] = "maskan",
+            ["رفاه"] = "refah", ["رفاه کارگران"] = "refah", ["refah"] = "refah",
+            ["کشاورزی"] = "keshavarzi", ["keshavarzi"] = "keshavarzi",
+            ["صنعت و معدن"] = "sanatmadan", ["sanat o madan"] = "sanatmadan", ["sanatmadan"] = "sanatmadan",
+            ["توسعه صادرات"] = "edbi", ["edbi"] = "edbi",
+            ["توسعه تعاون"] = "tt", ["tt bank"] = "tt", ["tt"] = "tt",
+            ["قرض‌الحسنه مهر"] = "qmb", ["قرض الحسنه مهر"] = "qmb", ["مهر ایران"] = "qmb", ["mehr"] = "qmb", ["qmb"] = "qmb",
+            ["پست بانک"] = "postbank", ["post bank"] = "postbank", ["postbank"] = "postbank",
+            ["اقتصاد نوین"] = "enbank", ["en bank"] = "enbank", ["enbank"] = "enbank",
+            ["نوین"] = "enbank",
+            ["پارسیان"] = "parsian", ["parsian"] = "parsian",
+            ["پاسارگاد"] = "pasargad", ["pasargad"] = "pasargad", ["bpi"] = "pasargad",
+            ["کارآفرین"] = "karafarin", ["karafarin"] = "karafarin",
+            ["سامان"] = "saman", ["saman"] = "saman", ["sbp"] = "saman",
+            ["سینا"] = "sina", ["sina"] = "sina",
+            ["سرمایه"] = "sarmayeh", ["sarmayeh"] = "sarmayeh",
+            ["شهر"] = "shahr", ["city bank"] = "shahr", ["shahr"] = "shahr",
+            ["دی"] = "day", ["day"] = "day",
+            ["آینده"] = "ayandeh", ["ayandeh"] = "ayandeh",
+            ["گردشگری"] = "tourism", ["tourism"] = "tourism",
+            ["ایران زمین"] = "izbank", ["iranzamin"] = "izbank", ["izbank"] = "izbank",
+            ["خاورمیانه"] = "khavarmianeh", ["middle east"] = "khavarmianeh", ["khavarmianeh"] = "khavarmianeh",
+            ["ملل"] = "melal", ["melal"] = "melal",
+            ["قوامین"] = "ghavamin", ["ghavamin"] = "ghavamin",
+            ["بلو"] = "sb", ["بلوبانک"] = "sb", ["سامان بانک"] = "sb", ["blue"] = "sb", ["blu"] = "sb", ["sbank"] = "sb", ["sb"] = "sb",
+            ["بانکینو"] = "bankino", ["bankino"] = "bankino", ["neo"] = "bankino",
+            ["قرض‌الحسنه رسالت"] = "resalat", ["قرض الحسنه رسالت"] = "resalat", ["رسالت"] = "resalat", ["resalat"] = "resalat",
+        };
+
+        var select = connection.CreateCommand();
+        select.CommandText = "SELECT id, name, bank_name FROM banks WHERE bank_code IS NULL OR TRIM(bank_code) = '';";
+        var rows = new List<(long Id, string Name, string BankName)>();
+        await using (var r = await select.ExecuteReaderAsync())
+        {
+            while (await r.ReadAsync())
+            {
+                rows.Add((r.GetInt64(0),
+                    r.IsDBNull(1) ? "" : r.GetString(1),
+                    r.IsDBNull(2) ? "" : r.GetString(2)));
+            }
+        }
+
+        foreach (var row in rows)
+        {
+            var code = Resolve(row.BankName) ?? Resolve(row.Name);
+            if (code is null) continue;
+            var upd = connection.CreateCommand();
+            upd.CommandText = "UPDATE banks SET bank_code=$code WHERE id=$id;";
+            upd.Parameters.AddWithValue("$code", code);
+            upd.Parameters.AddWithValue("$id", row.Id);
+            await upd.ExecuteNonQueryAsync();
+        }
+
+        string? Resolve(string? value)
+        {
+            if (string.IsNullOrWhiteSpace(value)) return null;
+            var s = value.Trim();
+            if (map.TryGetValue(s, out var c)) return c;
+            const string prefix = "بانک ";
+            if (s.StartsWith(prefix, StringComparison.Ordinal)) s = s[prefix.Length..].Trim();
+            if (map.TryGetValue(s, out c)) return c;
+            return null;
+        }
+    }
+
     private static async Task EnsureColumnAsync(SqliteConnection connection, string table, string column, string definition)
     {
         var cmd = connection.CreateCommand();
@@ -417,12 +547,14 @@ public sealed class DatabaseInitializer : IDatabaseInitializer
         await AddAsync("1106", "مالیات بر ارزش افزوده خرید", AccountType.Asset, "1100", true);
         await AddAsync("1200", "دارایی‌های ثابت", AccountType.Asset, "1000", false);
         await AddAsync("1201", "تجهیزات و اموال", AccountType.Asset, "1200", true);
+        await AddAsync("1202", "استهلاک انباشته دارایی ثابت", AccountType.Asset, "1200", true);
         await AddAsync("2000", "بدهی‌ها", AccountType.Liability, null, false);
         await AddAsync("2100", "بدهی‌های جاری", AccountType.Liability, "2000", false);
         await AddAsync("2101", "حساب‌های پرداختنی", AccountType.Liability, "2100", true, "بدهی به تامین‌کنندگان");
         await AddAsync("2102", "مالیات بر ارزش افزوده فروش", AccountType.Liability, "2100", true);
         await AddAsync("2103", "حقوق و دستمزد پرداختنی", AccountType.Liability, "2100", true);
         await AddAsync("2104", "اسناد پرداختنی", AccountType.Liability, "2100", true);
+        await AddAsync("2105", "کسورات حقوق و دستمزد", AccountType.Liability, "2100", true);
         await AddAsync("3000", "سرمایه", AccountType.Equity, null, false);
         await AddAsync("3101", "سرمایه اولیه", AccountType.Equity, "3000", true);
         await AddAsync("3102", "سود و زیان انباشته", AccountType.Equity, "3000", true);
@@ -643,6 +775,7 @@ public sealed class DatabaseInitializer : IDatabaseInitializer
             created_at TEXT NOT NULL
         );
         CREATE INDEX IF NOT EXISTS ix_parties_name ON parties(name);
+        CREATE INDEX IF NOT EXISTS ix_parties_type_active ON parties(type, is_active);
 
         CREATE TABLE IF NOT EXISTS products(
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -656,6 +789,10 @@ public sealed class DatabaseInitializer : IDatabaseInitializer
             tax_rate REAL NOT NULL DEFAULT 0,
             is_service INTEGER NOT NULL DEFAULT 0,
             is_active INTEGER NOT NULL DEFAULT 1,
+            track_inventory INTEGER NOT NULL DEFAULT 1,
+            stock_quantity REAL NOT NULL DEFAULT 0,
+            average_cost INTEGER NOT NULL DEFAULT 0,
+            reorder_level REAL NOT NULL DEFAULT 0,
             sales_account_id INTEGER NULL REFERENCES accounts(id),
             purchase_account_id INTEGER NULL REFERENCES accounts(id),
             notes TEXT NULL,
@@ -663,6 +800,23 @@ public sealed class DatabaseInitializer : IDatabaseInitializer
         );
         CREATE INDEX IF NOT EXISTS ix_products_code ON products(code);
         CREATE INDEX IF NOT EXISTS ix_products_name ON products(name);
+        CREATE INDEX IF NOT EXISTS ix_products_active ON products(is_active);
+
+        CREATE TABLE IF NOT EXISTS inventory_movements(
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            movement_date TEXT NOT NULL,
+            product_id INTEGER NOT NULL REFERENCES products(id),
+            type INTEGER NOT NULL,
+            quantity REAL NOT NULL,
+            unit_cost INTEGER NOT NULL DEFAULT 0,
+            total_cost INTEGER NOT NULL DEFAULT 0,
+            source_type TEXT NOT NULL,
+            source_id INTEGER NULL,
+            description TEXT NULL,
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS ix_inventory_product_date ON inventory_movements(product_id, movement_date);
+        CREATE INDEX IF NOT EXISTS ix_inventory_source ON inventory_movements(source_type, source_id);
 
         CREATE TABLE IF NOT EXISTS journal_entries(
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -763,6 +917,7 @@ public sealed class DatabaseInitializer : IDatabaseInitializer
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             name TEXT NOT NULL,
             bank_name TEXT NOT NULL,
+            bank_code TEXT NULL,
             account_number TEXT NULL,
             branch TEXT NULL,
             iban TEXT NULL,
@@ -783,6 +938,8 @@ public sealed class DatabaseInitializer : IDatabaseInitializer
             notes TEXT NULL,
             created_at TEXT NOT NULL
         );
+        CREATE INDEX IF NOT EXISTS ix_banks_active ON banks(is_active);
+        CREATE INDEX IF NOT EXISTS ix_cashboxes_active ON cashboxes(is_active);
 
         CREATE TABLE IF NOT EXISTS cheques(
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -861,6 +1018,8 @@ public sealed class DatabaseInitializer : IDatabaseInitializer
             description TEXT NULL,
             reference TEXT NULL,
             journal_entry_id INTEGER NULL,
+            reconciled INTEGER NOT NULL DEFAULT 0,
+            reconciled_at TEXT NULL,
             created_at TEXT NOT NULL
         );
         CREATE INDEX IF NOT EXISTS ix_cash_tx_date ON cash_transactions(tx_date);
@@ -868,5 +1027,58 @@ public sealed class DatabaseInitializer : IDatabaseInitializer
         CREATE INDEX IF NOT EXISTS ix_cash_tx_party ON cash_transactions(party_id);
         CREATE INDEX IF NOT EXISTS ix_cash_tx_bank ON cash_transactions(bank_id);
         CREATE INDEX IF NOT EXISTS ix_cash_tx_cashbox ON cash_transactions(cashbox_id);
+
+        CREATE TABLE IF NOT EXISTS attachments(
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            owner_type TEXT NOT NULL,
+            owner_id INTEGER NOT NULL,
+            file_name TEXT NOT NULL,
+            stored_path TEXT NOT NULL,
+            size_bytes INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS ix_attachments_owner ON attachments(owner_type, owner_id);
+
+        CREATE TABLE IF NOT EXISTS audit_log(
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            occurred_at TEXT NOT NULL,
+            action TEXT NOT NULL,
+            entity_type TEXT NOT NULL,
+            entity_id INTEGER NULL,
+            description TEXT NULL
+        );
+        CREATE INDEX IF NOT EXISTS ix_audit_occurred ON audit_log(occurred_at);
+        CREATE INDEX IF NOT EXISTS ix_audit_entity ON audit_log(entity_type, entity_id);
+
+        CREATE TABLE IF NOT EXISTS fixed_assets(
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            code TEXT NOT NULL UNIQUE,
+            name TEXT NOT NULL,
+            category TEXT NULL,
+            purchase_date TEXT NOT NULL,
+            cost INTEGER NOT NULL DEFAULT 0,
+            salvage_value INTEGER NOT NULL DEFAULT 0,
+            useful_life_months INTEGER NOT NULL DEFAULT 60,
+            accumulated_depreciation INTEGER NOT NULL DEFAULT 0,
+            last_depreciation_date TEXT NULL,
+            is_active INTEGER NOT NULL DEFAULT 1,
+            notes TEXT NULL,
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS ix_fixed_assets_code ON fixed_assets(code);
+
+        CREATE TABLE IF NOT EXISTS payroll_entries(
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            pay_date TEXT NOT NULL,
+            party_id INTEGER NOT NULL REFERENCES parties(id),
+            base_salary INTEGER NOT NULL DEFAULT 0,
+            allowances INTEGER NOT NULL DEFAULT 0,
+            deductions INTEGER NOT NULL DEFAULT 0,
+            description TEXT NULL,
+            journal_entry_id INTEGER NULL,
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS ix_payroll_date ON payroll_entries(pay_date);
+        CREATE INDEX IF NOT EXISTS ix_payroll_party ON payroll_entries(party_id);
         """;
 }

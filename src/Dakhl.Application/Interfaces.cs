@@ -20,6 +20,12 @@ public interface IAccountService
     Task<List<TrialBalanceRow>> GetTrialBalanceAsync(DateTime? toDate = null);
     Task<ProfitLossReport> GetProfitLossAsync(DateTime fromDate, DateTime toDate);
     Task<BalanceSheetReport> GetBalanceSheetAsync(DateTime asOfDate);
+    Task<VatReport> GetVatReportAsync(DateTime fromDate, DateTime toDate);
+    Task<AgingReport> GetAgingReportAsync(DateTime asOfDate);
+    Task<SalesReport> GetSalesReportAsync(DateTime fromDate, DateTime toDate);
+    Task<CashFlowReport> GetCashFlowReportAsync(DateTime fromDate, DateTime toDate);
+    Task<GrossProfitReport> GetGrossProfitReportAsync(DateTime fromDate, DateTime toDate);
+    Task<ServiceResult<int>> CloseYearAsync(DateTime asOfDate);
 }
 
 public interface IPartyService
@@ -57,6 +63,7 @@ public interface IInvoiceService
     Task<Invoice?> GetByIdAsync(int id);
     Task<string> GetNextNumberAsync(InvoiceType type);
     Task<ServiceResult<int>> CreateAsync(Invoice invoice);
+    Task<ServiceResult> UpdateAsync(Invoice invoice);
     Task<ServiceResult> CancelAsync(int id);
     Task<ServiceResult> DeleteAsync(int id);
     Task<ServiceResult> UpdateHeaderAsync(int id, DateTime? dueDate, string? description);
@@ -99,6 +106,7 @@ public interface ITreasuryService
     Task<ServiceResult> CreateExpenseAsync(int expenseAccountId, int? cashboxId, int? bankId, decimal amount, DateTime date, string description);
     Task<ServiceResult<int>> UpdateManualAsync(CashTransaction transaction);
     Task<ServiceResult> DeleteTransactionAsync(int id);
+    Task<ServiceResult> SetTransactionReconciledAsync(int transactionId, bool reconciled);
     Task<ServiceResult> DeleteBankAsync(int id);
     Task<ServiceResult> DeleteCashboxAsync(int id);
 }
@@ -135,4 +143,56 @@ public interface IMaintenanceService
     Task<BackupMaintenanceResult> RunStartupMaintenanceAsync();
     Task<ServiceResult> CheckIntegrityAsync();
     int PruneBackups(int keep);
+}
+
+public interface ISyncService
+{
+    Task<SyncSettings> GetSettingsAsync();
+    Task<ServiceResult> SaveSettingsAsync(SyncSettings settings);
+    Task<SyncStatus> GetStatusAsync();
+    Task<ServiceResult> TestConnectionAsync(SyncSettings settings);
+    Task<ServiceResult<string>> PushAsync(string prefix = "sync", bool force = false);
+    Task<ServiceResult<string>> PullAsync(bool force = false);
+    Task<ServiceResult> SyncOnStartupAsync();
+    Task<ServiceResult> OnExitAsync();
+}
+
+public interface IAttachmentService
+{
+    Task<List<Attachment>> GetAsync(string ownerType, int ownerId);
+    Task<ServiceResult<int>> AddAsync(string ownerType, int ownerId, string sourcePath);
+    Task<ServiceResult> DeleteAsync(int id);
+}
+
+public interface IAuditService
+{
+    Task LogAsync(string action, string entityType, int? entityId, string description);
+    Task<List<AuditEntry>> GetAsync(DateTime? fromDate = null, DateTime? toDate = null,
+        string? search = null, int limit = 500);
+}
+
+public interface IFixedAssetService
+{
+    Task<List<FixedAsset>> GetAllAsync(string? search = null, bool includeInactive = false);
+    Task<FixedAsset?> GetByIdAsync(int id);
+    Task<string> GetNextCodeAsync();
+    Task<ServiceResult<int>> SaveAsync(FixedAsset asset);
+    Task<ServiceResult> DeleteAsync(int id);
+    Task<ServiceResult<decimal>> RunDepreciationAsync(DateTime periodDate);
+}
+
+public interface IPayrollService
+{
+    Task<List<PayrollEntry>> GetAllAsync(DateTime? fromDate = null, DateTime? toDate = null, string? search = null);
+    Task<ServiceResult<int>> SaveAsync(PayrollEntry entry);
+    Task<ServiceResult> DeleteAsync(int id);
+}
+
+public interface IInventoryService
+{
+    Task<List<Product>> GetStockAsync(string? search = null, bool includeZero = false, bool includeInactive = false);
+    Task<List<InventoryMovement>> GetMovementsAsync(int? productId = null, DateTime? fromDate = null,
+        DateTime? toDate = null, string? search = null, int limit = 500);
+    Task<decimal> GetStockQuantityAsync(int productId);
+    Task<ServiceResult> AdjustAsync(int productId, decimal countedQuantity, DateTime date, string? reason);
 }

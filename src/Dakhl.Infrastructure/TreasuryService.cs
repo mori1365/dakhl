@@ -77,9 +77,9 @@ public sealed class TreasuryService : ITreasuryService
             var cmd = c.CreateCommand();
             cmd.Transaction = tx;
             cmd.CommandText = """
-                INSERT INTO banks(name, bank_name, account_number, branch, iban, gl_account_id,
+                INSERT INTO banks(name, bank_name, bank_code, account_number, branch, iban, gl_account_id,
                     opening_balance, is_active, notes, created_at)
-                VALUES($name, $bank, $account, $branch, $iban, $gl, $opening, $active, $notes, $created);
+                VALUES($name, $bank, $code, $account, $branch, $iban, $gl, $opening, $active, $notes, $created);
                 SELECT last_insert_rowid();
                 """;
             AddBankParameters(cmd, bank);
@@ -103,7 +103,7 @@ public sealed class TreasuryService : ITreasuryService
             var cmd = c.CreateCommand();
             cmd.Transaction = tx;
             cmd.CommandText = """
-                UPDATE banks SET name=$name, bank_name=$bank, account_number=$account, branch=$branch,
+                UPDATE banks SET name=$name, bank_name=$bank, bank_code=$code, account_number=$account, branch=$branch,
                     iban=$iban, opening_balance=$opening, is_active=$active, notes=$notes WHERE id=$id;
                 UPDATE accounts SET name=$name WHERE id=$gl;
                 """;
@@ -174,6 +174,7 @@ public sealed class TreasuryService : ITreasuryService
     {
         cmd.Parameters.AddWithValue("$name", bank.Name.Trim());
         cmd.Parameters.AddWithValue("$bank", bank.BankName.Trim());
+        cmd.Parameters.AddWithValue("$code", string.IsNullOrWhiteSpace(bank.BankCode) ? DBNull.Value : bank.BankCode.Trim());
         cmd.Parameters.AddWithValue("$account", (object?)bank.AccountNumber ?? DBNull.Value);
         cmd.Parameters.AddWithValue("$branch", (object?)bank.Branch ?? DBNull.Value);
         cmd.Parameters.AddWithValue("$iban", (object?)bank.Iban ?? DBNull.Value);
@@ -277,19 +278,88 @@ public sealed class TreasuryService : ITreasuryService
 
         await using var c = await _database.OpenAsync();
         await using var tx = (SqliteTransaction)await c.BeginTransactionAsync();
+        try
+        {
+            await FiscalLock.EnsureOpenAsync(c, transaction.TransactionDate, "ثبت تراکنش");
+        }
+        catch (InvalidOperationException ex)
+        {
+            return ServiceResult<int>.Fail(ex.Message);
+        }
         var account = await TreasuryWriter.ResolveCashAccountAsync(c, tx, transaction.CashboxId, transaction.BankAccountId);
         if (account is null) return ServiceResult<int>.Fail("حساب صندوق/بانک معتبر نیست.");
 
+        int? invoiceId = transaction.InvoiceId is > 0 ? transaction.InvoiceId : null;
+        string? invoiceNumber = null;
+        InvoiceType? invoiceType = null;
+        if (invoiceId is int iid)
+        {
+            var q = c.CreateCommand();
+            q.Transaction = tx;
+            q.CommandText = "SELECT number, party_id, invoice_type, status, total, paid_amount FROM invoices WHERE id=$id";
+            q.Parameters.AddWithValue("$id", iid);
+            string? number = null;
+            int partyId = 0;
+            InvoiceType type = InvoiceType.Sale;
+            InvoiceStatus status = InvoiceStatus.Posted;
+            decimal total = 0m, paid = 0m;
+            var found = false;
+            await using (var r = await q.ExecuteReaderAsync())
+            {
+                if (await r.ReadAsync())
+                {
+                    found = true;
+                    number = SqliteRead.Str(r, "number", "");
+                    partyId = SqliteRead.Int(r, "party_id");
+                    type = (InvoiceType)SqliteRead.Int(r, "invoice_type");
+                    status = (InvoiceStatus)SqliteRead.Int(r, "status");
+                    total = SqliteRead.Money(r, "total");
+                    paid = SqliteRead.Money(r, "paid_amount");
+                }
+            }
+            if (!found) return ServiceResult<int>.Fail("فاکتور انتخاب‌شده یافت نشد.");
+            if (status != InvoiceStatus.Posted) return ServiceResult<int>.Fail("فاکتور لغو شده قابل تسویه نیست.");
+            if (partyId != transaction.PartyId) return ServiceResult<int>.Fail("طرف حساب فاکتور با این تراکنش یکسان نیست.");
+            var expected = type is InvoiceType.Sale or InvoiceType.PurchaseReturn
+                ? CashTransactionType.Receipt : CashTransactionType.Payment;
+            if (transaction.Type != expected)
+                return ServiceResult<int>.Fail("نوع تراکنش با نوع فاکتور هم‌خوان نیست.");
+            if (transaction.Amount > total - paid + 0.01m)
+                return ServiceResult<int>.Fail("مبلغ از مانده فاکتور بیشتر است.");
+            invoiceNumber = number;
+            invoiceType = type;
+        }
+
+        var defaultKind = transaction.Type == CashTransactionType.Receipt ? "دریافت" : "پرداخت";
         var desc = string.IsNullOrWhiteSpace(transaction.Description)
-            ? $"{(transaction.Type == CashTransactionType.Receipt ? "دریافت" : "پرداخت")} دستی"
+            ? $"{(invoiceNumber is null ? $"{defaultKind} دستی" : $"{defaultKind} بابت فاکتور {invoiceNumber}")}"
             : transaction.Description!;
         (int TxId, int JournalId) result;
+        var counterCode = invoiceType switch
+        {
+            InvoiceType.PurchaseReturn => "2101",
+            InvoiceType.SaleReturn => "1103",
+            _ => null
+        };
         if (transaction.Type == CashTransactionType.Receipt)
             result = await TreasuryWriter.ReceiveAsync(c, tx, transaction.TransactionDate, transaction.PartyId.Value,
-                transaction.Amount, account, null, null, null, desc, JournalSource.Transaction, null);
+                transaction.Amount, account, invoiceId, null, null, desc, JournalSource.Transaction, null,
+                counterAccountCode: counterCode ?? "1103");
         else
             result = await TreasuryWriter.PayAsync(c, tx, transaction.TransactionDate, transaction.PartyId.Value,
-                transaction.Amount, account, null, null, null, desc, JournalSource.Transaction, null);
+                transaction.Amount, account, invoiceId, null, null, desc, JournalSource.Transaction, null,
+                counterAccountCode: counterCode ?? "2101");
+
+        if (invoiceId is int settledInvoice)
+        {
+            var updateInvoice = c.CreateCommand();
+            updateInvoice.Transaction = tx;
+            updateInvoice.CommandText = "UPDATE invoices SET paid_amount = MIN(total, paid_amount + $amount) WHERE id=$id";
+            updateInvoice.Parameters.AddWithValue("$amount", Money.Param(transaction.Amount));
+            updateInvoice.Parameters.AddWithValue("$id", settledInvoice);
+            await updateInvoice.ExecuteNonQueryAsync();
+        }
+
         await tx.CommitAsync();
         return ServiceResult<int>.Ok(result.TxId);
     }
@@ -304,6 +374,14 @@ public sealed class TreasuryService : ITreasuryService
 
         await using var c = await _database.OpenAsync();
         await using var tx = (SqliteTransaction)await c.BeginTransactionAsync();
+        try
+        {
+            await FiscalLock.EnsureOpenAsync(c, date, "ثبت انتقال");
+        }
+        catch (InvalidOperationException ex)
+        {
+            return ServiceResult.Fail(ex.Message);
+        }
         var from = await TreasuryWriter.ResolveCashAccountAsync(c, tx, fromCashboxId, fromBankId);
         var to = await TreasuryWriter.ResolveCashAccountAsync(c, tx, toCashboxId, toBankId);
         if (from is null || to is null) return ServiceResult.Fail("حساب مبدأ یا مقصد معتبر نیست.");
@@ -354,6 +432,15 @@ public sealed class TreasuryService : ITreasuryService
         }
         if (old.InvoiceId is not null || old.ChequeId is not null || old.InstallmentId is not null)
             return ServiceResult<int>.Fail("تراکنش مرتبط با فاکتور، چک یا قسط قابل ویرایش نیست.");
+
+        try
+        {
+            await FiscalLock.EnsureOpenAsync(c, old.TransactionDate, "ویرایش تراکنش");
+        }
+        catch (InvalidOperationException ex)
+        {
+            return ServiceResult<int>.Fail(ex.Message);
+        }
 
         if (journalId is int jid && journalStatus == 1)
         {
@@ -410,22 +497,36 @@ public sealed class TreasuryService : ITreasuryService
         var q = c.CreateCommand();
         q.Transaction = tx;
         q.CommandText = """
-            SELECT t.*, e.status AS journal_status FROM cash_transactions t
+            SELECT t.*, e.status AS journal_status, e.source_type AS journal_source
+            FROM cash_transactions t
             LEFT JOIN journal_entries e ON e.id=t.journal_entry_id WHERE t.id=$id;
             """;
         q.Parameters.AddWithValue("$id", id);
         CashTransaction? row = null;
         int? journalId = null;
         int journalStatus = 0;
+        int journalSource = 0;
         await using (var r = await q.ExecuteReaderAsync())
         {
             if (!await r.ReadAsync()) return ServiceResult.Fail("تراکنش یافت نشد.");
             row = Mappers.CashTransaction(r);
             journalId = row.JournalEntryId;
             journalStatus = SqliteRead.IntNull(r, "journal_status") ?? 0;
+            journalSource = SqliteRead.IntNull(r, "journal_source") ?? 0;
         }
-        if (row.InvoiceId is not null || row.ChequeId is not null || row.InstallmentId is not null)
-            return ServiceResult.Fail("تراکنش مرتبط با فاکتور، چک یا قسط قابل حذف نیست.");
+        if (row.ChequeId is not null || row.InstallmentId is not null)
+            return ServiceResult.Fail("تراکنش مرتبط با چک یا قسط قابل حذف نیست.");
+        if (row.InvoiceId is not null && journalSource != (int)JournalSource.Transaction)
+            return ServiceResult.Fail("تراکنش مرتبط با فاکتور قابل حذف نیست.");
+
+        try
+        {
+            await FiscalLock.EnsureOpenAsync(c, row!.TransactionDate, "حذف تراکنش");
+        }
+        catch (InvalidOperationException ex)
+        {
+            return ServiceResult.Fail(ex.Message);
+        }
 
         if (journalId is int jid && journalStatus == 1)
         {
@@ -458,10 +559,33 @@ public sealed class TreasuryService : ITreasuryService
         del.CommandText = "DELETE FROM cash_transactions WHERE id=$id";
         del.Parameters.AddWithValue("$id", id);
         await del.ExecuteNonQueryAsync();
+
+        if (row.InvoiceId is int invoiceId)
+        {
+            var rollback = c.CreateCommand();
+            rollback.Transaction = tx;
+            rollback.CommandText = "UPDATE invoices SET paid_amount = MAX(0, paid_amount - $amount) WHERE id=$id";
+            rollback.Parameters.AddWithValue("$amount", Money.Param(row.Amount));
+            rollback.Parameters.AddWithValue("$id", invoiceId);
+            await rollback.ExecuteNonQueryAsync();
+        }
+
         await tx.CommitAsync();
         return ServiceResult.Ok();
     }
 
+    public async Task<ServiceResult> SetTransactionReconciledAsync(int transactionId, bool reconciled)
+    {
+        await using var c = await _database.OpenAsync();
+        var cmd = c.CreateCommand();
+        cmd.CommandText = "UPDATE cash_transactions SET reconciled=$r, reconciled_at=$at WHERE id=$id;";
+        cmd.Parameters.AddWithValue("$r", reconciled ? 1 : 0);
+        cmd.Parameters.AddWithValue("$at", reconciled ? (object)SqliteRead.Iso(DateTime.Now) : DBNull.Value);
+        cmd.Parameters.AddWithValue("$id", transactionId);
+        var rows = await cmd.ExecuteNonQueryAsync();
+        if (rows == 0) return ServiceResult.Fail("تراکنش یافت نشد.");
+        return ServiceResult.Ok();
+    }
     public async Task<ServiceResult> DeleteBankAsync(int id)
     {
         await using var c = await _database.OpenAsync();
@@ -545,6 +669,14 @@ public sealed class TreasuryService : ITreasuryService
 
         await using var c = await _database.OpenAsync();
         await using var tx = (SqliteTransaction)await c.BeginTransactionAsync();
+        try
+        {
+            await FiscalLock.EnsureOpenAsync(c, date, "ثبت هزینه");
+        }
+        catch (InvalidOperationException ex)
+        {
+            return ServiceResult.Fail(ex.Message);
+        }
         var account = await TreasuryWriter.ResolveCashAccountAsync(c, tx, cashboxId, bankId);
         if (account is null) return ServiceResult.Fail("حساب پرداخت معتبر نیست.");
 

@@ -23,6 +23,8 @@ internal static class LedgerWriter
         string? number = null,
         CancellationToken ct = default)
     {
+        await FiscalLock.EnsureOpenAsync(connection, date, "ثبت سند", ct);
+
         var rows = lines
             .Select(x => x with { Debit = Money.Round(x.Debit), Credit = Money.Round(x.Credit) })
             .ToList();

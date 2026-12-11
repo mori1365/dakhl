@@ -160,6 +160,51 @@ public sealed class BackupMaintenanceResult
     public string? Error { get; set; }
 }
 
+public sealed class SyncSettings
+{
+    public bool Enabled { get; set; }
+    public string Owner { get; set; } = string.Empty;
+    public string Repository { get; set; } = string.Empty;
+    public string Branch { get; set; } = "main";
+    public string DataPath { get; set; } = "backups/dakhl-latest.db.dkbak";
+    public bool AutoPushOnExit { get; set; } = true;
+    public bool AutoPullOnStartup { get; set; } = true;
+
+    /// <summary>Only kept in memory; persisted outside the database via DPAPI.</summary>
+    public string Token { get; set; } = string.Empty;
+
+    /// <summary>Passphrase used to encrypt backups before uploading them.</summary>
+    public string Password { get; set; } = string.Empty;
+
+    public bool HasToken => !string.IsNullOrWhiteSpace(Token);
+    public bool HasPassword => !string.IsNullOrWhiteSpace(Password);
+
+    public bool IsConfigured =>
+        !string.IsNullOrWhiteSpace(Owner) &&
+        !string.IsNullOrWhiteSpace(Repository) &&
+        !string.IsNullOrWhiteSpace(Branch) &&
+        !string.IsNullOrWhiteSpace(DataPath) &&
+        HasToken &&
+        HasPassword;
+
+    public SyncSettings Clone() => (SyncSettings)MemberwiseClone();
+}
+
+public sealed class SyncStatus
+{
+    public DateTimeOffset? LastSyncAt { get; set; }
+    public string LastCommit { get; set; } = string.Empty;
+    public string LastError { get; set; } = string.Empty;
+
+    public string LastSyncText => LastSyncAt is null
+        ? "هنوز همگام‌سازی انجام نشده است."
+        : "آخرین همگام‌سازی: " + LastSyncAt.Value.ToLocalTime().ToString("yyyy/MM/dd HH:mm");
+
+    public string CommitText => string.IsNullOrWhiteSpace(LastCommit)
+        ? string.Empty
+        : "کامیت: " + (LastCommit.Length > 7 ? LastCommit[..7] : LastCommit);
+}
+
 public sealed class ProductStatementRow
 {
     public DateTime Date { get; set; }
@@ -200,6 +245,109 @@ public sealed class BalanceSheetReport
     public List<TrialBalanceRow> EquityAccounts { get; set; } = new();
 }
 
+public sealed class VatReport
+{
+    public DateTime FromDate { get; set; }
+    public DateTime ToDate { get; set; }
+    public decimal OutputTax { get; set; }
+    public decimal InputTax { get; set; }
+    public decimal Payable => OutputTax - InputTax;
+    public decimal SalesBase { get; set; }
+    public decimal PurchaseBase { get; set; }
+    public List<VatRow> Rows { get; set; } = new();
+}
+
+public sealed class VatRow
+{
+    public DateTime Date { get; set; }
+    public string Number { get; set; } = string.Empty;
+    public InvoiceType Type { get; set; }
+    public string? PartyName { get; set; }
+    public decimal BaseAmount { get; set; }
+    public decimal TaxAmount { get; set; }
+    public bool IsOutput => Type is InvoiceType.Sale or InvoiceType.SaleReturn;
+    public bool IsReturn => Type is InvoiceType.SaleReturn or InvoiceType.PurchaseReturn;
+    public decimal SignedTax => IsReturn ? -TaxAmount : TaxAmount;
+    public string TypeName => Type switch
+    {
+        InvoiceType.Sale => "فروش",
+        InvoiceType.Purchase => "خرید",
+        InvoiceType.SaleReturn => "برگشت از فروش",
+        InvoiceType.PurchaseReturn => "برگشت از خرید",
+        _ => "-"
+    };
+    public string KindName => IsOutput ? "مالیات فروش (خروجی)" : "مالیات خرید (ورودی)";
+    public string DateText => Date.ToString("yyyy/MM/dd");
+}
+
+public sealed class AgingReport
+{
+    public DateTime AsOfDate { get; set; }
+    public List<AgingRow> Receivables { get; set; } = new();
+    public List<AgingRow> Payables { get; set; } = new();
+    public decimal ReceivableTotal => Receivables.Sum(x => x.Total);
+    public decimal PayableTotal => Payables.Sum(x => x.Total);
+    public decimal Net => ReceivableTotal - PayableTotal;
+}
+
+public sealed class AgingRow
+{
+    public int PartyId { get; set; }
+    public string PartyName { get; set; } = string.Empty;
+    public decimal Current { get; set; }
+    public decimal Days1To30 { get; set; }
+    public decimal Days31To60 { get; set; }
+    public decimal Days61To90 { get; set; }
+    public decimal Over90 { get; set; }
+    public decimal Total => Current + Days1To30 + Days31To60 + Days61To90 + Over90;
+}
+
+public sealed class SalesReport
+{
+    public DateTime FromDate { get; set; }
+    public DateTime ToDate { get; set; }
+    public decimal TotalSales { get; set; }
+    public decimal TotalReturns { get; set; }
+    public decimal NetSales => TotalSales - TotalReturns;
+    public decimal TotalTax { get; set; }
+    public int InvoiceCount { get; set; }
+    public List<SalesReportRow> ByProduct { get; set; } = new();
+    public List<SalesReportRow> ByCustomer { get; set; } = new();
+}
+
+public sealed class SalesReportRow
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public decimal Quantity { get; set; }
+    public decimal NetAmount { get; set; }
+    public decimal Tax { get; set; }
+    public decimal Total => NetAmount + Tax;
+}
+
+public sealed class CashFlowReport
+{
+    public DateTime FromDate { get; set; }
+    public DateTime ToDate { get; set; }
+    public decimal Inflow { get; set; }
+    public decimal Outflow { get; set; }
+    public decimal Net => Inflow - Outflow;
+    public List<CashFlowRow> Rows { get; set; } = new();
+}
+
+public sealed class CashFlowRow
+{
+    public DateTime Date { get; set; }
+    public string Number { get; set; } = string.Empty;
+    public bool IsInflow { get; set; }
+    public string PartyName { get; set; } = string.Empty;
+    public string AccountName { get; set; } = string.Empty;
+    public string Description { get; set; } = string.Empty;
+    public decimal Inflow { get; set; }
+    public decimal Outflow { get; set; }
+    public string DateText => Date.ToString("yyyy/MM/dd");
+}
+
 public sealed class TreasuryBalances
 {
     public decimal CashTotal { get; set; }
@@ -224,4 +372,25 @@ public sealed class ChequeSummary
     public decimal IssuedPendingAmount { get; set; }
     public int OverdueCount { get; set; }
     public decimal ClearedAmount { get; set; }
+}
+
+public sealed class GrossProfitReport
+{
+    public DateTime FromDate { get; set; }
+    public DateTime ToDate { get; set; }
+    public List<GrossProfitRow> Rows { get; set; } = new();
+    public decimal TotalRevenue => Rows.Sum(x => x.Revenue);
+    public decimal TotalCogs => Rows.Sum(x => x.Cogs);
+    public decimal TotalProfit => Rows.Sum(x => x.GrossProfit);
+}
+
+public sealed class GrossProfitRow
+{
+    public int ProductId { get; set; }
+    public string ProductName { get; set; } = "";
+    public decimal Quantity { get; set; }
+    public decimal Revenue { get; set; }
+    public decimal Cogs { get; set; }
+    public decimal GrossProfit => Revenue - Cogs;
+    public decimal MarginPercent => Revenue == 0 ? 0 : Math.Round(GrossProfit * 100m / Revenue, 1);
 }

@@ -93,9 +93,10 @@ public sealed class ProductService : IProductService
         {
             cmd.CommandText = """
                 INSERT INTO products(code, name, unit, category, barcode, sale_price, purchase_price, tax_rate,
-                    is_service, is_active, sales_account_id, purchase_account_id, notes, created_at)
+                    is_service, is_active, track_inventory, reorder_level, sales_account_id, purchase_account_id,
+                    notes, created_at)
                 VALUES($code, $name, $unit, $category, $barcode, $sale, $purchase, $tax, $service, $active,
-                    $sales, $purchaseAccount, $notes, $created);
+                    $track, $reorder, $sales, $purchaseAccount, $notes, $created);
                 SELECT last_insert_rowid();
                 """;
             cmd.Parameters.AddWithValue("$created", SqliteRead.Iso(DateTime.Now));
@@ -105,7 +106,8 @@ public sealed class ProductService : IProductService
             cmd.CommandText = """
                 UPDATE products SET code=$code, name=$name, unit=$unit, category=$category, barcode=$barcode,
                     sale_price=$sale, purchase_price=$purchase, tax_rate=$tax, is_service=$service,
-                    is_active=$active, sales_account_id=$sales, purchase_account_id=$purchaseAccount, notes=$notes
+                    is_active=$active, track_inventory=$track, reorder_level=$reorder,
+                    sales_account_id=$sales, purchase_account_id=$purchaseAccount, notes=$notes
                 WHERE id=$id;
                 SELECT $id;
                 """;
@@ -122,6 +124,8 @@ public sealed class ProductService : IProductService
         cmd.Parameters.AddWithValue("$tax", (double)product.TaxRate);
         cmd.Parameters.AddWithValue("$service", product.IsService ? 1 : 0);
         cmd.Parameters.AddWithValue("$active", product.IsActive ? 1 : 0);
+        cmd.Parameters.AddWithValue("$track", product.IsService ? 0 : (product.TrackInventory ? 1 : 0));
+        cmd.Parameters.AddWithValue("$reorder", (double)Math.Max(0, product.ReorderLevel));
         cmd.Parameters.AddWithValue("$sales", (object?)product.SalesAccountId ?? DBNull.Value);
         cmd.Parameters.AddWithValue("$purchaseAccount", (object?)product.PurchaseAccountId ?? DBNull.Value);
         cmd.Parameters.AddWithValue("$notes", (object?)product.Notes ?? DBNull.Value);
@@ -194,6 +198,12 @@ public sealed class ProductService : IProductService
         used.Parameters.AddWithValue("$id", id);
         if (Convert.ToInt32(await used.ExecuteScalarAsync()) > 0)
             return ServiceResult.Fail("این کالا در فاکتورها استفاده شده و قابل حذف نیست؛ می‌توانید آن را غیرفعال کنید.");
+
+        var moved = c.CreateCommand();
+        moved.CommandText = "SELECT COUNT(*) FROM inventory_movements WHERE product_id=$id";
+        moved.Parameters.AddWithValue("$id", id);
+        if (Convert.ToInt32(await moved.ExecuteScalarAsync()) > 0)
+            return ServiceResult.Fail("این کالا گردش انبار دارد و قابل حذف نیست؛ می‌توانید آن را غیرفعال کنید.");
 
         var cmd = c.CreateCommand();
         cmd.CommandText = "DELETE FROM products WHERE id=$id";

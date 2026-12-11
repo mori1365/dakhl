@@ -76,14 +76,15 @@ internal static class TreasuryWriter
     public static async Task<(int TxId, int JournalId)> ReceiveAsync(
         SqliteConnection c, SqliteTransaction tx, DateTime date, int partyId, decimal amount,
         CashAccountRef account, int? invoiceId, int? chequeId, int? installmentId,
-        string description, JournalSource source, int? sourceId, int? counterCashboxId = null, int? counterBankId = null)
+        string description, JournalSource source, int? sourceId, int? counterCashboxId = null,
+        int? counterBankId = null, string counterAccountCode = "1103")
     {
-        var ar = await AccountIdAsync(c, tx, "1103");
+        var counter = await AccountIdAsync(c, tx, counterAccountCode);
         var journalId = await LedgerWriter.PostAsync(c, tx, date, description, source, sourceId,
             new[]
             {
                 new LedgerLineData(account.GlAccountId, amount, 0m, null, description),
-                new LedgerLineData(ar, 0m, amount, partyId, description)
+                new LedgerLineData(counter, 0m, amount, partyId, description)
             });
         var txId = await InsertTransactionAsync(c, tx, date, CashTransactionType.Receipt, account.Method,
             partyId, invoiceId, chequeId, installmentId, account, counterCashboxId, counterBankId,
@@ -94,13 +95,13 @@ internal static class TreasuryWriter
     public static async Task<(int TxId, int JournalId)> PayAsync(
         SqliteConnection c, SqliteTransaction tx, DateTime date, int partyId, decimal amount,
         CashAccountRef account, int? invoiceId, int? chequeId, int? installmentId,
-        string description, JournalSource source, int? sourceId)
+        string description, JournalSource source, int? sourceId, string counterAccountCode = "2101")
     {
-        var ap = await AccountIdAsync(c, tx, "2101");
+        var counter = await AccountIdAsync(c, tx, counterAccountCode);
         var journalId = await LedgerWriter.PostAsync(c, tx, date, description, source, sourceId,
             new[]
             {
-                new LedgerLineData(ap, amount, 0m, partyId, description),
+                new LedgerLineData(counter, amount, 0m, partyId, description),
                 new LedgerLineData(account.GlAccountId, 0m, amount, null, description)
             });
         var txId = await InsertTransactionAsync(c, tx, date, CashTransactionType.Payment, account.Method,

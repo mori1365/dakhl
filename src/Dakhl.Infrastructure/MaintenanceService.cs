@@ -11,15 +11,20 @@ public sealed class MaintenanceService : IMaintenanceService
         "installments", "installment_plans", "cash_transactions", "invoice_cash_payments",
         "invoice_lines", "cheques", "invoices", "journal_lines", "journal_entries",
         "products", "parties", "banks", "cashboxes", "accounts",
-        "document_sequences", "app_settings"
+        "document_sequences", "app_settings", "attachments", "audit_log",
+        "fixed_assets", "payroll_entries", "inventory_movements"
     };
 
     private static readonly HashSet<string> AllowedSettingKeys = new(StringComparer.OrdinalIgnoreCase)
     {
         "company_name", "company_phone", "company_economic_code",
-        "company_address", "invoice_footer",
+        "company_address", "invoice_footer", "company_logo",
         "auto_backup_enabled", "backup_retention", "reminders_dismissed_date",
-        "theme", "animations"
+        "theme", "animations", "menu_layout", "home_background", "security_pin",
+        "fiscal_lock_date",
+        "print_template",
+        "sync_enabled", "sync_owner", "sync_repo", "sync_branch", "sync_path",
+        "sync_auto_push", "sync_auto_pull"
     };
 
     private const int DefaultRetention = 30;
@@ -325,7 +330,8 @@ public sealed class MaintenanceService : IMaintenanceService
                 DELETE FROM sqlite_sequence
                 WHERE name IN ('accounts','parties','products','journal_entries','journal_lines',
                     'invoices','invoice_lines','invoice_cash_payments','banks','cashboxes',
-                    'cheques','installment_plans','installments','cash_transactions');
+                    'cheques','installment_plans','installments','cash_transactions',
+                    'fixed_assets','payroll_entries','inventory_movements');
                 """;
             await seq.ExecuteNonQueryAsync();
             await tx.CommitAsync();

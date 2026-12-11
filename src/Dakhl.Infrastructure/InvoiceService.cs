@@ -159,7 +159,7 @@ public sealed class InvoiceService : IInvoiceService
     public async Task<string> GetNextNumberAsync(InvoiceType type)
     {
         await using var c = await _database.OpenAsync();
-        var prefix = NumberSequence.YearPrefix("INV", DateTime.Today);
+        var prefix = NumberSequence.YearPrefix(PrefixFor(type), DateTime.Today);
         var cmd = c.CreateCommand();
         cmd.CommandText = "SELECT next_value FROM document_sequences WHERE prefix=$p";
         cmd.Parameters.AddWithValue("$p", prefix);
@@ -168,12 +168,18 @@ public sealed class InvoiceService : IInvoiceService
         return $"{prefix}-{next.ToString().PadLeft(4, '0')}";
     }
 
+    private static string PrefixFor(InvoiceType type) => type switch
+    {
+        InvoiceType.Purchase => "PUR",
+        InvoiceType.SaleReturn => "SRT",
+        InvoiceType.PurchaseReturn => "PRT",
+        _ => "INV"
+    };
+
     public async Task<ServiceResult<int>> CreateAsync(Invoice invoice)
     {
         if (invoice.PartyId <= 0) return ServiceResult<int>.Fail("انتخاب طرف حساب الزامی است.");
         if (invoice.Lines.Count == 0) return ServiceResult<int>.Fail("فاکتور باید حداقل یک ردیف داشته باشد.");
-        if (invoice.Type is not (InvoiceType.Sale or InvoiceType.Purchase))
-            return ServiceResult<int>.Fail("در حال حاضر صدور فاکتور فروش و خرید پشتیبانی می‌شود.");
 
         foreach (var line in invoice.Lines)
         {
@@ -186,9 +192,19 @@ public sealed class InvoiceService : IInvoiceService
         }
 
         invoice.Subtotal = Math.Round(invoice.Lines.Sum(x => x.NetAmount), 2);
+        invoice.DiscountTotal = Math.Round(Math.Max(0, invoice.DiscountTotal), 2);
+        if (invoice.DiscountTotal > invoice.Subtotal)
+            return ServiceResult<int>.Fail("تخفیف کل نمی‌تواند از جمع اقلام بیشتر باشد.");
         invoice.TaxAmount = Math.Round(invoice.Lines.Sum(x => x.TaxAmount), 2);
-        invoice.Total = invoice.Subtotal + invoice.TaxAmount;
+        invoice.Total = invoice.Subtotal - invoice.DiscountTotal + invoice.TaxAmount;
         if (invoice.Total <= 0) return ServiceResult<int>.Fail("مبلغ فاکتور باید بزرگ‌تر از صفر باشد.");
+
+        // برگشتی‌ها همیشه به‌صورت نسیه ثبت می‌شوند و تسویه نقدی آن‌ها از خزانه انجام می‌گیرد.
+        if (invoice.IsReturn)
+        {
+            invoice.PaymentType = PaymentType.Credit;
+            invoice.DueDate = invoice.InvoiceDate;
+        }
 
         NormalizePaymentRows(invoice);
         var paymentError = ValidatePaymentRows(invoice);
@@ -196,6 +212,15 @@ public sealed class InvoiceService : IInvoiceService
 
         await using var c = await _database.OpenAsync();
         await using var tx = (SqliteTransaction)await c.BeginTransactionAsync();
+
+        try
+        {
+            await FiscalLock.EnsureOpenAsync(c, invoice.InvoiceDate, "ثبت فاکتور");
+        }
+        catch (InvalidOperationException ex)
+        {
+            return ServiceResult<int>.Fail(ex.Message);
+        }
 
         var party = c.CreateCommand();
         party.Transaction = tx;
@@ -209,7 +234,7 @@ public sealed class InvoiceService : IInvoiceService
         }
 
         var number = await NumberSequence.NextAsync(c, tx,
-            NumberSequence.YearPrefix("INV", invoice.InvoiceDate), 4);
+            NumberSequence.YearPrefix(PrefixFor(invoice.Type), invoice.InvoiceDate), 4);
         invoice.Number = number;
 
         var insert = c.CreateCommand();
@@ -221,7 +246,7 @@ public sealed class InvoiceService : IInvoiceService
                 cheque_account_number, cheque_due_date, deposit_bank_account_id, installment_count,
                 first_installment_date, down_payment, down_payment_cashbox_id, down_payment_bank_account_id,
                 cash_amount, cheque_amount, installment_amount, created_at)
-            VALUES($number, $type, $date, $due, $party, $payment, $cashbox, $bank, $desc, $subtotal, 0,
+            VALUES($number, $type, $date, $due, $party, $payment, $cashbox, $bank, $desc, $subtotal, $discount,
                 $tax, $total, 0, 1, NULL, $chequeNumber, $chequeSerial, $chequeBank, $chequeAccount,
                 $chequeDue, $depositBank, $installmentCount, $firstInstallment, $downPayment, $downCash, $downBank,
                 $cashAmount, $chequeAmount, $installmentAmount, $created);
@@ -237,6 +262,7 @@ public sealed class InvoiceService : IInvoiceService
         insert.Parameters.AddWithValue("$bank", (object?)invoice.BankAccountId ?? DBNull.Value);
         insert.Parameters.AddWithValue("$desc", (object?)invoice.Description ?? DBNull.Value);
         insert.Parameters.AddWithValue("$subtotal", Money.Param(invoice.Subtotal));
+        insert.Parameters.AddWithValue("$discount", Money.Param(invoice.DiscountTotal));
         insert.Parameters.AddWithValue("$tax", Money.Param(invoice.TaxAmount));
         insert.Parameters.AddWithValue("$total", Money.Param(invoice.Total));
         insert.Parameters.AddWithValue("$chequeNumber", (object?)invoice.ChequeNumber ?? DBNull.Value);
@@ -277,31 +303,12 @@ public sealed class InvoiceService : IInvoiceService
             await lineCmd.ExecuteNonQueryAsync();
         }
 
-        var ar = await TreasuryWriter.AccountIdAsync(c, tx, "1103");
-        var ap = await TreasuryWriter.AccountIdAsync(c, tx, "2101");
-        var taxSale = await TreasuryWriter.AccountIdAsync(c, tx, "2102");
-        var taxPurchase = await TreasuryWriter.AccountIdAsync(c, tx, "1106");
-        var ledgerLines = new List<LedgerLineData>();
-
-        if (invoice.Type == InvoiceType.Sale)
-        {
-            ledgerLines.Add(new LedgerLineData(ar, invoice.Total, 0m, invoice.PartyId, $"طلب از {invoice.PartyName} — فاکتور {invoice.Number}", InvoiceId: invoice.Id));
-            foreach (var line in invoice.Lines)
-                ledgerLines.Add(new LedgerLineData(line.AccountId, 0m, line.NetAmount, null, $"{line.Description} — فاکتور {invoice.Number}", InvoiceId: invoice.Id));
-            if (invoice.TaxAmount > 0)
-                ledgerLines.Add(new LedgerLineData(taxSale, 0m, invoice.TaxAmount, null, $"مالیات فروش — فاکتور {invoice.Number}", InvoiceId: invoice.Id));
-        }
-        else
-        {
-            foreach (var line in invoice.Lines)
-                ledgerLines.Add(new LedgerLineData(line.AccountId, line.NetAmount, 0m, null, $"{line.Description} — فاکتور {invoice.Number}", InvoiceId: invoice.Id));
-            if (invoice.TaxAmount > 0)
-                ledgerLines.Add(new LedgerLineData(taxPurchase, invoice.TaxAmount, 0m, null, $"مالیات خرید — فاکتور {invoice.Number}", InvoiceId: invoice.Id));
-            ledgerLines.Add(new LedgerLineData(ap, 0m, invoice.Total, invoice.PartyId, $"بدهی به {invoice.PartyName} — فاکتور {invoice.Number}", InvoiceId: invoice.Id));
-        }
+        var isReturn = invoice.IsReturn;
+        await InventoryWriter.ApplyInvoiceAsync(c, tx, invoice);
+        var ledgerLines = await BuildInvoiceLedgerAsync(c, tx, invoice);
 
         var journalId = await LedgerWriter.PostAsync(c, tx, invoice.InvoiceDate,
-            $"صدور فاکتور {(invoice.Type == InvoiceType.Sale ? "فروش" : "خرید")} شماره {invoice.Number}",
+            $"{(isReturn ? "ثبت برگشتی" : "صدور فاکتور")} {invoice.TypeName} شماره {invoice.Number}",
             JournalSource.Invoice, invoice.Id, ledgerLines);
         invoice.JournalEntryId = journalId;
 
@@ -394,6 +401,12 @@ public sealed class InvoiceService : IInvoiceService
                 invoice.DueDate = dueDates.Count > 0 ? dueDates.Min() : invoice.InvoiceDate;
                 break;
             }
+            case PaymentType.Credit:
+            {
+                invoice.PaidAmount = 0;
+                invoice.DueDate ??= invoice.InvoiceDate.AddDays(30);
+                break;
+            }
         }
 
         var updatePaid = c.CreateCommand();
@@ -426,6 +439,188 @@ public sealed class InvoiceService : IInvoiceService
         cmd.Parameters.AddWithValue("$desc", string.IsNullOrWhiteSpace(description) ? DBNull.Value : description.Trim());
         cmd.Parameters.AddWithValue("$id", id);
         await cmd.ExecuteNonQueryAsync();
+        return ServiceResult.Ok();
+    }
+
+    public async Task<ServiceResult> UpdateAsync(Invoice invoice)
+    {
+        if (invoice.Id <= 0) return ServiceResult.Fail("فاکتور یافت نشد.");
+        if (invoice.PartyId <= 0) return ServiceResult.Fail("انتخاب طرف حساب الزامی است.");
+        if (invoice.Lines.Count == 0) return ServiceResult.Fail("فاکتور باید حداقل یک ردیف داشته باشد.");
+
+        foreach (var line in invoice.Lines)
+        {
+            if (string.IsNullOrWhiteSpace(line.Description))
+                return ServiceResult.Fail("شرح کالا یا خدمت در همه ردیف‌ها الزامی است.");
+            if (line.Quantity <= 0) return ServiceResult.Fail("تعداد باید بزرگ‌تر از صفر باشد.");
+            if (line.UnitPrice < 0) return ServiceResult.Fail("مبلغ واحد نمی‌تواند منفی باشد.");
+            if (line.AccountId <= 0) return ServiceResult.Fail("حساب درآمد/هزینه هر ردیف را انتخاب کنید.");
+            line.Description = line.Description.Trim();
+        }
+
+        invoice.Subtotal = Math.Round(invoice.Lines.Sum(x => x.NetAmount), 2);
+        invoice.DiscountTotal = Math.Round(Math.Max(0, invoice.DiscountTotal), 2);
+        if (invoice.DiscountTotal > invoice.Subtotal)
+            return ServiceResult.Fail("تخفیف کل نمی‌تواند از جمع اقلام بیشتر باشد.");
+        invoice.TaxAmount = Math.Round(invoice.Lines.Sum(x => x.TaxAmount), 2);
+        invoice.Total = invoice.Subtotal - invoice.DiscountTotal + invoice.TaxAmount;
+        if (invoice.Total <= 0) return ServiceResult.Fail("مبلغ فاکتور باید بزرگ‌تر از صفر باشد.");
+
+        var existing = await GetByIdAsync(invoice.Id);
+        if (existing is null) return ServiceResult.Fail("فاکتور یافت نشد.");
+        if (existing.Status == InvoiceStatus.Cancelled)
+            return ServiceResult.Fail("فاکتور لغو شده قابل ویرایش نیست.");
+        if (existing.PaidAmount > 0.009m)
+            return ServiceResult.Fail("فاکتور دارای پرداخت است و قابل ویرایش نیست. ابتدا پرداخت‌های مرتبط را حذف کنید.");
+
+        invoice.Number = existing.Number;
+        invoice.PaymentType = PaymentType.Credit;
+        invoice.PaidAmount = 0;
+
+        await using var c = await _database.OpenAsync();
+        await using var tx = (SqliteTransaction)await c.BeginTransactionAsync();
+
+        try
+        {
+            await FiscalLock.EnsureOpenAsync(c, existing.InvoiceDate, "ویرایش فاکتور");
+        }
+        catch (InvalidOperationException ex)
+        {
+            await tx.RollbackAsync();
+            return ServiceResult.Fail(ex.Message);
+        }
+
+        var linked = c.CreateCommand();
+        linked.Transaction = tx;
+        linked.CommandText = """
+            SELECT (SELECT COUNT(*) FROM cheques WHERE invoice_id=$id AND status<>4)
+                 + (SELECT COUNT(*) FROM installment_plans WHERE invoice_id=$id AND status<>3)
+                 + (SELECT COUNT(*) FROM cash_transactions WHERE invoice_id=$id);
+            """;
+        linked.Parameters.AddWithValue("$id", invoice.Id);
+        if (Convert.ToInt32(await linked.ExecuteScalarAsync()) > 0)
+            return ServiceResult.Fail("برای این فاکتور چک، قسط یا تراکنش ثبت شده است و قابل ویرایش نیست.");
+
+        var party = c.CreateCommand();
+        party.Transaction = tx;
+        party.CommandText = "SELECT name, is_active FROM parties WHERE id=$id";
+        party.Parameters.AddWithValue("$id", invoice.PartyId);
+        await using (var pr = await party.ExecuteReaderAsync())
+        {
+            if (!await pr.ReadAsync()) return ServiceResult.Fail("طرف حساب یافت نشد.");
+            if (SqliteRead.Int(pr, "is_active") == 0) return ServiceResult.Fail("طرف حساب غیرفعال است.");
+            invoice.PartyName = SqliteRead.Str(pr, "name", "");
+        }
+
+        // برگشت سند قبلی؛ فاکتور پس از ویرایش یک سند جدید و متوازن می‌گیرد.
+        if (existing.JournalEntryId is int oldEntryId)
+        {
+            var oldStatus = c.CreateCommand();
+            oldStatus.Transaction = tx;
+            oldStatus.CommandText = "SELECT status FROM journal_entries WHERE id=$id";
+            oldStatus.Parameters.AddWithValue("$id", oldEntryId);
+            var statusValue = await oldStatus.ExecuteScalarAsync();
+            if (statusValue is not null and not DBNull && Convert.ToInt32(statusValue) == 1)
+            {
+                var linesCmd = c.CreateCommand();
+                linesCmd.Transaction = tx;
+                linesCmd.CommandText = "SELECT account_id, party_id, debit, credit, description FROM journal_lines WHERE entry_id=$id";
+                linesCmd.Parameters.AddWithValue("$id", oldEntryId);
+                var reversed = new List<LedgerLineData>();
+                await using (var r = await linesCmd.ExecuteReaderAsync())
+                {
+                    while (await r.ReadAsync())
+                        reversed.Add(new LedgerLineData(SqliteRead.Int(r, "account_id"),
+                            SqliteRead.Money(r, "credit"), SqliteRead.Money(r, "debit"),
+                            SqliteRead.IntNull(r, "party_id"), "برگشت ویرایش فاکتور " + existing.Number));
+                }
+                if (reversed.Count > 0)
+                {
+                    var reversalNumber = await NumberSequence.NextAsync(c, tx,
+                        NumberSequence.YearPrefix("JV", DateTime.Today), 5);
+                    await LedgerWriter.PostAsync(c, tx, DateTime.Today,
+                        "برگشت ویرایش فاکتور " + existing.Number, JournalSource.Invoice, invoice.Id,
+                        reversed, reversalNumber);
+                }
+                var mark = c.CreateCommand();
+                mark.Transaction = tx;
+                mark.CommandText = "UPDATE journal_entries SET status=2 WHERE id=$id";
+                mark.Parameters.AddWithValue("$id", oldEntryId);
+                await mark.ExecuteNonQueryAsync();
+            }
+        }
+
+        // Restore the stock quantities and moving-average costs recorded by the
+        // previous version of the invoice before applying the edited lines.
+        await InventoryWriter.ReverseInvoiceAsync(c, tx, existing);
+
+        var update = c.CreateCommand();
+        update.Transaction = tx;
+        update.CommandText = """
+            UPDATE invoices SET invoice_type=$type, invoice_date=$date, due_date=$due, party_id=$party,
+                payment_type=$payment, description=$desc, subtotal=$subtotal, discount_total=$discount,
+                tax_amount=$tax, total=$total, paid_amount=0, journal_entry_id=NULL,
+                cashbox_id=NULL, bank_account_id=NULL, cheque_number=NULL, cheque_serial=NULL,
+                cheque_bank_name=NULL, cheque_account_number=NULL, cheque_due_date=NULL,
+                deposit_bank_account_id=NULL, installment_count=0, first_installment_date=NULL,
+                down_payment=0, down_payment_cashbox_id=NULL, down_payment_bank_account_id=NULL,
+                cash_amount=0, cheque_amount=0, installment_amount=0
+            WHERE id=$id;
+            """;
+        update.Parameters.AddWithValue("$type", (int)invoice.Type);
+        update.Parameters.AddWithValue("$date", SqliteRead.Iso(invoice.InvoiceDate));
+        update.Parameters.AddWithValue("$due", SqliteRead.DbDate(invoice.DueDate));
+        update.Parameters.AddWithValue("$party", invoice.PartyId);
+        update.Parameters.AddWithValue("$payment", (int)invoice.PaymentType);
+        update.Parameters.AddWithValue("$desc", (object?)invoice.Description ?? DBNull.Value);
+        update.Parameters.AddWithValue("$subtotal", Money.Param(invoice.Subtotal));
+        update.Parameters.AddWithValue("$discount", Money.Param(invoice.DiscountTotal));
+        update.Parameters.AddWithValue("$tax", Money.Param(invoice.TaxAmount));
+        update.Parameters.AddWithValue("$total", Money.Param(invoice.Total));
+        update.Parameters.AddWithValue("$id", invoice.Id);
+        await update.ExecuteNonQueryAsync();
+
+        var deleteLines = c.CreateCommand();
+        deleteLines.Transaction = tx;
+        deleteLines.CommandText = "DELETE FROM invoice_lines WHERE invoice_id=$id";
+        deleteLines.Parameters.AddWithValue("$id", invoice.Id);
+        await deleteLines.ExecuteNonQueryAsync();
+
+        var lineCmd = c.CreateCommand();
+        lineCmd.Transaction = tx;
+        lineCmd.CommandText = """
+            INSERT INTO invoice_lines(invoice_id, product_id, description, quantity, unit_price, discount,
+                tax_rate, account_id) VALUES($invoice, $product, $desc, $qty, $price, $discount, $tax, $account);
+            """;
+        foreach (var line in invoice.Lines)
+        {
+            line.InvoiceId = invoice.Id;
+            lineCmd.Parameters.Clear();
+            lineCmd.Parameters.AddWithValue("$invoice", invoice.Id);
+            lineCmd.Parameters.AddWithValue("$product", (object?)line.ProductId ?? DBNull.Value);
+            lineCmd.Parameters.AddWithValue("$desc", line.Description);
+            lineCmd.Parameters.AddWithValue("$qty", (double)line.Quantity);
+            lineCmd.Parameters.AddWithValue("$price", Money.Param(line.UnitPrice));
+            lineCmd.Parameters.AddWithValue("$discount", Money.Param(line.Discount));
+            lineCmd.Parameters.AddWithValue("$tax", (double)line.TaxRate);
+            lineCmd.Parameters.AddWithValue("$account", line.AccountId);
+            await lineCmd.ExecuteNonQueryAsync();
+        }
+
+        await InventoryWriter.ApplyInvoiceAsync(c, tx, invoice);
+        var ledgerLines = await BuildInvoiceLedgerAsync(c, tx, invoice);
+        var journalId = await LedgerWriter.PostAsync(c, tx, invoice.InvoiceDate,
+            $"ویرایش {invoice.TypeName} شماره {invoice.Number}", JournalSource.Invoice, invoice.Id, ledgerLines);
+        invoice.JournalEntryId = journalId;
+
+        var setJournal = c.CreateCommand();
+        setJournal.Transaction = tx;
+        setJournal.CommandText = "UPDATE invoices SET journal_entry_id=$journal WHERE id=$id";
+        setJournal.Parameters.AddWithValue("$journal", journalId);
+        setJournal.Parameters.AddWithValue("$id", invoice.Id);
+        await setJournal.ExecuteNonQueryAsync();
+
+        await tx.CommitAsync();
         return ServiceResult.Ok();
     }
 
@@ -468,6 +663,15 @@ public sealed class InvoiceService : IInvoiceService
         if (invoice.PaidAmount > 0.009m) return ServiceResult.Fail("فاکتور دارای پرداخت است و قابل لغو نیست. ابتدا اسناد مرتبط را برگشت دهید.");
         if (invoice.JournalEntryId is null) return ServiceResult.Fail("سند حسابداری فاکتور یافت نشد.");
 
+        try
+        {
+            await FiscalLock.EnsureOpenAsync(c, invoice.InvoiceDate, "لغو فاکتور");
+        }
+        catch (InvalidOperationException ex)
+        {
+            return ServiceResult.Fail(ex.Message);
+        }
+
         await using var tx = (SqliteTransaction)await c.BeginTransactionAsync();
         var linesCmd = c.CreateCommand();
         linesCmd.Transaction = tx;
@@ -488,6 +692,7 @@ public sealed class InvoiceService : IInvoiceService
             NumberSequence.YearPrefix("JV", DateTime.Today), 5);
         await LedgerWriter.PostAsync(c, tx, DateTime.Today, $"برگشت فاکتور {invoice.Number}",
             JournalSource.Invoice, invoice.Id, reversed, number);
+        await InventoryWriter.ReverseInvoiceAsync(c, tx, invoice);
         var update = c.CreateCommand();
         update.Transaction = tx;
         update.CommandText = "UPDATE invoices SET status=2 WHERE id=$id; UPDATE installment_plans SET status=3 WHERE invoice_id=$id; UPDATE installments SET status=6 WHERE plan_id IN (SELECT id FROM installment_plans WHERE invoice_id=$id); UPDATE cheques SET status=4 WHERE invoice_id=$id AND status=1;";
@@ -500,6 +705,20 @@ public sealed class InvoiceService : IInvoiceService
     private static void NormalizePaymentRows(Invoice invoice)
     {
         var payment = invoice.PaymentType;
+        if (payment == PaymentType.Credit)
+        {
+            invoice.CashPayments.Clear();
+            invoice.ChequePayments.Clear();
+            invoice.InstallmentPayments.Clear();
+            invoice.DownPayment = 0;
+            invoice.DownPaymentCashboxId = null;
+            invoice.DownPaymentBankAccountId = null;
+            invoice.CashAmount = 0;
+            invoice.ChequeAmount = 0;
+            invoice.InstallmentAmount = 0;
+            return;
+        }
+
         if (payment != PaymentType.Cash && payment != PaymentType.Combined)
             invoice.CashPayments.Clear();
         if (payment != PaymentType.Cheque && payment != PaymentType.Combined)
@@ -595,6 +814,96 @@ public sealed class InvoiceService : IInvoiceService
             invoice.DownPayment = invoice.CashAmount + invoice.ChequeAmount;
     }
 
+    /// <summary>
+    /// Builds the balanced journal lines for an invoice or return. Invoice-level
+    /// discount is distributed proportionally over the lines so each revenue or
+    /// expense account receives its exact share.
+    /// </summary>
+    private static async Task<List<LedgerLineData>> BuildInvoiceLedgerAsync(
+        SqliteConnection c, SqliteTransaction tx, Invoice invoice)
+    {
+        var ar = await TreasuryWriter.AccountIdAsync(c, tx, "1103");
+        var ap = await TreasuryWriter.AccountIdAsync(c, tx, "2101");
+        var taxSale = await TreasuryWriter.AccountIdAsync(c, tx, "2102");
+        var taxPurchase = await TreasuryWriter.AccountIdAsync(c, tx, "1106");
+        var inventory = await TreasuryWriter.AccountIdAsync(c, tx, "1104");
+        var cogs = await TreasuryWriter.AccountIdAsync(c, tx, "5101");
+        var ledgerLines = new List<LedgerLineData>();
+        var isReturn = invoice.IsReturn;
+        var docLabel = isReturn ? "برگشت" : "فاکتور";
+        var lineAmounts = InvoiceMath.AllocateNetAmounts(invoice);
+        var trackedProducts = await InventoryWriter.LoadTrackedProductsAsync(c, tx, invoice.Lines);
+
+        if (invoice.Type is InvoiceType.Sale or InvoiceType.SaleReturn)
+        {
+            ledgerLines.Add(new LedgerLineData(ar,
+                isReturn ? 0m : invoice.Total, isReturn ? invoice.Total : 0m, invoice.PartyId,
+                $"{(isReturn ? "بستانکار از" : "طلب از")} {invoice.PartyName} — {docLabel} {invoice.Number}",
+                InvoiceId: invoice.Id));
+            for (var i = 0; i < invoice.Lines.Count; i++)
+            {
+                var line = invoice.Lines[i];
+                var amount = lineAmounts[i];
+                ledgerLines.Add(new LedgerLineData(line.AccountId,
+                    isReturn ? amount : 0m, isReturn ? 0m : amount, null,
+                    $"{line.Description} — {docLabel} {invoice.Number}", InvoiceId: invoice.Id));
+            }
+            if (invoice.TaxAmount > 0)
+                ledgerLines.Add(new LedgerLineData(taxSale,
+                    isReturn ? invoice.TaxAmount : 0m, isReturn ? 0m : invoice.TaxAmount, null,
+                    $"مالیات فروش — {docLabel} {invoice.Number}", InvoiceId: invoice.Id));
+
+            // Cost of goods sold is recognised together with the sale so that
+            // the inventory asset and the expense stay in the same journal.
+            var movementType = isReturn ? InventoryMovementType.In : InventoryMovementType.Out;
+            var cost = await InventoryWriter.MovementCostAsync(c, tx,
+                InventoryWriter.SourceType(invoice.Type), invoice.Id, movementType);
+            if (cost > 0.009m)
+            {
+                if (isReturn)
+                {
+                    ledgerLines.Add(new LedgerLineData(inventory, cost, 0m, null,
+                        $"برگشت بهای تمام شده — {docLabel} {invoice.Number}", InvoiceId: invoice.Id));
+                    ledgerLines.Add(new LedgerLineData(cogs, 0m, cost, null,
+                        $"برگشت بهای تمام شده — {docLabel} {invoice.Number}", InvoiceId: invoice.Id));
+                }
+                else
+                {
+                    ledgerLines.Add(new LedgerLineData(cogs, cost, 0m, null,
+                        $"بهای تمام شده کالای فروش رفته — {docLabel} {invoice.Number}", InvoiceId: invoice.Id));
+                    ledgerLines.Add(new LedgerLineData(inventory, 0m, cost, null,
+                        $"خروج کالا از انبار — {docLabel} {invoice.Number}", InvoiceId: invoice.Id));
+                }
+            }
+        }
+        else
+        {
+            for (var i = 0; i < invoice.Lines.Count; i++)
+            {
+                var line = invoice.Lines[i];
+                var amount = lineAmounts[i];
+                // Goods tracked in inventory are capitalised on purchase and
+                // released on purchase return; services keep their expense account.
+                var accountId = line.ProductId is int productId && trackedProducts.ContainsKey(productId)
+                    ? inventory
+                    : line.AccountId;
+                ledgerLines.Add(new LedgerLineData(accountId,
+                    isReturn ? 0m : amount, isReturn ? amount : 0m, null,
+                    $"{line.Description} — {docLabel} {invoice.Number}", InvoiceId: invoice.Id));
+            }
+            if (invoice.TaxAmount > 0)
+                ledgerLines.Add(new LedgerLineData(taxPurchase,
+                    isReturn ? 0m : invoice.TaxAmount, isReturn ? invoice.TaxAmount : 0m, null,
+                    $"مالیات خرید — {docLabel} {invoice.Number}", InvoiceId: invoice.Id));
+            ledgerLines.Add(new LedgerLineData(ap,
+                isReturn ? invoice.Total : 0m, isReturn ? 0m : invoice.Total, invoice.PartyId,
+                $"{(isReturn ? "طلب از" : "بدهی به")} {invoice.PartyName} — {docLabel} {invoice.Number}",
+                InvoiceId: invoice.Id));
+        }
+
+        return ledgerLines;
+    }
+
     private static string? ValidatePaymentRows(Invoice invoice)
     {
         var total = invoice.Total;
@@ -608,6 +917,13 @@ public sealed class InvoiceService : IInvoiceService
             return "مبلغ ردیف‌های چک باید بزرگ‌تر از صفر باشد.";
         if (installments.Any(x => x.Amount <= 0))
             return "مبلغ ردیف‌های اقساط باید بزرگ‌تر از صفر باشد.";
+
+        if (invoice.PaymentType == PaymentType.Credit)
+        {
+            if (cash.Count + cheques.Count + installments.Count > 0)
+                return "برای فاکتور نسیه نباید ردیف پرداخت ثبت شود.";
+            return null;
+        }
 
         if (invoice.PaymentType == PaymentType.Cash)
         {
@@ -669,12 +985,14 @@ public sealed class InvoiceService : IInvoiceService
     {
         var account = await TreasuryWriter.ResolveCashAccountAsync(c, tx, cashboxId, bankAccountId);
         if (account is null) return "صندوق یا حساب بانکی انتخاب‌شده معتبر نیست.";
-        if (invoice.Type == InvoiceType.Sale)
+        if (invoice.Type is InvoiceType.Sale or InvoiceType.PurchaseReturn)
             await TreasuryWriter.ReceiveAsync(c, tx, invoice.InvoiceDate, invoice.PartyId, amount,
-                account, invoice.Id, null, null, description, source, sourceId);
+                account, invoice.Id, null, null, description, source, sourceId,
+                counterAccountCode: invoice.Type == InvoiceType.PurchaseReturn ? "2101" : "1103");
         else
             await TreasuryWriter.PayAsync(c, tx, invoice.InvoiceDate, invoice.PartyId, amount,
-                account, invoice.Id, null, null, description, source, sourceId);
+                account, invoice.Id, null, null, description, source, sourceId,
+                counterAccountCode: invoice.Type == InvoiceType.SaleReturn ? "1103" : "2101");
         return null;
     }
 
@@ -692,7 +1010,7 @@ public sealed class InvoiceService : IInvoiceService
             """;
         cheque.Parameters.AddWithValue("$number", row.Number);
         cheque.Parameters.AddWithValue("$serial", (object?)row.Serial ?? DBNull.Value);
-        cheque.Parameters.AddWithValue("$direction", invoice.Type == InvoiceType.Sale ? 1 : 2);
+        cheque.Parameters.AddWithValue("$direction", invoice.Type is InvoiceType.Sale or InvoiceType.PurchaseReturn ? 1 : 2);
         cheque.Parameters.AddWithValue("$party", invoice.PartyId);
         cheque.Parameters.AddWithValue("$bank", row.BankName);
         cheque.Parameters.AddWithValue("$account", (object?)row.AccountNumber ?? DBNull.Value);
@@ -710,7 +1028,8 @@ public sealed class InvoiceService : IInvoiceService
         Invoice invoice, List<InvoiceInstallmentPayment> rows, decimal downPayment)
     {
         var financed = Math.Round(rows.Sum(x => x.Amount), 2);
-        var direction = invoice.Type == InvoiceType.Sale ? ChequeDirection.Received : ChequeDirection.Issued;
+        var direction = invoice.Type is InvoiceType.Sale or InvoiceType.PurchaseReturn
+            ? ChequeDirection.Received : ChequeDirection.Issued;
         var planNumber = await NumberSequence.NextAsync(c, tx,
             NumberSequence.YearPrefix("INS", invoice.InvoiceDate), 4);
         var start = rows.Min(x => x.DueDate ?? invoice.InvoiceDate);

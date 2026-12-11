@@ -110,6 +110,14 @@ public sealed class JournalService : IJournalService
         }
 
         await using var tx = (SqliteTransaction)await c.BeginTransactionAsync();
+        try
+        {
+            await FiscalLock.EnsureOpenAsync(c, entry.EntryDate, "ثبت سند");
+        }
+        catch (InvalidOperationException ex)
+        {
+            return ServiceResult<int>.Fail(ex.Message);
+        }
         var number = await NumberSequence.NextAsync(c, tx,
             NumberSequence.YearPrefix("JV", entry.EntryDate), 5);
         var id = await LedgerWriter.PostAsync(c, tx, entry.EntryDate, entry.Description,
@@ -129,6 +137,14 @@ public sealed class JournalService : IJournalService
 
         await using var c = await _database.OpenAsync();
         await using var tx = (SqliteTransaction)await c.BeginTransactionAsync();
+        try
+        {
+            await FiscalLock.EnsureOpenAsync(c, entry.EntryDate, "حذف سند");
+        }
+        catch (InvalidOperationException ex)
+        {
+            return ServiceResult.Fail(ex.Message);
+        }
         var delLines = c.CreateCommand();
         delLines.Transaction = tx;
         delLines.CommandText = "DELETE FROM journal_lines WHERE entry_id=$id";
@@ -152,6 +168,14 @@ public sealed class JournalService : IJournalService
 
         await using var c = await _database.OpenAsync();
         await using var tx = (SqliteTransaction)await c.BeginTransactionAsync();
+        try
+        {
+            await FiscalLock.EnsureOpenAsync(c, date, "برگشت سند");
+        }
+        catch (InvalidOperationException ex)
+        {
+            return ServiceResult.Fail(ex.Message);
+        }
         var number = await NumberSequence.NextAsync(c, tx,
             NumberSequence.YearPrefix("JV", date), 5);
         await LedgerWriter.PostAsync(c, tx, date, $"برگشت سند {entry.Number} — {entry.Description}",
