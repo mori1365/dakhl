@@ -53,6 +53,10 @@
 
 ## ساخت و اجرا
 
+ساده‌ترین راه برای نصب روی ویندوز، دانلود نصب‌کننده آماده از صفحه [Releases](https://github.com/mori1365/dakhl/releases/latest) است (`Dakhl-*-win-x64.msi`). این نسخه self-contained است و به نصب جداگانه .NET نیاز ندارد.
+
+برای ساخت از سورس:
+
 ```powershell
 git clone https://github.com/mori1365/dakhl.git
 cd dakhl
