@@ -51,7 +51,8 @@ public partial class App : System.Windows.Application
             if (settings.TryGetValue("security_pin", out var storedPin) &&
                 !string.IsNullOrWhiteSpace(storedPin))
             {
-                var lockWindow = new PinWindow(storedPin);
+                var companyName = settings.TryGetValue("company_name", out var name) ? name : null;
+                var lockWindow = new PinWindow(storedPin, companyName);
                 if (lockWindow.ShowDialog() != true)
                 {
                     Shutdown(0);
