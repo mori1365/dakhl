@@ -33,6 +33,10 @@ public partial class InvoiceEditorWindow : Window
     public InvoiceEditorWindow(int invoiceId = 0, InvoiceType initialType = InvoiceType.Sale, bool editMode = false)
     {
         InitializeComponent();
+        // Keep the dialog inside the visible work area on smaller / scaled screens.
+        var workArea = SystemParameters.WorkArea;
+        Width = Math.Min(Width, Math.Max(MinWidth, workArea.Width - 48));
+        Height = Math.Min(Height, Math.Max(MinHeight, workArea.Height - 48));
         _invoiceId = invoiceId;
         _initialType = initialType;
         _editMode = editMode && invoiceId > 0;
@@ -485,11 +489,15 @@ public partial class InvoiceEditorWindow : Window
             var downRemaining = Math.Max(0, total - down - installments);
             InstallmentRemainingText.Text = "مانده اقساط: " + UiFormat.MoneyWithUnit(downRemaining);
             InstallmentRemainingText.Visibility = Visibility.Visible;
+            RemainingLabel.Visibility = Visibility.Collapsed;
+            PaymentRemainingText.Visibility = Visibility.Collapsed;
         }
         else
         {
             InstallmentRemainingText.Text = "";
             InstallmentRemainingText.Visibility = Visibility.Collapsed;
+            RemainingLabel.Visibility = Visibility.Visible;
+            PaymentRemainingText.Visibility = Visibility.Visible;
         }
     }
 
