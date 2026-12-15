@@ -352,9 +352,12 @@
                         </Border>
                         <StackPanel Grid.Column="1" Margin="11,0,12,0" VerticalAlignment="Center">
                             <TextBlock x:Name="ReminderBannerTitle" Text="" FontSize="11.5" FontWeight="SemiBold"
-                                       Foreground="{DynamicResource TextBrush}"/>
+                                       Foreground="{DynamicResource TextBrush}" TextTrimming="CharacterEllipsis"
+                                       ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
                             <TextBlock x:Name="ReminderBannerDetail" Text="" FontSize="10"
-                                       Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0"/>
+                                       Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0"
+                                       TextTrimming="CharacterEllipsis"
+                                       ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
                         </StackPanel>
                         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                             <Button Style="{StaticResource GhostButton}" Content="مشاهده" Height="30"

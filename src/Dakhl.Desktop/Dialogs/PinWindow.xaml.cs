@@ -25,11 +25,34 @@ public partial class PinWindow : Window
 
         VersionText.Text = "v" + (Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "1.0.0");
 
+        ApplyBackground();
+
         Loaded += (_, _) =>
         {
             PlayEntrance();
             PinInput.Focus();
         };
+    }
+
+    /// <summary>
+    /// Uses the same background as the welcome page: a user-selected image when
+    /// one is configured, otherwise the bundled Iranian architecture photo.
+    /// The scrim keeps the login card readable on top of a bright photo.
+    /// </summary>
+    private void ApplyBackground()
+    {
+        var image = HomeBackgroundStore.Load(ThemeManager.HomeBackground, 1920)
+                    ?? HomeBackgroundStore.LoadDefault(1920);
+        if (image is null) return;
+
+        PhotoLayer.Background = new ImageBrush(image)
+        {
+            Stretch = Stretch.UniformToFill,
+            AlignmentX = AlignmentX.Center,
+            AlignmentY = AlignmentY.Center
+        };
+        PhotoLayer.Opacity = 1;
+        ScrimLayer.Opacity = 1;
     }
 
     private void Unlock_Click(object sender, RoutedEventArgs e) => TryUnlock();

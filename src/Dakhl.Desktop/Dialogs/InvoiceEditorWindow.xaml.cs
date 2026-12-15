@@ -349,7 +349,7 @@ public partial class InvoiceEditorWindow : Window
         line.ProductId = product.Id;
         line.Description = product.Name;
         line.UnitPriceText = UiFormat.Money(sale ? product.SalePrice : product.PurchasePrice);
-        line.TaxRateText = product.TaxRate.ToString("0.##", CultureInfo.InvariantCulture);
+        line.TaxRateText = "0";
         if (accountId is int account) line.AccountId = account;
         RecalcTotals();
     }
@@ -359,7 +359,7 @@ public partial class InvoiceEditorWindow : Window
         var type = _invoiceType is InvoiceType.Sale or InvoiceType.SaleReturn ? AccountType.Revenue : AccountType.Expense;
         var defaultCode = type == AccountType.Revenue ? "4101" : "5101";
         var account = AccountOptions.FirstOrDefault(a => a.Code == defaultCode) ?? AccountOptions.FirstOrDefault();
-        Lines.Add(new InvoiceLineDraft { AccountId = account?.Id ?? 0, TaxRateText = "10", QuantityText = "1", UnitPriceText = "0", DiscountText = "0" });
+        Lines.Add(new InvoiceLineDraft { AccountId = account?.Id ?? 0, TaxRateText = "0", QuantityText = "1", UnitPriceText = "0", DiscountText = "0" });
         RecalcTotals();
     }
 
@@ -396,7 +396,7 @@ public partial class InvoiceEditorWindow : Window
             ProductId = product.Id,
             Description = product.Name,
             UnitPriceText = UiFormat.Money(sale ? product.SalePrice : product.PurchasePrice),
-            TaxRateText = product.TaxRate.ToString("0.##", CultureInfo.InvariantCulture),
+            TaxRateText = "0",
             QuantityText = "1",
             DiscountText = "0",
             AccountId = accountId ?? 0
@@ -924,7 +924,7 @@ public sealed class InvoiceLineDraft : INotifyPropertyChanged
     private string _quantityText = "1";
     private string _unitPriceText = "0";
     private string _discountText = "0";
-    private string _taxRateText = "10";
+    private string _taxRateText = "0";
 
     public int? ProductId { get; set; }
     public string Description { get => _description; set { _description = value; OnPropertyChanged(); } }

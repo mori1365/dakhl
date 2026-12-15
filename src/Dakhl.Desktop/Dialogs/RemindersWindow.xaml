@@ -29,9 +29,11 @@
                     </Border>
                     <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
                         <TextBlock Text="یادآوری سررسیدها" FontSize="15" FontWeight="SemiBold"
-                                   Foreground="{DynamicResource TextBrush}"/>
+                                   Foreground="{DynamicResource TextBrush}" TextTrimming="CharacterEllipsis"/>
                         <TextBlock x:Name="HeadlineText" Text="" FontSize="10.5"
-                                   Foreground="{DynamicResource MutedBrush}" Margin="0,3,0,0"/>
+                                   Foreground="{DynamicResource MutedBrush}" Margin="0,3,0,0"
+                                   TextTrimming="CharacterEllipsis"
+                                   ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
                     </StackPanel>
                     <Button Grid.Column="2" Style="{StaticResource WindowButton}" Content="✕"
                             Click="Close_Click" VerticalAlignment="Top"/>
@@ -85,12 +87,15 @@
                                 </Border>
                                 <StackPanel Grid.Column="1" Margin="11,0,0,0" VerticalAlignment="Center">
                                     <TextBlock Text="{Binding Title}" FontSize="12.5" FontWeight="SemiBold"
-                                               Foreground="{DynamicResource TextBrush}"/>
+                                               Foreground="{DynamicResource TextBrush}"
+                                               TextTrimming="CharacterEllipsis"/>
                                     <TextBlock Text="{Binding Subtitle}" FontSize="10"
                                                Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0"
-                                               TextTrimming="CharacterEllipsis"/>
+                                               TextTrimming="CharacterEllipsis"
+                                               ToolTip="{Binding Subtitle}"/>
                                 </StackPanel>
-                                <StackPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Left">
+                                <StackPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Left"
+                                            MinWidth="120">
                                     <TextBlock Text="{Binding AmountText}" FontSize="11.5" FontWeight="SemiBold"
                                                Foreground="{DynamicResource TextBrush}" HorizontalAlignment="Left"/>
                                     <TextBlock Text="{Binding DueText}" FontSize="9.5"
@@ -126,10 +131,16 @@
 
             <Border Grid.Row="2" Padding="20,12" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0">
                 <Grid>
-                    <TextBlock Text="روی هر مورد دوبار کلیک کنید تا به صفحه مربوطه بروید."
-                               FontSize="10" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
-                    <Button Style="{StaticResource SecondaryButton}" Content="بستن" Width="90"
-                            HorizontalAlignment="Left" Click="Close_Click"/>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Margin="0,0,12,0"
+                               Text="روی هر مورد دوبار کلیک کنید تا به صفحه مربوطه بروید."
+                               FontSize="10" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"
+                               TextTrimming="CharacterEllipsis"/>
+                    <Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="بستن" Width="90"
+                            Click="Close_Click"/>
                 </Grid>
             </Border>
         </Grid>

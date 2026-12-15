@@ -27,14 +27,19 @@
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock x:Name="HeaderTitle" Text="صدور فاکتور فروش" FontSize="18" FontWeight="Bold"
-                                       VerticalAlignment="Center"/>
-                            <Border x:Name="ModeBadge" Background="{DynamicResource WarningSoftBrush}" CornerRadius="20"
-                                    Padding="9,3" Margin="10,0,0,0" VerticalAlignment="Center" Visibility="Collapsed">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock x:Name="HeaderTitle" Grid.Column="0" Text="صدور فاکتور فروش" FontSize="18" FontWeight="Bold"
+                                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                            <Border x:Name="ModeBadge" Grid.Column="1" Background="{DynamicResource WarningSoftBrush}"
+                                    CornerRadius="20" Padding="9,3" Margin="10,0,0,0" VerticalAlignment="Center"
+                                    Visibility="Collapsed">
                                 <TextBlock Text="قابل مشاهده — ثبت شده" FontSize="9.5" Foreground="{DynamicResource WarningBrush}"/>
                             </Border>
-                        </StackPanel>
+                        </Grid>
                         <TextBlock x:Name="HeaderSubtitle" Text="اقلام، طرف حساب و شیوه پرداخت را مشخص کنید"
                                    Style="{StaticResource MutedText}" Margin="0,4,0,0"/>
                     </StackPanel>
@@ -376,21 +381,25 @@
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="12"/>
+                                        <ColumnDefinition Width="Auto"/>
                                         <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
                                         <TextBlock Text="جمع پرداخت‌ها:" Style="{StaticResource MutedText}" VerticalAlignment="Center"/>
                                         <TextBlock x:Name="PaymentAllocatedText" FontSize="12.5" FontWeight="Bold"
                                                    FlowDirection="LeftToRight" Margin="6,0,0,0" VerticalAlignment="Center"
+                                                   TextTrimming="CharacterEllipsis"
                                                    Foreground="{DynamicResource PrimaryDarkBrush}"/>
                                     </StackPanel>
-                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                                         <TextBlock x:Name="RemainingLabel" Text="مانده:" Style="{StaticResource MutedText}" VerticalAlignment="Center"/>
                                         <TextBlock x:Name="PaymentRemainingText" FontSize="12.5" FontWeight="Bold"
-                                                   FlowDirection="LeftToRight" Margin="6,0,0,0" VerticalAlignment="Center"/>
-                                        <TextBlock x:Name="InstallmentRemainingText" FontSize="11" Margin="14,0,0,0"
-                                                   FlowDirection="LeftToRight" VerticalAlignment="Center"/>
+                                                   FlowDirection="LeftToRight" Margin="6,0,0,0" VerticalAlignment="Center"
+                                                   TextTrimming="CharacterEllipsis"/>
                                     </StackPanel>
+                                    <TextBlock x:Name="InstallmentRemainingText" Grid.Column="3" FontSize="11" Margin="14,0,0,0"
+                                               FlowDirection="LeftToRight" VerticalAlignment="Center"/>
                                 </Grid>
                             </Border>
                         </StackPanel>
@@ -506,30 +515,42 @@
                                            Style="{StaticResource MutedText}" HorizontalAlignment="Center"/>
                             </Border>
 
+                            <!-- Each total lives in its own grid cell: long Persian amounts
+                                 can no longer spill into the neighbouring label/value. -->
                             <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="10" Padding="14,11"
                                     Margin="0,12,0,0">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="12"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="12"/>
+                                        <ColumnDefinition Width="*"/>
                                         <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
-                                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                                        <TextBlock Text="جمع اقلام:" Style="{StaticResource MutedText}" VerticalAlignment="Center"/>
-                                        <TextBlock x:Name="SubtotalText" FontSize="12" FontWeight="SemiBold" Margin="5,0,0,0"
-                                                   FlowDirection="LeftToRight" VerticalAlignment="Center"/>
-                                        <TextBlock Text="تخفیف:" Style="{StaticResource MutedText}" VerticalAlignment="Center" Margin="18,0,0,0"/>
-                                        <TextBlock x:Name="DiscountText" FontSize="12" FontWeight="SemiBold" Margin="5,0,0,0"
-                                                   FlowDirection="LeftToRight" VerticalAlignment="Center"/>
-                                        <TextBlock Text="مالیات:" Style="{StaticResource MutedText}" VerticalAlignment="Center" Margin="18,0,0,0"/>
-                                        <TextBlock x:Name="TaxText" FontSize="12" FontWeight="SemiBold" Margin="5,0,0,0"
-                                                   FlowDirection="LeftToRight" VerticalAlignment="Center"/>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="جمع اقلام:" Style="{StaticResource CaptionText}"/>
+                                        <TextBlock x:Name="SubtotalText" FontSize="12.5" FontWeight="SemiBold"
+                                                   FlowDirection="LeftToRight" TextAlignment="Right"
+                                                   TextTrimming="CharacterEllipsis"/>
                                     </StackPanel>
-                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                        <TextBlock Text="مبلغ قابل پرداخت" Style="{StaticResource MutedText}"
-                                                   Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="تخفیف:" Style="{StaticResource CaptionText}"/>
+                                        <TextBlock x:Name="DiscountText" FontSize="12.5" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource DangerBrush}" FlowDirection="LeftToRight"
+                                                   TextAlignment="Right" TextTrimming="CharacterEllipsis"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="4">
+                                        <TextBlock Text="مالیات:" Style="{StaticResource CaptionText}"/>
+                                        <TextBlock x:Name="TaxText" FontSize="12.5" FontWeight="SemiBold"
+                                                   FlowDirection="LeftToRight" TextAlignment="Right"
+                                                   TextTrimming="CharacterEllipsis"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="5" VerticalAlignment="Center" Margin="18,0,0,0">
+                                        <TextBlock Text="مبلغ قابل پرداخت" Style="{StaticResource CaptionText}"/>
                                         <TextBlock x:Name="TotalText" FontSize="17" FontWeight="Bold"
                                                    Foreground="{DynamicResource PrimaryDarkBrush}" FlowDirection="LeftToRight"
-                                                   VerticalAlignment="Center"/>
+                                                   TextAlignment="Right"/>
                                     </StackPanel>
                                 </Grid>
                             </Border>
