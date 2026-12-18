@@ -1,4 +1,4 @@
-﻿using Dakhl.Domain;
+using Dakhl.Domain;
 using System.Globalization;
 using System.IO;
 using System.IO.Compression;
@@ -37,7 +37,7 @@ public static class FileExportService
 
         var dialog = new SaveFileDialog
         {
-            Title = "Ø°Ø®ÛŒØ±Ù‡ Ú¯Ø²Ø§Ø±Ø´",
+            Title = "ذخیره گزارش",
             FileName = SanitizeFileName(suggestedName) + "-" + DateTime.Now.ToString("yyyyMMdd-HHmm"),
             DefaultExt = extension,
             Filter = filter,
@@ -233,9 +233,9 @@ public static class FileExportService
 
                 page.Footer().AlignCenter().Text(text =>
                 {
-                    text.Span("ØµÙØ­Ù‡ ").FontSize(8).FontColor("#9CA3AF");
+                    text.Span("صفحه ").FontSize(8).FontColor("#9CA3AF");
                     text.CurrentPageNumber().FontSize(8).FontColor("#9CA3AF");
-                    text.Span(" Ø§Ø² ").FontSize(8).FontColor("#9CA3AF");
+                    text.Span(" از ").FontSize(8).FontColor("#9CA3AF");
                     text.TotalPages().FontSize(8).FontColor("#9CA3AF");
                 });
             });

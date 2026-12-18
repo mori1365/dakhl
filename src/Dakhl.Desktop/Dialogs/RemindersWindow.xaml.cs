@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using Dakhl.Application;
@@ -18,7 +18,7 @@ public partial class RemindersWindow : Window
         _summary = summary;
         HeadlineText.Text = summary.TotalCount == 0
             ? Dakhl.Domain.FaText.Digits(summary.Headline)
-            : Dakhl.Domain.FaText.Digits(summary.Headline + "  Â·  Ø¬Ù…Ø¹ " + Dakhl.Domain.FaText.Number(summary.TotalAmount) + " Ø±ÛŒØ§Ù„");
+            : Dakhl.Domain.FaText.Digits(summary.Headline + "  ·  جمع " + Dakhl.Domain.FaText.Number(summary.TotalAmount) + " ریال");
         ItemsList.ItemsSource = summary.Items;
         EmptyPanel.Visibility = summary.TotalCount == 0 ? Visibility.Visible : Visibility.Collapsed;
         ItemsList.Visibility = summary.TotalCount == 0 ? Visibility.Collapsed : Visibility.Visible;

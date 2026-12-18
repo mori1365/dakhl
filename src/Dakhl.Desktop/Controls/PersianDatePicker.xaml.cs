@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -19,14 +19,14 @@ public partial class PersianDatePicker : UserControl
 
     private static readonly string[] MonthNames =
     {
-        "ÙØ±ÙˆØ±Ø¯ÛŒÙ†", "Ø§Ø±Ø¯ÛŒØ¨Ù‡Ø´Øª", "Ø®Ø±Ø¯Ø§Ø¯", "ØªÛŒØ±", "Ù…Ø±Ø¯Ø§Ø¯", "Ø´Ù‡Ø±ÛŒÙˆØ±",
-        "Ù…Ù‡Ø±", "Ø¢Ø¨Ø§Ù†", "Ø¢Ø°Ø±", "Ø¯ÛŒ", "Ø¨Ù‡Ù…Ù†", "Ø§Ø³ÙÙ†Ø¯"
+        "فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور",
+        "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند"
     };
 
     private static readonly (string Short, string Full)[] WeekDays =
     {
-        ("Ø´", "Ø´Ù†Ø¨Ù‡"), ("ÛŒ", "ÛŒÚ©â€ŒØ´Ù†Ø¨Ù‡"), ("Ø¯", "Ø¯ÙˆØ´Ù†Ø¨Ù‡"), ("Ø³", "Ø³Ù‡â€ŒØ´Ù†Ø¨Ù‡"),
-        ("Ú†", "Ú†Ù‡Ø§Ø±Ø´Ù†Ø¨Ù‡"), ("Ù¾", "Ù¾Ù†Ø¬â€ŒØ´Ù†Ø¨Ù‡"), ("Ø¬", "Ø¬Ù…Ø¹Ù‡")
+        ("ش", "شنبه"), ("ی", "یک‌شنبه"), ("د", "دوشنبه"), ("س", "سه‌شنبه"),
+        ("چ", "چهارشنبه"), ("پ", "پنج‌شنبه"), ("ج", "جمعه")
     };
 
     private int _displayYear;
@@ -196,7 +196,7 @@ public partial class PersianDatePicker : UserControl
     private void DateText_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
     {
         InputBorder.BorderBrush = (Brush)FindResource("PrimaryBrush");
-        DateText.ToolTip = "ØªØ§Ø±ÛŒØ® Ø±Ø§ Ø¨Ù‡ Ø´Ú©Ù„ Û±Û´Û°Ûµ/Û°Û¹/Û±Û³ ÙˆØ§Ø±Ø¯ Ú©Ù†ÛŒØ¯ ÛŒØ§ Ø§Ø² ØªÙ‚ÙˆÛŒÙ… Ø§Ù†ØªØ®Ø§Ø¨ Ú©Ù†ÛŒØ¯.";
+        DateText.ToolTip = "تاریخ را به شکل ۱۴۰۵/۰۹/۱۳ وارد کنید یا از تقویم انتخاب کنید.";
     }
 
     private void DateText_LostKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)

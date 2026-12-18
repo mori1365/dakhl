@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Input;
 using Dakhl.Desktop.Infrastructure;
 using Dakhl.Domain;
@@ -9,7 +9,7 @@ public partial class TextPromptWindow : Window
 {
     private readonly bool _required;
 
-    public TextPromptWindow(string title, string prompt, string confirmText = "ØªØ§ÛŒÛŒØ¯", bool required = false)
+    public TextPromptWindow(string title, string prompt, string confirmText = "تایید", bool required = false)
     {
         InitializeComponent();
         _required = required;
@@ -26,7 +26,7 @@ public partial class TextPromptWindow : Window
         var value = InputBox.Text.Trim();
         if (_required && value.Length == 0)
         {
-            UiMessage.Error("Ø§ÛŒÙ† Ù…Ù‚Ø¯Ø§Ø± Ø§Ù„Ø²Ø§Ù…ÛŒ Ø§Ø³Øª.");
+            UiMessage.Error("این مقدار الزامی است.");
             return;
         }
         Value = value;

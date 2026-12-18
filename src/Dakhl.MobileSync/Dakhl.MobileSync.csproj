@@ -1,0 +1,35 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0-android</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Dakhl.MobileSync</RootNamespace>
+    <UseMaui>true</UseMaui>
+    <SingleProject>true</SingleProject>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <ApplicationTitle>دخل</ApplicationTitle>
+    <ApplicationId>com.mori1365.dakhl.sync</ApplicationId>
+    <ApplicationDisplayVersion>1.7.5</ApplicationDisplayVersion>
+    <ApplicationVersion>1</ApplicationVersion>
+    <SupportedOSPlatformVersion>21</SupportedOSPlatformVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Dakhl.Application\Dakhl.Application.csproj" />
+    <ProjectReference Include="..\Dakhl.Infrastructure\Dakhl.Infrastructure.csproj" />
+    <ProjectReference Include="..\Dakhl.Domain\Dakhl.Domain.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <MauiIcon Include="Resources\AppIcon\appicon.png" Color="#2563EB" />
+  </ItemGroup>
+
+
+  <ItemGroup>
+        <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="2.1.6" />
+<PackageReference Include="Microsoft.Maui.Controls" Version="8.0.100" />
+    <PackageReference Include="Microsoft.Maui.Controls.Compatibility" Version="8.0.100" />
+  </ItemGroup>
+</Project>
+
+
+

@@ -23,52 +23,73 @@ internal sealed class SyncSplashWindow : Window
         ShowInTaskbar = false;
         Topmost = true;
         FlowDirection = FlowDirection.RightToLeft;
+        FontFamily = (System.Windows.Application.Current?.TryFindResource("AppFont") as FontFamily)
+                     ?? new FontFamily("Vazirmatn, Segoe UI");
 
         var surface = System.Windows.Application.Current?.TryFindResource("SurfaceBrush") as Brush ?? Brushes.White;
         var text = System.Windows.Application.Current?.TryFindResource("TextBrush") as Brush ?? Brushes.Black;
         var muted = System.Windows.Application.Current?.TryFindResource("MutedBrush") as Brush ?? Brushes.Gray;
-        var primary = System.Windows.Application.Current?.TryFindResource("PrimaryBrush") as Brush ?? Brushes.SteelBlue;
+        var primary = System.Windows.Application.Current?.TryFindResource("PrimaryBrush") as Brush ?? Brushes.DodgerBlue;
+        var border = System.Windows.Application.Current?.TryFindResource("BorderBrush") as Brush ?? Brushes.LightGray;
 
-        var panel = new Border
+        Content = new Border
         {
+            Width = 400,
+            Padding = new Thickness(30, 28, 30, 24),
             Background = surface,
+            BorderBrush = border,
+            BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(16),
-            Padding = new Thickness(36, 26, 36, 26),
             Effect = new DropShadowEffect
             {
-                BlurRadius = 22,
-                ShadowDepth = 4,
-                Opacity = 0.22,
-                Color = Colors.Black
-            }
+                BlurRadius = 28,
+                ShadowDepth = 6,
+                Direction = 270,
+                Opacity = 0.18
+            },
+            Child = BuildContent(text, muted, primary)
         };
+    }
 
-        var stack = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
+    private static UIElement BuildContent(Brush text, Brush muted, Brush primary)
+    {
+        var stack = new StackPanel();
+
         stack.Children.Add(new TextBlock
         {
-            Text = "Ø¯Ø®Ù„",
-            FontSize = 20,
+            Text = "دَخل",
+            FontSize = 28,
             FontWeight = FontWeights.Bold,
             Foreground = primary,
-            HorizontalAlignment = HorizontalAlignment.Center
+            HorizontalAlignment = HorizontalAlignment.Center,
+            Margin = new Thickness(0, 0, 0, 14)
         });
         stack.Children.Add(new TextBlock
         {
-            Text = "Ø¯Ø± Ø­Ø§Ù„ Ø¨Ø±Ø±Ø³ÛŒ Ù‡Ù…Ú¯Ø§Ù…â€ŒØ³Ø§Ø²ÛŒ Ø¨Ø§ Ú¯ÛŒØªâ€ŒÙ‡Ø§Ø¨â€¦",
-            FontSize = 12,
+            Text = "در حال دریافت اطلاعات همگام‌سازی",
+            FontSize = 15,
+            FontWeight = FontWeights.SemiBold,
             Foreground = text,
-            Margin = new Thickness(0, 12, 0, 0),
-            HorizontalAlignment = HorizontalAlignment.Center
+            TextAlignment = TextAlignment.Center,
+            TextWrapping = TextWrapping.Wrap
         });
         stack.Children.Add(new TextBlock
         {
-            Text = "Ø¯Ø± ØµÙˆØ±Øª ÙˆØ¬ÙˆØ¯ Ù†Ø³Ø®Ù‡ Ø¬Ø¯ÛŒØ¯ØŒ Ø¯Ø§Ø¯Ù‡â€ŒÙ‡Ø§ Ø¨Ù‡â€ŒØµÙˆØ±Øª Ø®ÙˆØ¯Ú©Ø§Ø± Ø¨Ø§Ø²ÛŒØ§Ø¨ÛŒ Ù…ÛŒâ€ŒØ´ÙˆÙ†Ø¯.",
-            FontSize = 9.5,
+            Text = "در حال بررسی نسخه جدید روی گیت‌هاب...",
+            FontSize = 12,
             Foreground = muted,
-            Margin = new Thickness(0, 6, 0, 0),
-            HorizontalAlignment = HorizontalAlignment.Center
+            TextAlignment = TextAlignment.Center,
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0, 10, 0, 0)
         });
-        panel.Child = stack;
-        Content = panel;
+        stack.Children.Add(new ProgressBar
+        {
+            IsIndeterminate = true,
+            Height = 4,
+            Margin = new Thickness(0, 18, 0, 0),
+            Foreground = primary,
+            BorderThickness = new Thickness(0)
+        });
+        return stack;
     }
 }

@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
@@ -82,7 +82,7 @@ public partial class MainWindow : Window
             if (_exitSyncStarted) return;
             _exitSyncStarted = true;
 
-            BusyText.Text = "Ø¯Ø± Ø­Ø§Ù„ Ø³Ø§Ø®Øª Ù†Ø³Ø®Ù‡ Ù¾Ø´ØªÛŒØ¨Ø§Ù† Ùˆ Ù‡Ù…Ú¯Ø§Ù…â€ŒØ³Ø§Ø²ÛŒ...";
+            BusyText.Text = "در حال ساخت نسخه پشتیبان و همگام‌سازی...";
             try
             {
                 string? preparedBackup = null;
@@ -100,10 +100,10 @@ public partial class MainWindow : Window
                         if (prepared.Value.Changed)
                         {
                             var answer = MessageBox.Show(
-                                "Ø¯Ø§Ø¯Ù‡â€ŒÙ‡Ø§ Ø§Ø² Ø¢Ø®Ø±ÛŒÙ† Ø§Ø±Ø³Ø§Ù„ ØªØºÛŒÛŒØ± Ú©Ø±Ø¯Ù‡â€ŒØ§Ù†Ø¯.\n" +
-                                "Ù†Ø³Ø®Ù‡ Ù¾Ø´ØªÛŒØ¨Ø§Ù† Ø±Ù…Ø²Ù†Ú¯Ø§Ø±ÛŒâ€ŒØ´Ø¯Ù‡ Ø¨Ù‡ Ú¯ÛŒØªâ€ŒÙ‡Ø§Ø¨ Ø§Ø±Ø³Ø§Ù„ Ø´ÙˆØ¯ØŸ\n\n" +
-                                "Ø¯Ø± Ù‡Ø± ØµÙˆØ±Øª ÛŒÚ© Ù†Ø³Ø®Ù‡ Ù¾Ø´ØªÛŒØ¨Ø§Ù† Ù…Ø­Ù„ÛŒ Ø³Ø§Ø®ØªÙ‡ Ù…ÛŒâ€ŒØ´ÙˆØ¯.",
-                                "Ø§Ø±Ø³Ø§Ù„ Ø¨Ù‡ Ú¯ÛŒØªâ€ŒÙ‡Ø§Ø¨", MessageBoxButton.YesNo, MessageBoxImage.Question,
+                                "داده‌ها از آخرین ارسال تغییر کرده‌اند.\n" +
+                                "نسخه پشتیبان رمزنگاری‌شده به گیت‌هاب ارسال شود؟\n\n" +
+                                "در هر صورت یک نسخه پشتیبان محلی ساخته می‌شود.",
+                                "ارسال به گیت‌هاب", MessageBoxButton.YesNo, MessageBoxImage.Question,
                                 MessageBoxResult.Yes, MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign);
                             upload = answer == MessageBoxResult.Yes;
                         }
@@ -119,7 +119,7 @@ public partial class MainWindow : Window
 
                 var result = await AppServices.Sync.OnExitAsync(preparedBackup, upload);
                 if (!result.Success && !string.IsNullOrWhiteSpace(result.Error))
-                    _tray?.ShowBalloon("Ù‡Ù…Ú¯Ø§Ù…â€ŒØ³Ø§Ø²ÛŒ Ø§Ù†Ø¬Ø§Ù… Ù†Ø´Ø¯", result.Error);
+                    _tray?.ShowBalloon("همگام‌سازی انجام نشد", result.Error);
             }
             catch
             {
@@ -140,7 +140,7 @@ public partial class MainWindow : Window
     {
         try
         {
-            _tray = new TrayNotifier("Ø¯Ø®Ù„ â€” Ø³Ø§Ù…Ø§Ù†Ù‡ Ø­Ø³Ø§Ø¨Ø¯Ø§Ø±ÛŒ");
+            _tray = new TrayNotifier("دخل — سامانه حسابداری");
             _tray.Clicked += () => Dispatcher.Invoke(ShowFromTray);
             _tray.DoubleClicked += () => Dispatcher.Invoke(ShowFromTray);
             _tray.RightClicked += () => Dispatcher.Invoke(ShowTrayMenu);
@@ -164,11 +164,11 @@ public partial class MainWindow : Window
     private void ShowTrayMenu()
     {
         var menu = new System.Windows.Controls.ContextMenu();
-        var open = new System.Windows.Controls.MenuItem { Header = "Ø¨Ø§Ø² Ú©Ø±Ø¯Ù† Ø¯Ø®Ù„" };
+        var open = new System.Windows.Controls.MenuItem { Header = "باز کردن دخل" };
         open.Click += (_, _) => { Show(); WindowState = WindowState.Normal; Activate(); };
-        var reminders = new System.Windows.Controls.MenuItem { Header = "ÛŒØ§Ø¯Ø¢ÙˆØ±ÛŒâ€ŒÙ‡Ø§" };
+        var reminders = new System.Windows.Controls.MenuItem { Header = "یادآوری‌ها" };
         reminders.Click += async (_, _) => { Show(); WindowState = WindowState.Normal; Activate(); await OpenRemindersAsync(); };
-        var exit = new System.Windows.Controls.MenuItem { Header = "Ø®Ø±ÙˆØ¬" };
+        var exit = new System.Windows.Controls.MenuItem { Header = "خروج" };
         exit.Click += (_, _) => Close();
         menu.Items.Add(open);
         menu.Items.Add(reminders);
@@ -184,7 +184,7 @@ public partial class MainWindow : Window
             _reminders = await AppServices.Reminders.GetAsync();
             UpdateReminderBadge();
             if (_reminders.TotalCount > 0)
-                _tray?.ShowBalloon("ÛŒØ§Ø¯Ø¢ÙˆØ±ÛŒ Ø³Ø±Ø±Ø³ÛŒØ¯", _reminders.Headline);
+                _tray?.ShowBalloon("یادآوری سررسید", _reminders.Headline);
         }
         catch { }
     }
@@ -335,10 +335,10 @@ public partial class MainWindow : Window
 
     public void ApplyBusinessIdentity(string? name)
     {
-        var display = string.IsNullOrWhiteSpace(name) ? "Ø¯Ø®Ù„" : name.Trim();
+        var display = string.IsNullOrWhiteSpace(name) ? "دخل" : name.Trim();
         BusinessNameText.Text = FaText.Digits(display);
         HzBusinessNameText.Text = FaText.Digits(display);
-        Title = $"{display} â€” Ø³Ø§Ù…Ø§Ù†Ù‡ Ø­Ø³Ø§Ø¨Ø¯Ø§Ø±ÛŒ";
+        Title = $"{display} — سامانه حسابداری";
     }
 
     private async void OnNavigationRequested(string page) => await NavigateToAsync(page);
@@ -380,22 +380,22 @@ public partial class MainWindow : Window
 
     private static (UserControl Page, string Title, string Subtitle) CreatePage(string key) => key switch
     {
-        "welcome" => (new WelcomeView(), "ØµÙØ­Ù‡ Ø§ØµÙ„ÛŒ", "Ø®ÙˆØ´ Ø¢Ù…Ø¯ÛŒØ¯Ø› Ù…ÛŒØ§Ù†Ø¨Ø±Ù‡Ø§ÛŒ Ø´Ø±ÙˆØ¹ Ùˆ ØªØµÙˆÛŒØ± Ø§Ø®ØªØµØ§ØµÛŒ ØµÙØ­Ù‡"),
-        "invoices" => (new InvoicesView(), "ÙØ§Ú©ØªÙˆØ±Ù‡Ø§ Ùˆ ÙØ±ÙˆØ´", "ØµØ¯ÙˆØ±ØŒ Ù¾ÛŒÚ¯ÛŒØ±ÛŒ Ùˆ Ú†Ø§Ù¾ ÙØ§Ú©ØªÙˆØ±Ù‡Ø§ÛŒ ÙØ±ÙˆØ´ Ùˆ Ø®Ø±ÛŒØ¯"),
-        "products" => (new ProductsView(), "Ú©Ø§Ù„Ø§Ù‡Ø§ Ùˆ Ø®Ø¯Ù…Ø§Øª", "Ú©Ø§ØªØ§Ù„ÙˆÚ¯ Ø§Ù‚Ù„Ø§Ù… Ù‚Ø§Ø¨Ù„ Ø§Ø³ØªÙØ§Ø¯Ù‡ Ø¯Ø± Ø±Ø¯ÛŒÙâ€ŒÙ‡Ø§ÛŒ ÙØ§Ú©ØªÙˆØ±"),
-        "inventory" => (new InventoryView(), "Ø§Ù†Ø¨Ø§Ø± Ùˆ Ù…ÙˆØ¬ÙˆØ¯ÛŒ", "Ù…ÙˆØ¬ÙˆØ¯ÛŒ Ú©Ø§Ù„Ø§Ù‡Ø§ØŒ Ú¯Ø±Ø¯Ø´ Ø§Ù†Ø¨Ø§Ø± Ùˆ Ø§ØµÙ„Ø§Ø­ Ø´Ù…Ø§Ø±Ø´ Ø¯ÙˆØ±Ù‡â€ŒØ§ÛŒ"),
-        "parties" => (new PartiesView(), "Ø§Ø´Ø®Ø§Øµ Ùˆ Ø·Ø±Ù Ø­Ø³Ø§Ø¨â€ŒÙ‡Ø§", "Ù…Ø¯ÛŒØ±ÛŒØª Ù…Ø´ØªØ±ÛŒØ§Ù†ØŒ ØªØ§Ù…ÛŒÙ†â€ŒÚ©Ù†Ù†Ø¯Ú¯Ø§Ù† Ùˆ Ù…Ø§Ù†Ø¯Ù‡ Ø­Ø³Ø§Ø¨â€ŒÙ‡Ø§"),
-        "cheques" => (new ChequesView(), "Ù…Ø¯ÛŒØ±ÛŒØª Ú†Ú©â€ŒÙ‡Ø§", "Ú†Ú©â€ŒÙ‡Ø§ÛŒ Ø¯Ø±ÛŒØ§ÙØªÛŒ Ùˆ Ù¾Ø±Ø¯Ø§Ø®ØªÛŒØŒ ÙˆØµÙˆÙ„ Ùˆ Ø¨Ø±Ú¯Ø´Øª"),
-        "installments" => (new InstallmentsView(), "Ø¯ÙØªØ± Ø§Ù‚Ø³Ø§Ø·", "Ù¾ÛŒÚ¯ÛŒØ±ÛŒ Ø·Ø±Ø­â€ŒÙ‡Ø§ÛŒ Ø§Ù‚Ø³Ø§Ø·ÛŒ Ùˆ Ø³Ø±Ø±Ø³ÛŒØ¯ Ù¾Ø±Ø¯Ø§Ø®Øªâ€ŒÙ‡Ø§"),
-        "treasury" => (new TreasuryView(), "Ø¨Ø§Ù†Ú© Ùˆ ØµÙ†Ø¯ÙˆÙ‚", "Ù…Ø¯ÛŒØ±ÛŒØª Ø­Ø³Ø§Ø¨â€ŒÙ‡Ø§ÛŒ Ø¨Ø§Ù†Ú©ÛŒØŒ ØµÙ†Ø¯ÙˆÙ‚â€ŒÙ‡Ø§ Ùˆ Ù…ÙˆØ¬ÙˆØ¯ÛŒâ€ŒÙ‡Ø§"),
-        "transactions" => (new TransactionsView(), "ØªØ±Ø§Ú©Ù†Ø´â€ŒÙ‡Ø§ÛŒ Ù…Ø§Ù„ÛŒ", "Ø«Ø¨Øª Ùˆ Ù¾ÛŒÚ¯ÛŒØ±ÛŒ Ø¯Ø±ÛŒØ§ÙØªâ€ŒÙ‡Ø§ØŒ Ù¾Ø±Ø¯Ø§Ø®Øªâ€ŒÙ‡Ø§ Ùˆ Ø§Ù†ØªÙ‚Ø§Ù„â€ŒÙ‡Ø§"),
-        "assets" => (new FixedAssetsView(), "Ø¯Ø§Ø±Ø§ÛŒÛŒâ€ŒÙ‡Ø§ÛŒ Ø«Ø§Ø¨Øª", "Ø«Ø¨Øª Ø¯Ø§Ø±Ø§ÛŒÛŒØŒ Ø§Ø³ØªÙ‡Ù„Ø§Ú© Ù…Ø§Ù‡Ø§Ù†Ù‡ Ùˆ Ø§Ø±Ø²Ø´ Ø¯ÙØªØ±ÛŒ"),
-        "payroll" => (new PayrollView(), "Ø­Ù‚ÙˆÙ‚ Ùˆ Ø¯Ø³ØªÙ…Ø²Ø¯", "Ø«Ø¨Øª ÙÛŒØ´ Ø­Ù‚ÙˆÙ‚ÛŒ Ùˆ ØµØ¯ÙˆØ± Ø®ÙˆØ¯Ú©Ø§Ø± Ø³Ù†Ø¯ Ù‡Ø²ÛŒÙ†Ù‡ Ø­Ù‚ÙˆÙ‚"),
-        "accounting" => (new AccountingView(), "Ø¯ÙØªØ±Ø¯Ø§Ø±ÛŒ Ùˆ Ú©Ø¯ÛŒÙ†Ú¯ Ø­Ø³Ø§Ø¨â€ŒÙ‡Ø§", "Ú©Ø¯ÛŒÙ†Ú¯ Ø¬Ø§Ù…Ø¹ØŒ Ø§Ø³Ù†Ø§Ø¯ Ø¯ÙˆØ¨Ù„ Ùˆ Ø¯ÙØªØ± Ù…Ø¹ÛŒÙ†"),
-        "reports" => (new ReportsView(), "Ú¯Ø²Ø§Ø±Ø´â€ŒÙ‡Ø§ÛŒ Ù…Ø§Ù„ÛŒ", "ØªØ±Ø§Ø² Ø¢Ø²Ù…Ø§ÛŒØ´ÛŒØŒ Ø³ÙˆØ¯ Ùˆ Ø²ÛŒØ§Ù† Ùˆ ØªØ±Ø§Ø²Ù†Ø§Ù…Ù‡"),
-        "help" => (new HelpView(), "Ø±Ø§Ù‡Ù†Ù…Ø§ Ùˆ Ù¾Ø´ØªÛŒØ¨Ø§Ù†ÛŒ", "Ù…ÛŒØ§Ù†Ø¨Ø±Ù‡Ø§ØŒ Ù†Ú©Ø§Øª Ù…Ù‡Ù… Ùˆ Ø±Ø§Ù‡Ù†Ù…Ø§ÛŒ Ø¨Ø®Ø´â€ŒÙ‡Ø§ÛŒ Ø¨Ø±Ù†Ø§Ù…Ù‡"),
-        "settings" => (new SettingsView(), "ØªÙ†Ø¸ÛŒÙ…Ø§Øª Ùˆ Ù¾Ø´ØªÛŒØ¨Ø§Ù†â€ŒÚ¯ÛŒØ±ÛŒ", "Ø§Ø·Ù„Ø§Ø¹Ø§Øª Ú©Ø³Ø¨â€ŒÙˆÚ©Ø§Ø±ØŒ Ù¾Ø´ØªÛŒØ¨Ø§Ù†â€ŒÚ¯ÛŒØ±ÛŒØŒ Ø¨Ø§Ø²ÛŒØ§Ø¨ÛŒ Ùˆ Ø±ÛŒØ³Øª Ø¯Ø§Ø¯Ù‡â€ŒÙ‡Ø§"),
-        _ => (new DashboardView(), "Ø¯Ø§Ø´Ø¨ÙˆØ±Ø¯", "Ù†Ù…Ø§ÛŒ Ú©Ù„ÛŒ ÙˆØ¶Ø¹ÛŒØª Ù…Ø§Ù„ÛŒ Ú©Ø³Ø¨â€ŒÙˆÚ©Ø§Ø± Ø´Ù…Ø§")
+        "welcome" => (new WelcomeView(), "صفحه اصلی", "خوش آمدید؛ میانبرهای شروع و تصویر اختصاصی صفحه"),
+        "invoices" => (new InvoicesView(), "فاکتورها و فروش", "صدور، پیگیری و چاپ فاکتورهای فروش و خرید"),
+        "products" => (new ProductsView(), "کالاها و خدمات", "کاتالوگ اقلام قابل استفاده در ردیف‌های فاکتور"),
+        "inventory" => (new InventoryView(), "انبار و موجودی", "موجودی کالاها، گردش انبار و اصلاح شمارش دوره‌ای"),
+        "parties" => (new PartiesView(), "اشخاص و طرف حساب‌ها", "مدیریت مشتریان، تامین‌کنندگان و مانده حساب‌ها"),
+        "cheques" => (new ChequesView(), "مدیریت چک‌ها", "چک‌های دریافتی و پرداختی، وصول و برگشت"),
+        "installments" => (new InstallmentsView(), "دفتر اقساط", "پیگیری طرح‌های اقساطی و سررسید پرداخت‌ها"),
+        "treasury" => (new TreasuryView(), "بانک و صندوق", "مدیریت حساب‌های بانکی، صندوق‌ها و موجودی‌ها"),
+        "transactions" => (new TransactionsView(), "تراکنش‌های مالی", "ثبت و پیگیری دریافت‌ها، پرداخت‌ها و انتقال‌ها"),
+        "assets" => (new FixedAssetsView(), "دارایی‌های ثابت", "ثبت دارایی، استهلاک ماهانه و ارزش دفتری"),
+        "payroll" => (new PayrollView(), "حقوق و دستمزد", "ثبت فیش حقوقی و صدور خودکار سند هزینه حقوق"),
+        "accounting" => (new AccountingView(), "دفترداری و کدینگ حساب‌ها", "کدینگ جامع، اسناد دوبل و دفتر معین"),
+        "reports" => (new ReportsView(), "گزارش‌های مالی", "تراز آزمایشی، سود و زیان و ترازنامه"),
+        "help" => (new HelpView(), "راهنما و پشتیبانی", "میانبرها، نکات مهم و راهنمای بخش‌های برنامه"),
+        "settings" => (new SettingsView(), "تنظیمات و پشتیبان‌گیری", "اطلاعات کسب‌وکار، پشتیبان‌گیری، بازیابی و ریست داده‌ها"),
+        _ => (new DashboardView(), "داشبورد", "نمای کلی وضعیت مالی کسب‌وکار شما")
     };
 
     /// <summary>Activates an existing tab without recreating or reloading its page.</summary>
@@ -473,7 +473,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            UiMessage.Error("Ø¨Ø§Ø±Ú¯Ø°Ø§Ø±ÛŒ Ø§Ø·Ù„Ø§Ø¹Ø§Øª ØµÙØ­Ù‡ Ø¨Ø§ Ø®Ø·Ø§ Ù…ÙˆØ§Ø¬Ù‡ Ø´Ø¯:\n" + ex.Message);
+            UiMessage.Error("بارگذاری اطلاعات صفحه با خطا مواجه شد:\n" + ex.Message);
         }
         finally
         {
@@ -505,11 +505,11 @@ public partial class MainWindow : Window
             {
                 ShowReminderBanner();
                 ShowReminderToast();
-                _tray?.ShowBalloon("ÛŒØ§Ø¯Ø¢ÙˆØ±ÛŒ Ø³Ø±Ø±Ø³ÛŒØ¯", _reminders.Headline);
+                _tray?.ShowBalloon("یادآوری سررسید", _reminders.Headline);
             }
             else if (_reminders.TotalCount > 0)
             {
-                _tray?.ShowBalloon("ÛŒØ§Ø¯Ø¢ÙˆØ±ÛŒ Ø³Ø±Ø±Ø³ÛŒØ¯", _reminders.Headline);
+                _tray?.ShowBalloon("یادآوری سررسید", _reminders.Headline);
             }
             else
                 ReminderBanner.Visibility = Visibility.Collapsed;
@@ -529,7 +529,7 @@ public partial class MainWindow : Window
             ReminderBadge.Visibility = Visibility.Collapsed;
             return;
         }
-        ReminderBadgeText.Text = count > 99 ? "Û¹Û¹+" : UiFormat.Number(count);
+        ReminderBadgeText.Text = count > 99 ? "۹۹+" : UiFormat.Number(count);
         ReminderBadge.Visibility = Visibility.Visible;
         RemindersButton.ToolTip = _reminders!.Headline;
     }
@@ -538,8 +538,8 @@ public partial class MainWindow : Window
     {
         if (_reminders is null) return;
         ReminderBannerTitle.Text = FaText.Digits(_reminders.Headline);
-        ReminderBannerDetail.Text = "Ø¬Ù…Ø¹ Ù…Ø¨Ù„Øº " + UiFormat.Money(_reminders.TotalAmount) +
-                                   "  Â·  Ø¨Ø±Ø§ÛŒ Ø¯ÛŒØ¯Ù† Ø¬Ø²Ø¦ÛŒØ§Øª Ú©Ù„ÛŒÚ© Ú©Ù†ÛŒØ¯";
+        ReminderBannerDetail.Text = "جمع مبلغ " + UiFormat.Money(_reminders.TotalAmount) +
+                                   "  ·  برای دیدن جزئیات کلیک کنید";
         ReminderBanner.Visibility = Visibility.Visible;
         ReminderBanner.MouseEnter -= ReminderBanner_MouseEnter;
         ReminderBanner.MouseLeave -= ReminderBanner_MouseLeave;
@@ -649,7 +649,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            UiMessage.Error("Ø¨Ø§Ø²Ú©Ø±Ø¯Ù† Ù†ØªÛŒØ¬Ù‡ Ø¬Ø³ØªØ¬Ùˆ Ù†Ø§Ù…ÙˆÙÙ‚ Ø¨ÙˆØ¯:\n" + ex.Message);
+            UiMessage.Error("بازکردن نتیجه جستجو ناموفق بود:\n" + ex.Message);
         }
     }
 
@@ -750,6 +750,6 @@ public partial class MainWindow : Window
     private void Window_StateChanged(object sender, EventArgs e)
     {
         if (MaximizeButton is null) return;
-        MaximizeButton.Content = WindowState == WindowState.Maximized ? "â" : "â–¡";
+        MaximizeButton.Content = WindowState == WindowState.Maximized ? "❐" : "□";
     }
 }

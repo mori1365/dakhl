@@ -1,4 +1,4 @@
-﻿using Dakhl.Domain;
+using Dakhl.Domain;
 using System.Windows;
 using System.Windows.Documents;
 using System.Windows.Input;
@@ -15,7 +15,7 @@ public partial class PrintPreviewWindow : Window
         InitializeComponent();
         _document = document;
         _documentTitle = title;
-        Title = Dakhl.Domain.FaText.Digits("Ù¾ÛŒØ´â€ŒÙ†Ù…Ø§ÛŒØ´ â€” " + title);
+        Title = Dakhl.Domain.FaText.Digits("پیش‌نمایش — " + title);
         TitleText.Text = Dakhl.Domain.FaText.Digits(title);
         Viewer.Document = document;
     }

@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using Dakhl.Domain;
 
 namespace Dakhl.Desktop.Infrastructure;
@@ -24,13 +24,23 @@ public static class UiFormat
     {
         if (string.IsNullOrWhiteSpace(text)) return 0m;
         var normalized = FaText.NormalizeDigits(text)
-            .Replace("٬", "").Replace(",", "").Replace("،", "").Replace(" ", "")
-            .Replace("ریال", "");
-        var chars = normalized.Select(ch => ch switch
+            .Replace("٬", "")
+            .Replace(" ", "")
+            .Replace("ریال", "")
+            .Trim();
+
+        normalized = normalized.Replace('٫', '.').Replace('،', '.').Replace('/', '.');
+
+        if (normalized.Contains(','))
         {
-            '٫' => '.', '،' => '.', _ => ch
-        }).ToArray();
-        return decimal.TryParse(new string(chars), NumberStyles.Any, CultureInfo.InvariantCulture, out var value)
+            var dotCount = normalized.Count(c => c == '.');
+            var commaCount = normalized.Count(c => c == ',');
+            normalized = (dotCount == 0 && commaCount == 1)
+                ? normalized.Replace(',', '.')
+                : normalized.Replace(",", "");
+        }
+
+        return decimal.TryParse(normalized, NumberStyles.Any, CultureInfo.InvariantCulture, out var value)
             ? value : 0m;
     }
 

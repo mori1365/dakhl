@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using Dakhl.Application;
@@ -25,7 +25,7 @@ public partial class RelatedRecordsWindow : Window
         try
         {
             var result = await AppServices.Related.GetAsync(_kind, _id);
-            TitleText.Text = string.IsNullOrWhiteSpace(result.Title) ? "ØµÙˆØ±Øªâ€ŒØ­Ø³Ø§Ø¨ Ù…Ø±ØªØ¨Ø·" : Dakhl.Domain.FaText.Digits(result.Title);
+            TitleText.Text = string.IsNullOrWhiteSpace(result.Title) ? "صورت‌حساب مرتبط" : Dakhl.Domain.FaText.Digits(result.Title);
             SubtitleText.Text = Dakhl.Domain.FaText.Digits(result.Subtitle);
             RowsGrid.ItemsSource = result.Rows;
             TotalText.Text = UiFormat.Money(result.TotalAmount);
@@ -34,7 +34,7 @@ public partial class RelatedRecordsWindow : Window
         }
         catch (Exception ex)
         {
-            UiMessage.Error("Ø¨Ø§Ø±Ú¯Ø°Ø§Ø±ÛŒ ØµÙˆØ±Øªâ€ŒØ­Ø³Ø§Ø¨ Ù…Ø±ØªØ¨Ø· Ø¨Ø§ Ø®Ø·Ø§ Ù…ÙˆØ§Ø¬Ù‡ Ø´Ø¯:\n" + ex.Message);
+            UiMessage.Error("بارگذاری صورت‌حساب مرتبط با خطا مواجه شد:\n" + ex.Message);
         }
     }
 

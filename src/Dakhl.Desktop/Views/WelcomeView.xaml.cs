@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using Dakhl.Application;
@@ -18,7 +18,7 @@ public partial class WelcomeView : UserControl, IRefreshablePage
 
     public async Task RefreshAsync()
     {
-        var businessName = "Ø¯Ø®Ù„";
+        var businessName = "دخل";
         try
         {
             var settings = await AppServices.Maintenance.GetSettingsAsync();
@@ -37,10 +37,10 @@ public partial class WelcomeView : UserControl, IRefreshablePage
         WelcomeDateText.Text = UiFormat.DateLong(now);
         GreetingText.Text = now.Hour switch
         {
-            < 12 => "ØµØ¨Ø­ Ø¨Ø®ÛŒØ±",
-            < 17 => "Ø¸Ù‡Ø± Ø¨Ø®ÛŒØ±",
-            < 21 => "Ø¹ØµØ± Ø¨Ø®ÛŒØ±",
-            _ => "Ø´Ø¨ Ø¨Ø®ÛŒØ±"
+            < 12 => "صبح بخیر",
+            < 17 => "ظهر بخیر",
+            < 21 => "عصر بخیر",
+            _ => "شب بخیر"
         };
 
         UpdateBackground();

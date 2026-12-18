@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Security.Cryptography;
@@ -23,16 +23,18 @@ public sealed class GitHubSyncService : ISyncService
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(30) };
 
     private readonly IMaintenanceService _maintenance;
+    private readonly ISyncSecretStore _secrets;
 
-    public GitHubSyncService(IMaintenanceService maintenance)
+    public GitHubSyncService(IMaintenanceService maintenance, ISyncSecretStore? secrets = null)
     {
         _maintenance = maintenance;
+        _secrets = secrets ?? new FileSyncSecretStore();
     }
 
     public async Task<SyncSettings> GetSettingsAsync()
     {
         var values = await _maintenance.GetSettingsAsync();
-        var state = SyncStateStore.Load();
+        var state = _secrets.Load();
 
         var settings = new SyncSettings
         {
@@ -81,10 +83,10 @@ public sealed class GitHubSyncService : ISyncService
                 ["sync_ask_before_push"] = normalized.AskBeforePush ? "true" : "false"
             });
 
-            var state = SyncStateStore.Load();
+            var state = _secrets.Load();
             state.Token = normalized.Token;
             state.Password = normalized.Password;
-            SyncStateStore.Save(state);
+            _secrets.Save(state);
             return ServiceResult.Ok();
         }
         catch (Exception ex)
@@ -95,7 +97,7 @@ public sealed class GitHubSyncService : ISyncService
 
     public Task<SyncStatus> GetStatusAsync()
     {
-        var state = SyncStateStore.Load();
+        var state = _secrets.Load();
         return Task.FromResult(new SyncStatus
         {
             LastSyncAt = state.LastSyncAt,
@@ -155,7 +157,7 @@ public sealed class GitHubSyncService : ISyncService
             var invalid = ValidateEnabled(settings);
             if (invalid is not null) return ServiceResult<string>.Fail(invalid);
 
-            var state = SyncStateStore.Load();
+            var state = _secrets.Load();
             var commit = await GetLatestCommitAsync(settings, default);
             if (commit is null)
                 return ServiceResult<string>.Fail("هنوز نسخه‌ای روی گیت‌هاب وجود ندارد.");
@@ -192,7 +194,7 @@ public sealed class GitHubSyncService : ISyncService
             state.LastHash = HashFile(tempDatabase);
             state.LastSyncAt = DateTimeOffset.Now;
             state.LastError = string.Empty;
-            SyncStateStore.Save(state);
+            _secrets.Save(state);
 
             return ServiceResult<string>.Ok("داده‌های جدید از گیت‌هاب دریافت و با موفقیت بازیابی شد.");
         }
@@ -216,7 +218,7 @@ public sealed class GitHubSyncService : ISyncService
             if (!settings.Enabled || !settings.AutoPullOnStartup) return ServiceResult.Ok();
             if (!settings.IsConfigured) return ServiceResult.Ok();
 
-            var state = SyncStateStore.Load();
+            var state = _secrets.Load();
             var commit = await GetLatestCommitAsync(settings, default);
             if (commit is null) return ServiceResult.Ok();
             if (string.Equals(commit.Sha, state.LastCommitSha, StringComparison.OrdinalIgnoreCase))
@@ -237,7 +239,7 @@ public sealed class GitHubSyncService : ISyncService
         try
         {
             var path = await _maintenance.CreateBackupAsync("exit");
-            var state = SyncStateStore.Load();
+            var state = _secrets.Load();
             var bytes = await File.ReadAllBytesAsync(path);
             var hash = Convert.ToHexString(SHA256.HashData(bytes));
             var changed = string.IsNullOrEmpty(state.LastCommitSha) ||
@@ -290,7 +292,7 @@ public sealed class GitHubSyncService : ISyncService
 
     private async Task<ServiceResult<string>> PushBackupAsync(SyncSettings settings, string backupPath, bool force)
     {
-        var state = SyncStateStore.Load();
+        var state = _secrets.Load();
 
         // Safety rail for a machine that has never pulled: if a backup already
         // exists remotely, uploading the fresh/empty local database would wipe
@@ -304,7 +306,7 @@ public sealed class GitHubSyncService : ISyncService
                     "نسخه‌ای روی گیت‌هاب وجود دارد اما این سیستم هنوز آن را دریافت نکرده است. " +
                     "ابتدا «دریافت و بازیابی از گیت‌هاب» را اجرا کنید تا داده این سیستم با نسخه اصلی جایگزین شود.";
                 state.LastError = message;
-                SyncStateStore.Save(state);
+                _secrets.Save(state);
                 return ServiceResult<string>.Fail(message);
             }
         }
@@ -317,7 +319,7 @@ public sealed class GitHubSyncService : ISyncService
         {
             state.LastSyncAt = DateTimeOffset.Now;
             state.LastError = string.Empty;
-            SyncStateStore.Save(state);
+            _secrets.Save(state);
             return ServiceResult<string>.Ok("داده از آخرین همگام‌سازی تغییری نکرده بود.");
         }
 
@@ -360,7 +362,7 @@ public sealed class GitHubSyncService : ISyncService
             state.LastHash = hash;
             state.LastSyncAt = DateTimeOffset.Now;
             state.LastError = string.Empty;
-            SyncStateStore.Save(state);
+            _secrets.Save(state);
 
             return ServiceResult<string>.Ok("نسخه پشتیبان رمزنگاری‌شده با موفقیت به گیت‌هاب ارسال شد.");
         }
@@ -614,13 +616,13 @@ public sealed class GitHubSyncService : ISyncService
         _ => ex.Message
     };
 
-    private static void RememberError(Exception ex)
+    private void RememberError(Exception ex)
     {
         try
         {
-            var state = SyncStateStore.Load();
+            var state = _secrets.Load();
             state.LastError = DescribeException(ex);
-            SyncStateStore.Save(state);
+            _secrets.Save(state);
         }
         catch
         {

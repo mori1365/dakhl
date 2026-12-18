@@ -24,14 +24,14 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <ApplicationIcon>..\..\assets\dakhl.ico</ApplicationIcon>
-    <Version>1.7.5</Version>
-    <FileVersion>1.7.5.0</FileVersion>
-    <AssemblyVersion>1.7.5.0</AssemblyVersion>
-    <AssemblyTitle>دخل — سامانه حسابداری</AssemblyTitle>
+    <Version>1.7.7</Version>
+    <FileVersion>1.7.7.0</FileVersion>
+    <AssemblyVersion>1.7.7.0</AssemblyVersion>
+    <AssemblyTitle>دخل - نرم‌افزار حسابداری</AssemblyTitle>
     <Product>دخل</Product>
     <Company>دخل</Company>
-    <Description>سامانه یکپارچه حسابداری، فروش و خزانه‌داری</Description>
-    <Copyright>© 1405 دخل</Copyright>
+    <Description>نرم‌افزار حسابداری شخصی و کسب‌وکار کوچک</Description>
+    <Copyright>© 2026 دخل</Copyright>
     <NeutralLanguage>fa-IR</NeutralLanguage>
   </PropertyGroup>
 
