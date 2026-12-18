@@ -24,9 +24,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <ApplicationIcon>..\..\assets\dakhl.ico</ApplicationIcon>
-    <Version>1.7.7</Version>
-    <FileVersion>1.7.7.0</FileVersion>
-    <AssemblyVersion>1.7.7.0</AssemblyVersion>
+    <Version>1.7.8</Version>
+    <FileVersion>1.7.8.0</FileVersion>
+    <AssemblyVersion>1.7.8.0</AssemblyVersion>
     <AssemblyTitle>دخل - نرم‌افزار حسابداری</AssemblyTitle>
     <Product>دخل</Product>
     <Company>دخل</Company>

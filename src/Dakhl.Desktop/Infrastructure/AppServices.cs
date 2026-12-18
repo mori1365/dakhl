@@ -65,6 +65,7 @@ public static class AppServices
         services.AddSingleton<IFixedAssetService, FixedAssetService>();
         services.AddSingleton<IPayrollService, PayrollService>();
         services.AddSingleton<IInventoryService, InventoryService>();
+        services.AddSingleton<ISyncSecretStore>(new FileSyncSecretStore());
         services.AddSingleton<ISyncService, GitHubSyncService>();
         services.AddSingleton<DemoDataSeeder>();
         _services = services;

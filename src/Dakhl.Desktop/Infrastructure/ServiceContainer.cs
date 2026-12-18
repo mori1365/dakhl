@@ -24,6 +24,9 @@ public sealed class ServiceContainer
 
     public TService Get<TService>() => (TService)Resolve(typeof(TService));
 
+    private bool CanResolve(Type serviceType)
+        => _instances.ContainsKey(serviceType) || _registrations.ContainsKey(serviceType);
+
     private object Resolve(Type serviceType)
     {
         if (_instances.TryGetValue(serviceType, out var existing)) return existing;
@@ -36,7 +39,12 @@ public sealed class ServiceContainer
             .OrderByDescending(c => c.GetParameters().Length)
             .First();
         var arguments = constructor.GetParameters()
-            .Select(p => Resolve(p.ParameterType))
+            .Select(p => CanResolve(p.ParameterType)
+                ? Resolve(p.ParameterType)
+                : p.HasDefaultValue
+                    ? p.DefaultValue
+                    : throw new InvalidOperationException(
+                        $"سرویس {p.ParameterType.Name} برای ساخت {implementation.Name} ثبت نشده است."))
             .ToArray();
         var created = Activator.CreateInstance(implementation, arguments)
                       ?? throw new InvalidOperationException(
