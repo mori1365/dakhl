@@ -465,18 +465,34 @@ public partial class InvoiceEditorWindow : Window
             ? Math.Min(UiFormat.ParseAmount(DownPaymentBox.Text), total) : 0m;
         var allocated = cash + cheque + installments + down;
 
-        if (_invoiceId == 0 && !credit && total > 0 && allocated <= 0)
+        // Keep single-row payment modes in sync with total (discount/tax/line edits).
+        // Do not auto-adjust combined mode because allocation across methods is ambiguous.
+        if (!credit && total >= 0 && payment != PaymentType.Combined)
         {
             var share = payment == PaymentType.Installment ? Math.Max(0, total - down) : total;
-            if (payment == PaymentType.Cash && CashPayments.Count > 0)
-                CashPayments[0].AmountText = UiFormat.Money(share);
-            else if (payment == PaymentType.Cheque && ChequePayments.Count > 0)
-                ChequePayments[0].AmountText = UiFormat.Money(share);
-            else if (payment == PaymentType.Installment && InstallmentPayments.Count > 0)
-                InstallmentPayments[0].AmountText = UiFormat.Money(share);
-            else if (payment == PaymentType.Combined && InstallmentPayments.Count > 0)
-                InstallmentPayments[0].AmountText = UiFormat.Money(share);
-            allocated = share;
+            if (payment == PaymentType.Cash && CashPayments.Count == 1)
+            {
+                var current = UiFormat.ParseAmount(CashPayments[0].AmountText);
+                if (Math.Abs(current - share) > 0.009m)
+                    CashPayments[0].AmountText = UiFormat.Money(share);
+            }
+            else if (payment == PaymentType.Cheque && ChequePayments.Count == 1)
+            {
+                var current = UiFormat.ParseAmount(ChequePayments[0].AmountText);
+                if (Math.Abs(current - share) > 0.009m)
+                    ChequePayments[0].AmountText = UiFormat.Money(share);
+            }
+            else if (payment == PaymentType.Installment && InstallmentPayments.Count == 1)
+            {
+                var current = UiFormat.ParseAmount(InstallmentPayments[0].AmountText);
+                if (Math.Abs(current - share) > 0.009m)
+                    InstallmentPayments[0].AmountText = UiFormat.Money(share);
+            }
+
+            cash = CashPayments.Sum(x => UiFormat.ParseAmount(x.AmountText));
+            cheque = ChequePayments.Sum(x => UiFormat.ParseAmount(x.AmountText));
+            installments = InstallmentPayments.Sum(x => UiFormat.ParseAmount(x.AmountText));
+            allocated = cash + cheque + installments + down;
         }
 
         PaymentAllocatedText.Text = UiFormat.Money(allocated);

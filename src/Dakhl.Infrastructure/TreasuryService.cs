@@ -416,8 +416,16 @@ public sealed class TreasuryService : ITreasuryService
         var q = c.CreateCommand();
         q.Transaction = tx;
         q.CommandText = """
-            SELECT t.*, e.status AS journal_status FROM cash_transactions t
-            LEFT JOIN journal_entries e ON e.id=t.journal_entry_id WHERE t.id=$id;
+            SELECT t.*, p.name AS party_name, i.number AS invoice_number, cb.name AS cashbox_name,
+                   CASE WHEN b.id IS NULL THEN '' ELSE b.bank_name || ' - ' || b.name END AS bank_display,
+                   e.status AS journal_status
+            FROM cash_transactions t
+            LEFT JOIN parties p ON p.id=t.party_id
+            LEFT JOIN invoices i ON i.id=t.invoice_id
+            LEFT JOIN cashboxes cb ON cb.id=t.cashbox_id
+            LEFT JOIN banks b ON b.id=t.bank_id
+            LEFT JOIN journal_entries e ON e.id=t.journal_entry_id
+            WHERE t.id=$id;
             """;
         q.Parameters.AddWithValue("$id", transaction.Id);
         CashTransaction? old = null;
@@ -497,9 +505,16 @@ public sealed class TreasuryService : ITreasuryService
         var q = c.CreateCommand();
         q.Transaction = tx;
         q.CommandText = """
-            SELECT t.*, e.status AS journal_status, e.source_type AS journal_source
+            SELECT t.*, p.name AS party_name, i.number AS invoice_number, cb.name AS cashbox_name,
+                   CASE WHEN b.id IS NULL THEN '' ELSE b.bank_name || ' - ' || b.name END AS bank_display,
+                   e.status AS journal_status, e.source_type AS journal_source
             FROM cash_transactions t
-            LEFT JOIN journal_entries e ON e.id=t.journal_entry_id WHERE t.id=$id;
+            LEFT JOIN parties p ON p.id=t.party_id
+            LEFT JOIN invoices i ON i.id=t.invoice_id
+            LEFT JOIN cashboxes cb ON cb.id=t.cashbox_id
+            LEFT JOIN banks b ON b.id=t.bank_id
+            LEFT JOIN journal_entries e ON e.id=t.journal_entry_id
+            WHERE t.id=$id;
             """;
         q.Parameters.AddWithValue("$id", id);
         CashTransaction? row = null;
