@@ -31,8 +31,8 @@ public partial class InstallmentPlanWindow : Window
                 return;
             }
 
-            TitleText.Text = "طرح اقساط " + _plan.Number;
-            SubtitleText.Text = $"فاکتور {_plan.InvoiceNumber} · {_plan.DirectionName} · {UiFormat.DateLong(_plan.StartDate)}";
+            TitleText.Text = FaText.Digits("طرح اقساط " + _plan.Number);
+            SubtitleText.Text = FaText.Digits($"فاکتور {_plan.InvoiceNumber} · {_plan.DirectionName} · {UiFormat.DateLong(_plan.StartDate)}");
             StatusText.Text = _plan.StatusName;
             var statusBg = _plan.Status == InstallmentPlanStatus.Completed ? "SuccessSoftBrush"
                 : _plan.Status == InstallmentPlanStatus.Cancelled ? "DangerSoftBrush" : "PrimarySoftBrush";
@@ -45,8 +45,8 @@ public partial class InstallmentPlanWindow : Window
             DownPaymentText.Text = UiFormat.MoneyWithUnit(_plan.DownPayment);
             PaidText.Text = UiFormat.MoneyWithUnit(_plan.PaidAmount);
             RemainingText.Text = UiFormat.MoneyWithUnit(_plan.Remaining);
-            InvoiceText.Text = _plan.InvoiceNumber ?? "—";
-            PartyText.Text = _plan.PartyName;
+            InvoiceText.Text = _plan.InvoiceNumber is null ? "—" : FaText.Digits(_plan.InvoiceNumber);
+            PartyText.Text = FaText.Digits(_plan.PartyName);
             CountText.Text = UiFormat.Number(_plan.InstallmentCount) + " قسط";
             StartText.Text = UiFormat.Date(_plan.StartDate);
             PlanProgress.Value = (double)_plan.Progress;

@@ -163,9 +163,9 @@
                                                                    VerticalAlignment="Center"/>
                                                     </Border>
                                                     <StackPanel Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center">
-                                                        <TextBlock Text="{Binding Name}" FontSize="11.5" FontWeight="SemiBold"
+                                                        <TextBlock Text="{Binding Name, Converter={StaticResource Digits}}" FontSize="11.5" FontWeight="SemiBold"
                                                                    TextTrimming="CharacterEllipsis"/>
-                                                        <TextBlock Text="{Binding Code}" FontSize="9.5"
+                                                        <TextBlock Text="{Binding Code, Converter={StaticResource Digits}}" FontSize="9.5"
                                                                    Foreground="{DynamicResource MutedBrush}"
                                                                    FlowDirection="LeftToRight" HorizontalAlignment="Right"
                                                                    Margin="0,2,0,0"/>
@@ -174,7 +174,7 @@
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
-                                    <DataGridTextColumn Header="واحد" Binding="{Binding UnitName}" Width="70"
+                                    <DataGridTextColumn Header="واحد" Binding="{Binding UnitName, Converter={StaticResource Digits}}" Width="70"
                                                         ElementStyle="{StaticResource MutedCell}"/>
                                     <DataGridTextColumn Header="موجودی" Width="100">
                                         <DataGridTextColumn.Binding>
@@ -226,7 +226,7 @@
                                             <DataTemplate>
                                                 <Border Style="{StaticResource Badge}"
                                                         Background="{DynamicResource SurfaceAltBrush}">
-                                                    <TextBlock Text="{Binding StockStatusName}" FontSize="9.5"
+                                                    <TextBlock Text="{Binding StockStatusName, Converter={StaticResource Digits}}" FontSize="9.5"
                                                                Foreground="{DynamicResource MutedBrush}"/>
                                                 </Border>
                                             </DataTemplate>
@@ -307,15 +307,15 @@
                                         </ContextMenu>
                                     </DataGrid.ContextMenu>
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Header="تاریخ" Binding="{Binding DateText}" Width="105"
+                                    <DataGridTextColumn Header="تاریخ" Binding="{Binding DateText, Converter={StaticResource Digits}}" Width="105"
                                                         ElementStyle="{StaticResource MutedCell}"/>
-                                    <DataGridTextColumn Header="کالا" Binding="{Binding ProductName}" Width="*" MinWidth="160"/>
+                                    <DataGridTextColumn Header="کالا" Binding="{Binding ProductName, Converter={StaticResource Digits}}" Width="*" MinWidth="160"/>
                                     <DataGridTemplateColumn Header="نوع" Width="70">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <Border Style="{StaticResource Badge}"
                                                         Background="{Binding IsIn, Converter={StaticResource ActiveBg}}">
-                                                    <TextBlock Text="{Binding TypeName}" FontSize="9.5"
+                                                    <TextBlock Text="{Binding TypeName, Converter={StaticResource Digits}}" FontSize="9.5"
                                                                Foreground="{Binding IsIn, Converter={StaticResource ActiveFg}}"/>
                                                 </Border>
                                             </DataTemplate>
@@ -355,9 +355,9 @@
                                             </Style>
                                         </DataGridTextColumn.ElementStyle>
                                     </DataGridTextColumn>
-                                    <DataGridTextColumn Header="منبع" Binding="{Binding SourceName}" Width="105"
+                                    <DataGridTextColumn Header="منبع" Binding="{Binding SourceName, Converter={StaticResource Digits}}" Width="105"
                                                         ElementStyle="{StaticResource MutedCell}"/>
-                                    <DataGridTextColumn Header="شرح" Binding="{Binding Description}" Width="*" MinWidth="120"
+                                    <DataGridTextColumn Header="شرح" Binding="{Binding Description, Converter={StaticResource Digits}}" Width="*" MinWidth="120"
                                                         ElementStyle="{StaticResource MutedCell}"/>
                                 </DataGrid.Columns>
                             </DataGrid>

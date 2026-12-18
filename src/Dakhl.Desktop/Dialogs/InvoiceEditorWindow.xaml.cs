@@ -104,7 +104,7 @@ public partial class InvoiceEditorWindow : Window
             SelectComboByTag(PaymentCombo, (int)PaymentType.Credit);
             PaymentCombo.IsEnabled = false;
         }
-        NumberBox.Text = await AppServices.Invoices.GetNextNumberAsync(_invoiceType);
+        NumberBox.Text = FaText.Digits(await AppServices.Invoices.GetNextNumberAsync(_invoiceType));
         await LoadPartiesAsync();
         await LoadAccountsAsync();
         AddLine();
@@ -126,10 +126,10 @@ public partial class InvoiceEditorWindow : Window
         _invoiceType = invoice.Type;
         SelectComboByTag(TypeCombo, (int)invoice.Type);
         SelectComboByTag(PaymentCombo, (int)invoice.PaymentType);
-        NumberBox.Text = invoice.Number;
+        NumberBox.Text = FaText.Digits(invoice.Number);
         InvoiceDatePicker.SelectedDate = invoice.InvoiceDate;
         DueDatePicker.SelectedDate = invoice.DueDate;
-        DescriptionBox.Text = invoice.Description ?? "";
+        DescriptionBox.Text = FaText.Digits(invoice.Description ?? "");
         ReferenceBox.Text = "";
         DownPaymentBox.Text = UiFormat.Money(invoice.DownPayment);
         DiscountTotalBox.Text = UiFormat.Money(invoice.DiscountTotal);
@@ -148,7 +148,7 @@ public partial class InvoiceEditorWindow : Window
                 TreasuryKey = row.CashboxId is int cid ? "cashbox:" + cid :
                               row.BankAccountId is int bid ? "bank:" + bid : "",
                 AmountText = UiFormat.Money(row.Amount),
-                Description = row.Description ?? ""
+                Description = FaText.Digits(row.Description ?? "")
             });
         }
 
@@ -158,10 +158,10 @@ public partial class InvoiceEditorWindow : Window
             ChequePayments.Add(new ChequePaymentDraft
             {
                 Id = row.Id,
-                Number = row.Number,
-                Serial = row.Serial ?? "",
-                BankName = row.BankName,
-                AccountNumber = row.AccountNumber ?? "",
+                Number = FaText.Digits(row.Number),
+                Serial = FaText.Digits(row.Serial ?? ""),
+                BankName = FaText.Digits(row.BankName),
+                AccountNumber = FaText.Digits(row.AccountNumber ?? ""),
                 AmountText = UiFormat.Money(row.Amount),
                 DueDate = row.DueDate ?? invoice.InvoiceDate,
                 DepositKey = row.DepositBankAccountId is int dbid ? "bank:" + dbid : ""
@@ -188,17 +188,17 @@ public partial class InvoiceEditorWindow : Window
             {
                 ProductId = line.ProductId,
                 AccountId = line.AccountId,
-                Description = line.Description,
-                QuantityText = line.Quantity.ToString(CultureInfo.InvariantCulture),
+                Description = FaText.Digits(line.Description),
+                QuantityText = UiFormat.Number(line.Quantity, "0.##"),
                 UnitPriceText = UiFormat.Money(line.UnitPrice),
                 DiscountText = UiFormat.Money(line.Discount),
-                TaxRateText = line.TaxRate.ToString("0.##", CultureInfo.InvariantCulture)
+                TaxRateText = UiFormat.Number(line.TaxRate, "0.##")
             });
         }
         if (Lines.Count == 0) AddLine();
 
-        HeaderTitle.Text = $"فاکتور {invoice.TypeName} — {invoice.Number}";
-        HeaderSubtitle.Text = $"{invoice.PartyNameOrWalkIn} · {UiFormat.DateLong(invoice.InvoiceDate)} · {invoice.PaymentTypeName}";
+        HeaderTitle.Text = FaText.Digits($"فاکتور {invoice.TypeName} — {invoice.Number}");
+        HeaderSubtitle.Text = FaText.Digits($"{invoice.PartyNameOrWalkIn} · {UiFormat.DateLong(invoice.InvoiceDate)} · {invoice.PaymentTypeName}");
         ModeBadge.Visibility = Visibility.Visible;
         PrintButton.Visibility = Visibility.Visible;
         AttachmentButton.Visibility = Visibility.Visible;
@@ -239,7 +239,7 @@ public partial class InvoiceEditorWindow : Window
     {
         var parties = await AppServices.Parties.GetAllAsync();
         var options = parties.Where(p => p.Type is not (PartyType.Employee or PartyType.Shareholder))
-            .Select(p => new PartyOption { Id = p.Id, Name = p.Name, Display = $"{p.Name} — {p.TypeName}" }).ToList();
+            .Select(p => new PartyOption { Id = p.Id, Name = p.Name, Display = FaText.Digits($"{p.Name} — {p.TypeName}") }).ToList();
         PartyCombo.ItemsSource = options;
         if (options.Count == 0) PartyCombo.SelectedIndex = -1;
     }
@@ -250,7 +250,13 @@ public partial class InvoiceEditorWindow : Window
         AccountOptions.Clear();
         var type = _invoiceType is InvoiceType.Sale or InvoiceType.SaleReturn ? AccountType.Revenue : AccountType.Expense;
         foreach (var account in all.Where(a => a.IsPostable && a.IsActive && a.Type == type).OrderBy(a => a.Code))
-            AccountOptions.Add(new AccountOption { Id = account.Id, Code = account.Code, Name = account.Name, Display = $"{account.Code} — {account.Name}" });
+            AccountOptions.Add(new AccountOption
+            {
+                Id = account.Id,
+                Code = account.Code,
+                Name = account.Name,
+                Display = FaText.Digits($"{account.Code} — {account.Name}")
+            });
 
         var defaultCode = type == AccountType.Revenue ? "4101" : "5101";
         var defaultAccount = AccountOptions.FirstOrDefault(a => a.Code == defaultCode) ?? AccountOptions.FirstOrDefault();
@@ -305,7 +311,7 @@ public partial class InvoiceEditorWindow : Window
         }
         if (_invoiceId == 0)
         {
-            NumberBox.Text = await AppServices.Invoices.GetNextNumberAsync(_invoiceType);
+            NumberBox.Text = FaText.Digits(await AppServices.Invoices.GetNextNumberAsync(_invoiceType));
             var sale = _invoiceType is InvoiceType.Sale or InvoiceType.SaleReturn;
             foreach (var line in Lines.Where(l => l.ProductId is int))
             {
@@ -349,7 +355,7 @@ public partial class InvoiceEditorWindow : Window
         line.ProductId = product.Id;
         line.Description = product.Name;
         line.UnitPriceText = UiFormat.Money(sale ? product.SalePrice : product.PurchasePrice);
-        line.TaxRateText = "0";
+        line.TaxRateText = "۰";
         if (accountId is int account) line.AccountId = account;
         RecalcTotals();
     }
@@ -359,7 +365,7 @@ public partial class InvoiceEditorWindow : Window
         var type = _invoiceType is InvoiceType.Sale or InvoiceType.SaleReturn ? AccountType.Revenue : AccountType.Expense;
         var defaultCode = type == AccountType.Revenue ? "4101" : "5101";
         var account = AccountOptions.FirstOrDefault(a => a.Code == defaultCode) ?? AccountOptions.FirstOrDefault();
-        Lines.Add(new InvoiceLineDraft { AccountId = account?.Id ?? 0, TaxRateText = "0", QuantityText = "1", UnitPriceText = "0", DiscountText = "0" });
+        Lines.Add(new InvoiceLineDraft { AccountId = account?.Id ?? 0, TaxRateText = "۰", QuantityText = "۱", UnitPriceText = "۰", DiscountText = "۰" });
         RecalcTotals();
     }
 
@@ -371,7 +377,7 @@ public partial class InvoiceEditorWindow : Window
         e.Handled = true;
         if (_invoiceId > 0 && !_editMode) return;
 
-        var code = BarcodeBox.Text.Trim();
+        var code = FaText.NormalizeDigits(BarcodeBox.Text).Trim();
         if (code.Length == 0) return;
 
         var product = ProductOptions.FirstOrDefault(p => string.Equals(p.Barcode, code, StringComparison.OrdinalIgnoreCase))
@@ -396,9 +402,9 @@ public partial class InvoiceEditorWindow : Window
             ProductId = product.Id,
             Description = product.Name,
             UnitPriceText = UiFormat.Money(sale ? product.SalePrice : product.PurchasePrice),
-            TaxRateText = "0",
-            QuantityText = "1",
-            DiscountText = "0",
+            TaxRateText = "۰",
+            QuantityText = "۱",
+            DiscountText = "۰",
             AccountId = accountId ?? 0
         });
         BarcodeBox.Clear();
@@ -635,12 +641,12 @@ public partial class InvoiceEditorWindow : Window
             var invoice = new Invoice
             {
                 Id = _invoiceId,
-                Number = NumberBox.Text,
+                Number = FaText.NormalizeDigits(NumberBox.Text),
                 Type = _invoiceType,
                 InvoiceDate = InvoiceDatePicker.SelectedDate ?? DateTime.Today,
                 DueDate = DueDatePicker.SelectedDate,
                 PartyId = partyId,
-                Description = string.IsNullOrWhiteSpace(DescriptionBox.Text) ? null : DescriptionBox.Text.Trim(),
+                Description = string.IsNullOrWhiteSpace(DescriptionBox.Text) ? null : FaText.NormalizeDigits(DescriptionBox.Text).Trim(),
                 PaymentType = PaymentCombo.SelectedItem is ComboBoxItem { Tag: string tag } && int.TryParse(tag, out var p)
                     ? (PaymentType)p : PaymentType.Cash
             };
@@ -650,7 +656,7 @@ public partial class InvoiceEditorWindow : Window
                 invoice.Lines.Add(new InvoiceLine
                 {
                     ProductId = draft.ProductId,
-                    Description = draft.Description.Trim(),
+                    Description = FaText.NormalizeDigits(draft.Description).Trim(),
                     AccountId = draft.AccountId,
                     Quantity = draft.Quantity,
                     UnitPrice = draft.UnitPrice,
@@ -671,7 +677,7 @@ public partial class InvoiceEditorWindow : Window
                 var cash = new InvoiceCashPayment
                 {
                     Amount = amount,
-                    Description = string.IsNullOrWhiteSpace(row.Description) ? null : row.Description.Trim()
+                    Description = string.IsNullOrWhiteSpace(row.Description) ? null : FaText.NormalizeDigits(row.Description).Trim()
                 };
                 if (TryParseTreasuryKey(row.TreasuryKey, out var kind, out var id))
                 {
@@ -686,10 +692,10 @@ public partial class InvoiceEditorWindow : Window
                 if (amount <= 0) continue;
                 var cheque = new InvoiceChequePayment
                 {
-                    Number = row.Number.Trim(),
-                    Serial = string.IsNullOrWhiteSpace(row.Serial) ? null : row.Serial.Trim(),
-                    BankName = row.BankName.Trim(),
-                    AccountNumber = string.IsNullOrWhiteSpace(row.AccountNumber) ? null : row.AccountNumber.Trim(),
+                    Number = FaText.NormalizeDigits(row.Number).Trim(),
+                    Serial = string.IsNullOrWhiteSpace(row.Serial) ? null : FaText.NormalizeDigits(row.Serial).Trim(),
+                    BankName = FaText.NormalizeDigits(row.BankName).Trim(),
+                    AccountNumber = string.IsNullOrWhiteSpace(row.AccountNumber) ? null : FaText.NormalizeDigits(row.AccountNumber).Trim(),
                     Amount = amount,
                     DueDate = row.DueDate
                 };
@@ -772,7 +778,7 @@ public partial class InvoiceEditorWindow : Window
     {
         if (_existing is null) return;
         new AttachmentsWindow("invoice", _existing.Id,
-            $"فاکتور {_existing.TypeName} — {_existing.Number}") { Owner = this }.ShowDialog();
+            FaText.Digits($"فاکتور {_existing.TypeName} — {_existing.Number}")) { Owner = this }.ShowDialog();
     }
 
     private async void Print_Click(object sender, RoutedEventArgs e)
@@ -788,7 +794,7 @@ public partial class InvoiceEditorWindow : Window
             footerNote: settings.GetValueOrDefault("invoice_footer"),
             logo: BrandingStore.Load(settings.GetValueOrDefault("company_logo")),
             compact: compact);
-        new PrintPreviewWindow(doc, "فاکتور " + _existing.Number) { Owner = this }.ShowDialog();
+        new PrintPreviewWindow(doc, FaText.Digits("فاکتور " + _existing.Number)) { Owner = this }.ShowDialog();
     }
 
     private static void SelectComboByTag(ComboBox combo, int value)
@@ -844,7 +850,7 @@ public sealed class TreasuryOption
         Key = "cashbox:" + cashbox.Id,
         Kind = "cashbox",
         Id = cashbox.Id,
-        Display = $"صندوق — {cashbox.Name}"
+        Display = FaText.Digits($"صندوق — {cashbox.Name}")
     };
 
     public static TreasuryOption ForBank(BankAccount bank)
@@ -857,7 +863,7 @@ public sealed class TreasuryOption
             Key = "bank:" + bank.Id,
             Kind = "bank",
             Id = bank.Id,
-            Display = $"بانک — {bank.Name} ({bank.BankName})",
+            Display = FaText.Digits($"بانک — {bank.Name} ({bank.BankName})"),
             Logo = BankLogoProvider.Get(code)
         };
     }
@@ -866,7 +872,7 @@ public sealed class TreasuryOption
 public sealed class CashPaymentDraft : INotifyPropertyChanged
 {
     private string _treasuryKey = "";
-    private string _amountText = "0";
+    private string _amountText = "۰";
     private string _description = "";
 
     public int? Id { get; set; }
@@ -885,7 +891,7 @@ public sealed class ChequePaymentDraft : INotifyPropertyChanged
     private string _serial = "";
     private string _bankName = "";
     private string _accountNumber = "";
-    private string _amountText = "0";
+    private string _amountText = "۰";
     private DateTime? _dueDate;
     private string _depositKey = "";
 
@@ -905,7 +911,7 @@ public sealed class ChequePaymentDraft : INotifyPropertyChanged
 
 public sealed class InstallmentPaymentDraft : INotifyPropertyChanged
 {
-    private string _amountText = "0";
+    private string _amountText = "۰";
     private DateTime? _dueDate;
 
     public int? Id { get; set; }
@@ -921,10 +927,10 @@ public sealed class InvoiceLineDraft : INotifyPropertyChanged
 {
     private string _description = "";
     private int _accountId;
-    private string _quantityText = "1";
-    private string _unitPriceText = "0";
-    private string _discountText = "0";
-    private string _taxRateText = "0";
+    private string _quantityText = "۱";
+    private string _unitPriceText = "۰";
+    private string _discountText = "۰";
+    private string _taxRateText = "۰";
 
     public int? ProductId { get; set; }
     public string Description { get => _description; set { _description = value; OnPropertyChanged(); } }

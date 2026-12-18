@@ -1,6 +1,7 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Input;
 using Dakhl.Desktop.Infrastructure;
+using Dakhl.Domain;
 
 namespace Dakhl.Desktop.Dialogs;
 
@@ -8,13 +9,13 @@ public partial class TextPromptWindow : Window
 {
     private readonly bool _required;
 
-    public TextPromptWindow(string title, string prompt, string confirmText = "تایید", bool required = false)
+    public TextPromptWindow(string title, string prompt, string confirmText = "ØªØ§ÛŒÛŒØ¯", bool required = false)
     {
         InitializeComponent();
         _required = required;
-        TitleText.Text = title;
-        PromptText.Text = prompt;
-        ConfirmButton.Content = confirmText;
+        TitleText.Text = Dakhl.Domain.FaText.Digits(title);
+        PromptText.Text = Dakhl.Domain.FaText.Digits(prompt);
+        ConfirmButton.Content = Dakhl.Domain.FaText.Digits(confirmText);
         Loaded += (_, _) => InputBox.Focus();
     }
 
@@ -25,7 +26,7 @@ public partial class TextPromptWindow : Window
         var value = InputBox.Text.Trim();
         if (_required && value.Length == 0)
         {
-            UiMessage.Error("این مقدار الزامی است.");
+            UiMessage.Error("Ø§ÛŒÙ† Ù…Ù‚Ø¯Ø§Ø± Ø§Ù„Ø²Ø§Ù…ÛŒ Ø§Ø³Øª.");
             return;
         }
         Value = value;

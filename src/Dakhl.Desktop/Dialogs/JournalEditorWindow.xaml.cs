@@ -31,7 +31,13 @@ public partial class JournalEditorWindow : Window
         {
             var accounts = await AppServices.Accounts.GetAllAsync();
             foreach (var account in accounts.Where(a => a.IsPostable && a.IsActive).OrderBy(a => a.Code))
-                AccountOptions.Add(new AccountOption { Id = account.Id, Code = account.Code, Name = account.Name, Display = $"{account.Code} — {account.Name}" });
+                AccountOptions.Add(new AccountOption
+                {
+                    Id = account.Id,
+                    Code = account.Code,
+                    Name = account.Name,
+                    Display = FaText.Digits($"{account.Code} — {account.Name}")
+                });
             AddLine();
             AddLine();
             Recalc();
@@ -114,7 +120,7 @@ public partial class JournalEditorWindow : Window
             var entry = new JournalEntry
             {
                 EntryDate = date,
-                Description = DescriptionBox.Text.Trim(),
+                Description = FaText.NormalizeDigits(DescriptionBox.Text).Trim(),
                 Source = JournalSource.Manual,
                 Status = JournalStatus.Posted
             };
@@ -123,7 +129,7 @@ public partial class JournalEditorWindow : Window
                 entry.Lines.Add(new JournalLine
                 {
                     AccountId = line.AccountId,
-                    Description = string.IsNullOrWhiteSpace(line.Description) ? null : line.Description.Trim(),
+                    Description = string.IsNullOrWhiteSpace(line.Description) ? null : FaText.NormalizeDigits(line.Description).Trim(),
                     Debit = line.Debit,
                     Credit = line.Credit
                 });
@@ -162,8 +168,8 @@ public sealed class JournalLineDraft : INotifyPropertyChanged
 {
     private int _accountId;
     private string _description = "";
-    private string _debitText = "0";
-    private string _creditText = "0";
+    private string _debitText = "۰";
+    private string _creditText = "۰";
 
     public int AccountId { get => _accountId; set { _accountId = value; OnPropertyChanged(); } }
     public string Description { get => _description; set { _description = value; OnPropertyChanged(); } }

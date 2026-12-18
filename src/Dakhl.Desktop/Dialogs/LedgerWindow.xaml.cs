@@ -29,7 +29,7 @@ public partial class LedgerWindow : Window
         {
             var accounts = await AppServices.Accounts.GetAllAsync();
             var options = accounts.Where(a => a.IsPostable).OrderBy(a => a.Code)
-                .Select(a => new AccountOption { Id = a.Id, Code = a.Code, Name = a.Name, Display = $"{a.Code} — {a.Name}" })
+                .Select(a => new AccountOption { Id = a.Id, Code = a.Code, Name = a.Name, Display = FaText.Digits($"{a.Code} — {a.Name}") })
                 .ToList();
             AccountCombo.ItemsSource = options;
             AccountCombo.SelectedValue = _accountId;
@@ -60,16 +60,17 @@ public partial class LedgerWindow : Window
         {
             var account = await AppServices.Accounts.GetByIdAsync(accountId);
             _accountName = account?.Name ?? "";
-            _rows = await AppServices.Accounts.GetLedgerAsync(accountId, from, to);
+            _rows = (await AppServices.Accounts.GetLedgerAsync(accountId, from, to))
+                .AsEnumerable().Reverse().ToList();
             LedgerGrid.ItemsSource = _rows;
             var debit = _rows.Sum(r => r.Debit);
             var credit = _rows.Sum(r => r.Credit);
-            var balance = _rows.Count > 0 ? _rows[^1].Balance : 0;
+            var balance = _rows.Count > 0 ? _rows[0].Balance : 0;
             DebitText.Text = UiFormat.Money(debit);
             CreditText.Text = UiFormat.Money(credit);
             BalanceText.Text = UiFormat.Money(Math.Abs(balance)) + (balance < 0 ? " (بستانکار)" : "");
             CountText.Text = $"{UiFormat.Number(_rows.Count)} ردیف";
-            TitleText.Text = "دفتر معین — " + _accountName;
+            TitleText.Text = FaText.Digits("دفتر معین — " + _accountName);
             SubtitleText.Text = $"بازه {UiFormat.Date(from)} تا {UiFormat.Date(to)}";
         }
         catch (Exception ex)
@@ -93,7 +94,7 @@ public partial class LedgerWindow : Window
         }
         var debit = _rows.Sum(r => r.Debit);
         var credit = _rows.Sum(r => r.Credit);
-        var closing = _rows[^1].Balance;
+        var closing = _rows[0].Balance;
         var doc = ReportDocumentBuilder.Ledger("دفتر معین — " + _accountName,
             $"بازه {UiFormat.Date(FromPicker.SelectedDate ?? DateTime.Today)} تا {UiFormat.Date(ToPicker.SelectedDate ?? DateTime.Today)}",
             _rows, debit, credit, closing);

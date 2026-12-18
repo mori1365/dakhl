@@ -67,12 +67,12 @@
                                 <controls:PersianDatePicker x:Name="PurchaseDatePicker"/>
                             </StackPanel>
                             <StackPanel Grid.Column="2">
-                                <TextBlock Text="بهای تمام‌شده (تومان) *" Style="{StaticResource FieldLabel}"/>
-                                <TextBox x:Name="CostBox" FlowDirection="LeftToRight" TextAlignment="Right" Text="0"/>
+                                <TextBlock Text="بهای تمام‌شده (ریال) *" Style="{StaticResource FieldLabel}"/>
+                                <TextBox x:Name="CostBox" FlowDirection="LeftToRight" TextAlignment="Right" Text="۰"/>
                             </StackPanel>
                             <StackPanel Grid.Column="4">
-                                <TextBlock Text="ارزش اسقاط (تومان)" Style="{StaticResource FieldLabel}"/>
-                                <TextBox x:Name="SalvageBox" FlowDirection="LeftToRight" TextAlignment="Right" Text="0"/>
+                                <TextBlock Text="ارزش اسقاط (ریال)" Style="{StaticResource FieldLabel}"/>
+                                <TextBox x:Name="SalvageBox" FlowDirection="LeftToRight" TextAlignment="Right" Text="۰"/>
                             </StackPanel>
                         </Grid>
 
@@ -84,7 +84,7 @@
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
                                 <TextBlock Text="عمر مفید (ماه) *" Style="{StaticResource FieldLabel}"/>
-                                <TextBox x:Name="LifeBox" FlowDirection="LeftToRight" TextAlignment="Right" Text="60"/>
+                                <TextBox x:Name="LifeBox" FlowDirection="LeftToRight" TextAlignment="Right" Text="۶۰"/>
                             </StackPanel>
                             <StackPanel Grid.Column="2" VerticalAlignment="Bottom" Margin="0,0,0,6">
                                 <CheckBox x:Name="ActiveCheck" Content="دارایی فعال است" IsChecked="True"/>

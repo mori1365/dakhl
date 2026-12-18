@@ -99,12 +99,12 @@
                     <DataGrid x:Name="TxGrid" Grid.Row="1" RowHeight="44" AutoGenerateColumns="False" IsReadOnly="True">
                         <DataGrid.Columns>
                             <DataGridCheckBoxColumn Header="تطبیق" Binding="{Binding IsReconciled, Mode=OneWay}" Width="60"/>
-                            <DataGridTextColumn Header="تاریخ" Binding="{Binding TransactionDate, StringFormat={}{0:yyyy/MM/dd}}" Width="95"/>
-                            <DataGridTextColumn Header="شماره" Binding="{Binding Number}" Width="120"/>
-                            <DataGridTextColumn Header="نوع" Binding="{Binding TypeName}" Width="80"/>
-                            <DataGridTextColumn Header="طرف حساب" Binding="{Binding PartyName}" Width="150"/>
-                            <DataGridTextColumn Header="شرح" Binding="{Binding Description}" Width="*" MinWidth="180"/>
-                            <DataGridTextColumn Header="مبلغ" Binding="{Binding Amount, StringFormat=N0}" Width="120"/>
+                            <DataGridTextColumn Header="تاریخ" Binding="{Binding TransactionDate, Converter={StaticResource Date}}" Width="95"/>
+                            <DataGridTextColumn Header="شماره" Binding="{Binding Number, Converter={StaticResource Digits}}" Width="120"/>
+                            <DataGridTextColumn Header="نوع" Binding="{Binding TypeName, Converter={StaticResource Digits}}" Width="80"/>
+                            <DataGridTextColumn Header="طرف حساب" Binding="{Binding PartyName, Converter={StaticResource Digits}}" Width="150"/>
+                            <DataGridTextColumn Header="شرح" Binding="{Binding Description, Converter={StaticResource Digits}}" Width="*" MinWidth="180"/>
+                            <DataGridTextColumn Header="مبلغ" Binding="{Binding Amount, Converter={StaticResource Money}}" Width="120"/>
                         </DataGrid.Columns>
                     </DataGrid>
                 </Grid>

@@ -12,6 +12,7 @@ public partial class PartyStatementWindow : Window
     private readonly int _partyId;
     private Party? _party;
     private List<LedgerRow> _rows = new();
+    private List<LedgerRow> _sourceRows = new();
 
     public PartyStatementWindow(int partyId)
     {
@@ -33,8 +34,8 @@ public partial class PartyStatementWindow : Window
             return;
         }
 
-        HeaderTitle.Text = "صورت‌حساب " + _party.Name;
-        HeaderSubtitle.Text = $"{_party.TypeName} · کد {_party.Code} · تلفن {_party.Mobile ?? _party.Phone ?? "—"}";
+        HeaderTitle.Text = FaText.Digits("صورت‌حساب " + _party.Name);
+        HeaderSubtitle.Text = FaText.Digits($"{_party.TypeName} · کد {_party.Code} · تلفن {_party.Mobile ?? _party.Phone ?? "—"}");
         await LoadStatementAsync();
     }
 
@@ -44,14 +45,15 @@ public partial class PartyStatementWindow : Window
         var to = ToPicker.SelectedDate ?? DateTime.Today;
         if (from > to) (from, to) = (to, from);
 
-        _rows = await AppServices.Parties.GetStatementAsync(_partyId, from, to);
+        _sourceRows = await AppServices.Parties.GetStatementAsync(_partyId, from, to);
+        _rows = _sourceRows.AsEnumerable().Reverse().ToList();
         LedgerGrid.ItemsSource = _rows;
         EmptyText.Visibility = _rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
-        var periodRows = _rows.Where(r => r.EntryNumber != "—").ToList();
+        var periodRows = _sourceRows.Where(r => r.EntryNumber != "—").ToList();
         var debit = periodRows.Sum(r => r.Debit);
         var credit = periodRows.Sum(r => r.Credit);
-        var closing = _rows.LastOrDefault()?.Balance ?? 0m;
+        var closing = _sourceRows.LastOrDefault()?.Balance ?? 0m;
 
         DebitText.Text = UiFormat.MoneyWithUnit(debit);
         CreditText.Text = UiFormat.MoneyWithUnit(credit);
@@ -91,12 +93,12 @@ public partial class PartyStatementWindow : Window
 
     private void Print_Click(object sender, RoutedEventArgs e)
     {
-        var periodRows = _rows.Where(r => r.EntryNumber != "—").ToList();
+        var periodRows = _sourceRows.Where(r => r.EntryNumber != "—").ToList();
         var doc = ReportDocumentBuilder.Ledger(
             "صورت‌حساب طرف حساب",
             $"{_party?.Name} — از {UiFormat.Date(FromPicker.SelectedDate ?? DateTime.Today)} تا {UiFormat.Date(ToPicker.SelectedDate ?? DateTime.Today)}",
-            _rows, periodRows.Sum(r => r.Debit), periodRows.Sum(r => r.Credit), _rows.LastOrDefault()?.Balance ?? 0);
-        new PrintPreviewWindow(doc, "صورت‌حساب " + (_party?.Name ?? "")) { Owner = this }.ShowDialog();
+            _rows, periodRows.Sum(r => r.Debit), periodRows.Sum(r => r.Credit), _sourceRows.LastOrDefault()?.Balance ?? 0);
+        new PrintPreviewWindow(doc, FaText.Digits("صورت‌حساب " + (_party?.Name ?? ""))) { Owner = this }.ShowDialog();
     }
 
     private static DateTime StartOfPersianYear(DateTime date)

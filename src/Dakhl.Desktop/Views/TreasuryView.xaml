@@ -158,13 +158,13 @@
                                                 </Grid>
                                             </Border>
                                             <StackPanel Grid.Column="1" Margin="10,0,8,0" VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding Name}" FontSize="11.5" FontWeight="SemiBold"
+                                                <TextBlock Text="{Binding Name, Converter={StaticResource Digits}}" FontSize="11.5" FontWeight="SemiBold"
                                                            TextTrimming="CharacterEllipsis"/>
                                                 <TextBlock FontSize="9.5" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0"
                                                            TextTrimming="CharacterEllipsis">
-                                                    <Run Text="{Binding BankName}"/>
+                                                    <Run Text="{Binding BankName, Converter={StaticResource Digits}}"/>
                                                     <Run Text=" · "/>
-                                                    <Run Text="{Binding AccountNumber}"/>
+                                                    <Run Text="{Binding AccountNumber, Converter={StaticResource Digits}}"/>
                                                 </TextBlock>
                                             </StackPanel>
                                             <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="0,0,10,0">
@@ -249,9 +249,9 @@
                                                            HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                             </Border>
                                             <StackPanel Grid.Column="1" Margin="10,0,8,0" VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding Name}" FontSize="11.5" FontWeight="SemiBold"
+                                                <TextBlock Text="{Binding Name, Converter={StaticResource Digits}}" FontSize="11.5" FontWeight="SemiBold"
                                                            TextTrimming="CharacterEllipsis"/>
-                                                <TextBlock Text="{Binding Responsible}" FontSize="9.5"
+                                                <TextBlock Text="{Binding Responsible, Converter={StaticResource Digits}}" FontSize="9.5"
                                                            Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0"
                                                            TextTrimming="CharacterEllipsis"/>
                                             </StackPanel>
@@ -324,13 +324,13 @@
                         </ContextMenu>
                     </DataGrid.ContextMenu>
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="تاریخ" Binding="{Binding TransactionDate, StringFormat={}{0:yyyy/MM/dd}}"
+                        <DataGridTextColumn Header="تاریخ" Binding="{Binding TransactionDate, Converter={StaticResource Date}}"
                                             Width="95" ElementStyle="{StaticResource MutedCell}"/>
                         <DataGridTemplateColumn Header="نوع" Width="80">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <Border Style="{StaticResource Badge}" Background="{Binding Type, Converter={StaticResource TransactionBg}}">
-                                        <TextBlock Text="{Binding TypeName}" FontSize="9.5"
+                                        <TextBlock Text="{Binding TypeName, Converter={StaticResource Digits}}" FontSize="9.5"
                                                    Foreground="{Binding Type, Converter={StaticResource TransactionFg}}"/>
                                     </Border>
                                 </DataTemplate>
@@ -338,7 +338,7 @@
                         </DataGridTemplateColumn>
                         <DataGridTextColumn Header="حساب" Binding="{Binding Converter={StaticResource TreasuryAccountName}}"
                                             Width="150" ElementStyle="{StaticResource MutedCell}"/>
-                        <DataGridTextColumn Header="شرح" Binding="{Binding Description}" Width="*" ElementStyle="{StaticResource MutedCell}"/>
+                        <DataGridTextColumn Header="شرح" Binding="{Binding Description, Converter={StaticResource Digits}}" Width="*" ElementStyle="{StaticResource MutedCell}"/>
                         <DataGridTextColumn Header="مبلغ" Binding="{Binding Amount, Converter={StaticResource Money}}"
                                             Width="115" ElementStyle="{StaticResource MoneyCell}"/>
                     </DataGrid.Columns>

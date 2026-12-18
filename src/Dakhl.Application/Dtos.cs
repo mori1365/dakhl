@@ -97,12 +97,12 @@ public sealed class BackupFileInfo
     public string FileName { get; set; } = string.Empty;
     public DateTime CreatedAt { get; set; }
     public long SizeBytes { get; set; }
-    public string CreatedText => CreatedAt.ToString("yyyy/MM/dd HH:mm");
+    public string CreatedText => FaText.Date(CreatedAt, "yyyy/MM/dd HH:mm");
     public string SizeText => SizeBytes switch
     {
-        >= 1024 * 1024 => (SizeBytes / 1024d / 1024d).ToString("N1") + " مگابایت",
-        >= 1024 => (SizeBytes / 1024d).ToString("N0") + " کیلوبایت",
-        _ => SizeBytes + " بایت"
+        >= 1024 * 1024 => FaText.Number(SizeBytes / 1024d / 1024d, "N1") + " مگابایت",
+        >= 1024 => FaText.Number(SizeBytes / 1024d, "N0") + " کیلوبایت",
+        _ => FaText.Number(SizeBytes) + " بایت"
     };
 }
 
@@ -128,10 +128,10 @@ public sealed class ReminderItem
     public bool IsOverdue => DueDate.Date < DateTime.Today;
     public int DaysUntilDue => (DueDate.Date - DateTime.Today).Days;
     public string DueText => IsOverdue
-        ? $"{(DateTime.Today - DueDate.Date).Days} روز گذشته"
-        : DaysUntilDue == 0 ? "امروز" : $"{DaysUntilDue} روز آینده";
-    public string DueDateText => DueDate == DateTime.MinValue ? "" : DueDate.ToString("yyyy/MM/dd");
-    public string AmountText => Amount.ToString("N0", CultureInfo.GetCultureInfo("fa-IR")) + " ریال";
+        ? $"{FaText.Number((DateTime.Today - DueDate.Date).Days)} روز گذشته"
+        : DaysUntilDue == 0 ? "امروز" : $"{FaText.Number(DaysUntilDue)} روز آینده";
+    public string DueDateText => DueDate == DateTime.MinValue ? "" : FaText.Date(DueDate);
+    public string AmountText => FaText.Number(Amount) + " ریال";
 }
 
 public sealed class ReminderSummary
@@ -144,8 +144,8 @@ public sealed class ReminderSummary
     public string Headline => TotalCount == 0
         ? "یادآوری فعالی وجود ندارد."
         : OverdueCount > 0
-            ? $"{OverdueCount} مورد سررسید گذشته" + (DueSoonCount > 0 ? $" و {DueSoonCount} مورد نزدیک سررسید" : "")
-            : $"{DueSoonCount} مورد در روزهای آینده سررسید می‌شود";
+            ? $"{FaText.Number(OverdueCount)} مورد سررسید گذشته" + (DueSoonCount > 0 ? $" و {FaText.Number(DueSoonCount)} مورد نزدیک سررسید" : "")
+            : $"{FaText.Number(DueSoonCount)} مورد در روزهای آینده سررسید می‌شود";
 }
 
 public sealed class BackupMaintenanceResult
@@ -210,11 +210,11 @@ public sealed class SyncStatus
 
     public string LastSyncText => LastSyncAt is null
         ? "هنوز همگام‌سازی انجام نشده است."
-        : "آخرین همگام‌سازی: " + LastSyncAt.Value.ToLocalTime().ToString("yyyy/MM/dd HH:mm");
+        : "آخرین همگام‌سازی: " + FaText.Date(LastSyncAt.Value.ToLocalTime().DateTime, "yyyy/MM/dd HH:mm");
 
     public string CommitText => string.IsNullOrWhiteSpace(LastCommit)
         ? string.Empty
-        : "کامیت: " + (LastCommit.Length > 7 ? LastCommit[..7] : LastCommit);
+        : "کامیت: " + FaText.Digits(LastCommit.Length > 7 ? LastCommit[..7] : LastCommit);
 }
 
 public sealed class ProductStatementRow
@@ -289,7 +289,7 @@ public sealed class VatRow
         _ => "-"
     };
     public string KindName => IsOutput ? "مالیات فروش (خروجی)" : "مالیات خرید (ورودی)";
-    public string DateText => Date.ToString("yyyy/MM/dd");
+    public string DateText => FaText.Date(Date);
 }
 
 public sealed class AgingReport
@@ -357,7 +357,7 @@ public sealed class CashFlowRow
     public string Description { get; set; } = string.Empty;
     public decimal Inflow { get; set; }
     public decimal Outflow { get; set; }
-    public string DateText => Date.ToString("yyyy/MM/dd");
+    public string DateText => FaText.Date(Date);
 }
 
 public sealed class TreasuryBalances

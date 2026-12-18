@@ -57,18 +57,18 @@
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
-                                <TextBlock Text="حقوق پایه (تومان) *" Style="{StaticResource FieldLabel}"/>
-                                <TextBox x:Name="BaseBox" FlowDirection="LeftToRight" TextAlignment="Right" Text="0"
+                                <TextBlock Text="حقوق پایه (ریال) *" Style="{StaticResource FieldLabel}"/>
+                                <TextBox x:Name="BaseBox" FlowDirection="LeftToRight" TextAlignment="Right" Text="۰"
                                          TextChanged="Amount_Changed"/>
                             </StackPanel>
                             <StackPanel Grid.Column="2">
-                                <TextBlock Text="مزایا (تومان)" Style="{StaticResource FieldLabel}"/>
-                                <TextBox x:Name="AllowanceBox" FlowDirection="LeftToRight" TextAlignment="Right" Text="0"
+                                <TextBlock Text="مزایا (ریال)" Style="{StaticResource FieldLabel}"/>
+                                <TextBox x:Name="AllowanceBox" FlowDirection="LeftToRight" TextAlignment="Right" Text="۰"
                                          TextChanged="Amount_Changed"/>
                             </StackPanel>
                             <StackPanel Grid.Column="4">
-                                <TextBlock Text="کسورات (تومان)" Style="{StaticResource FieldLabel}"/>
-                                <TextBox x:Name="DeductionBox" FlowDirection="LeftToRight" TextAlignment="Right" Text="0"
+                                <TextBlock Text="کسورات (ریال)" Style="{StaticResource FieldLabel}"/>
+                                <TextBox x:Name="DeductionBox" FlowDirection="LeftToRight" TextAlignment="Right" Text="۰"
                                          TextChanged="Amount_Changed"/>
                             </StackPanel>
                         </Grid>

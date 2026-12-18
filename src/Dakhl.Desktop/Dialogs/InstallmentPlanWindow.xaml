@@ -114,9 +114,9 @@
                             </Border>
                             <DataGrid x:Name="InstallmentsGrid" Grid.Row="1" RowHeight="54" MinHeight="210">
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Header="قسط" Binding="{Binding Sequence}" Width="55"
+                                    <DataGridTextColumn Header="قسط" Binding="{Binding Sequence, Converter={StaticResource Digits}}" Width="55"
                                                         ElementStyle="{StaticResource MutedCell}"/>
-                                    <DataGridTextColumn Header="سررسید" Binding="{Binding DueDate, StringFormat={}{0:yyyy/MM/dd}}"
+                                    <DataGridTextColumn Header="سررسید" Binding="{Binding DueDate, Converter={StaticResource Date}}"
                                                         Width="105" ElementStyle="{StaticResource MutedCell}"/>
                                     <DataGridTextColumn Header="مبلغ" Binding="{Binding Amount, Converter={StaticResource Money}}"
                                                         Width="120" ElementStyle="{StaticResource MoneyCell}"/>
@@ -128,13 +128,13 @@
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <Border Style="{StaticResource Badge}" Background="{Binding Status, Converter={StaticResource StatusBg}}">
-                                                    <TextBlock Text="{Binding StatusName}" FontSize="9.5"
+                                                    <TextBlock Text="{Binding StatusName, Converter={StaticResource Digits}}" FontSize="9.5"
                                                                Foreground="{Binding Status, Converter={StaticResource StatusFg}}"/>
                                                 </Border>
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
-                                    <DataGridTextColumn Header="تاریخ پرداخت" Binding="{Binding PaidDate, StringFormat={}{0:yyyy/MM/dd}}"
+                                    <DataGridTextColumn Header="تاریخ پرداخت" Binding="{Binding PaidDate, Converter={StaticResource Date}}"
                                                         Width="110" ElementStyle="{StaticResource MutedCell}"/>
                                     <DataGridTemplateColumn Header="عملیات" Width="100">
                                         <DataGridTemplateColumn.CellTemplate>

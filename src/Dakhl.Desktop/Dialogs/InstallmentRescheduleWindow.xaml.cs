@@ -30,10 +30,10 @@ public partial class InstallmentRescheduleWindow : Window
                 Close();
                 return;
             }
-            TitleText.Text = "ویرایش زمان‌بندی " + _plan.Number;
-            SubtitleText.Text = $"{_plan.PartyName} · مبلغ تأمین‌شده {UiFormat.MoneyWithUnit(_plan.FinancedAmount)}";
+            TitleText.Text = FaText.Digits("ویرایش زمان‌بندی " + _plan.Number);
+            SubtitleText.Text = FaText.Digits($"{_plan.PartyName} · مبلغ تأمین‌شده {UiFormat.MoneyWithUnit(_plan.FinancedAmount)}");
             StartPicker.SelectedDate = _plan.StartDate;
-            CountBox.Text = _plan.InstallmentCount.ToString(CultureInfo.InvariantCulture);
+            CountBox.Text = UiFormat.Number(_plan.InstallmentCount);
             InfoText.Text = "تعداد اقساط و تاریخ شروع دوباره محاسبه می‌شود. این امکان فقط برای طرح‌های فعال و بدون پرداخت یا چک است.";
             if (_plan.Status != InstallmentPlanStatus.Active ||
                 _plan.Installments.Any(i => i.PaidAmount > 0.009m ||
@@ -57,7 +57,7 @@ public partial class InstallmentRescheduleWindow : Window
             UiMessage.Error("تاریخ اولین قسط را انتخاب کنید.");
             return;
         }
-        if (!int.TryParse(CountBox.Text.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var count) || count is < 1 or > 120)
+        if (!int.TryParse(Dakhl.Domain.FaText.NormalizeDigits(CountBox.Text.Trim()), NumberStyles.Integer, CultureInfo.InvariantCulture, out var count) || count is < 1 or > 120)
         {
             UiMessage.Error("تعداد اقساط باید بین ۱ تا ۱۲۰ باشد.");
             return;

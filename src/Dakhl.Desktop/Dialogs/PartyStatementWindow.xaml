@@ -100,7 +100,7 @@
                                 <DataGridTemplateColumn Header="تاریخ" Width="105">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
-                                            <TextBlock Text="{Binding Date, StringFormat={}{0:yyyy/MM/dd}}" FontSize="10.5"
+                                            <TextBlock Text="{Binding Date, Converter={StaticResource Date}}" FontSize="10.5"
                                                        FlowDirection="LeftToRight" Foreground="{DynamicResource MutedBrush}"/>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
@@ -108,7 +108,7 @@
                                 <DataGridTemplateColumn Header="شماره سند" Width="110">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
-                                            <TextBlock Text="{Binding EntryNumber}" FontSize="10.5" FlowDirection="LeftToRight"
+                                            <TextBlock Text="{Binding EntryNumber, Converter={StaticResource Digits}}" FontSize="10.5" FlowDirection="LeftToRight"
                                                        TextAlignment="Right" Foreground="{DynamicResource MutedBrush}"/>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
@@ -116,7 +116,7 @@
                                 <DataGridTemplateColumn Header="شرح" Width="*" MinWidth="250">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
-                                            <TextBlock Text="{Binding Description}" FontSize="11" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{Binding Description, Converter={StaticResource Digits}}" FontSize="11" TextTrimming="CharacterEllipsis"/>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>

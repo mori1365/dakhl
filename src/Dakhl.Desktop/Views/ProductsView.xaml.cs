@@ -31,7 +31,7 @@ public partial class ProductsView : UserControl, IRefreshablePage
     {
         if (ProductsGrid is null || EmptyPanel is null) return;
 
-        var search = Search.Text?.Trim() ?? "";
+        var search = FaText.NormalizeDigits(Search.Text?.Trim() ?? "");
         var mode = TypeFilter.SelectedItem is ComboBoxItem { Tag: string tag } ? tag : "all";
 
         IEnumerable<Product> filtered = mode switch

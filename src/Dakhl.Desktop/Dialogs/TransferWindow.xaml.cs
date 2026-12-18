@@ -1,6 +1,7 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Input;
 using Dakhl.Desktop.Infrastructure;
+using Dakhl.Domain;
 
 namespace Dakhl.Desktop.Dialogs;
 
@@ -31,7 +32,7 @@ public partial class TransferWindow : Window
         }
         catch (Exception ex)
         {
-            UiMessage.Error("بارگذاری حساب‌ها با خطا مواجه شد:\n" + ex.Message);
+            UiMessage.Error("Ø¨Ø§Ø±Ú¯Ø°Ø§Ø±ÛŒ Ø­Ø³Ø§Ø¨â€ŒÙ‡Ø§ Ø¨Ø§ Ø®Ø·Ø§ Ù…ÙˆØ§Ø¬Ù‡ Ø´Ø¯:\n" + ex.Message);
         }
     }
 
@@ -39,23 +40,23 @@ public partial class TransferWindow : Window
     {
         if (FromCombo.SelectedValue is not string fromKey || ToCombo.SelectedValue is not string toKey)
         {
-            UiMessage.Error("حساب مبدأ و مقصد را انتخاب کنید.");
+            UiMessage.Error("Ø­Ø³Ø§Ø¨ Ù…Ø¨Ø¯Ø£ Ùˆ Ù…Ù‚ØµØ¯ Ø±Ø§ Ø§Ù†ØªØ®Ø§Ø¨ Ú©Ù†ÛŒØ¯.");
             return;
         }
         if (fromKey == toKey)
         {
-            UiMessage.Error("حساب مبدأ و مقصد نباید یکی باشند.");
+            UiMessage.Error("Ø­Ø³Ø§Ø¨ Ù…Ø¨Ø¯Ø£ Ùˆ Ù…Ù‚ØµØ¯ Ù†Ø¨Ø§ÛŒØ¯ ÛŒÚ©ÛŒ Ø¨Ø§Ø´Ù†Ø¯.");
             return;
         }
         var amount = UiFormat.ParseAmount(AmountBox.Text);
         if (amount <= 0)
         {
-            UiMessage.Error("مبلغ انتقال باید بزرگ‌تر از صفر باشد.");
+            UiMessage.Error("Ù…Ø¨Ù„Øº Ø§Ù†ØªÙ‚Ø§Ù„ Ø¨Ø§ÛŒØ¯ Ø¨Ø²Ø±Ú¯â€ŒØªØ± Ø§Ø² ØµÙØ± Ø¨Ø§Ø´Ø¯.");
             return;
         }
         if (DatePicker.SelectedDate is not DateTime date)
         {
-            UiMessage.Error("تاریخ انتقال را انتخاب کنید.");
+            UiMessage.Error("ØªØ§Ø±ÛŒØ® Ø§Ù†ØªÙ‚Ø§Ù„ Ø±Ø§ Ø§Ù†ØªØ®Ø§Ø¨ Ú©Ù†ÛŒØ¯.");
             return;
         }
 
@@ -65,18 +66,18 @@ public partial class TransferWindow : Window
             var (fromCashbox, fromBank) = ParseAccount(fromKey);
             var (toCashbox, toBank) = ParseAccount(toKey);
             var result = await AppServices.Treasury.CreateTransferAsync(fromCashbox, fromBank, toCashbox, toBank,
-                amount, date, string.IsNullOrWhiteSpace(DescriptionBox.Text) ? null : DescriptionBox.Text.Trim());
+                amount, date, string.IsNullOrWhiteSpace(DescriptionBox.Text) ? null : FaText.NormalizeDigits(DescriptionBox.Text).Trim());
             if (!result.Success)
             {
-                UiMessage.Error(result.Error ?? "ثبت انتقال انجام نشد.");
+                UiMessage.Error(result.Error ?? "Ø«Ø¨Øª Ø§Ù†ØªÙ‚Ø§Ù„ Ø§Ù†Ø¬Ø§Ù… Ù†Ø´Ø¯.");
                 return;
             }
-            UiMessage.Info("انتقال وجه با موفقیت ثبت شد.", "انتقال وجه");
+            UiMessage.Info("Ø§Ù†ØªÙ‚Ø§Ù„ ÙˆØ¬Ù‡ Ø¨Ø§ Ù…ÙˆÙÙ‚ÛŒØª Ø«Ø¨Øª Ø´Ø¯.", "Ø§Ù†ØªÙ‚Ø§Ù„ ÙˆØ¬Ù‡");
             DialogResult = true;
         }
         catch (Exception ex)
         {
-            UiMessage.Error("ثبت انتقال با خطا مواجه شد:\n" + ex.Message);
+            UiMessage.Error("Ø«Ø¨Øª Ø§Ù†ØªÙ‚Ø§Ù„ Ø¨Ø§ Ø®Ø·Ø§ Ù…ÙˆØ§Ø¬Ù‡ Ø´Ø¯:\n" + ex.Message);
         }
         finally
         {

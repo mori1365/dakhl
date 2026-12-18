@@ -114,8 +114,8 @@
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
-                                <TextBlock Text="مانده اولیه (تومان)" Style="{StaticResource FieldLabel}"/>
-                                <TextBox x:Name="OpeningBalanceBox" Text="0" FlowDirection="LeftToRight" TextAlignment="Right"/>
+                                <TextBlock Text="مانده اولیه (ریال)" Style="{StaticResource FieldLabel}"/>
+                                <TextBox x:Name="OpeningBalanceBox" Text="۰" FlowDirection="LeftToRight" TextAlignment="Right"/>
                             </StackPanel>
                             <StackPanel Grid.Column="2" VerticalAlignment="Bottom">
                                 <CheckBox x:Name="ActiveCheckBox" Content="این حساب فعال است" IsChecked="True" Height="36"

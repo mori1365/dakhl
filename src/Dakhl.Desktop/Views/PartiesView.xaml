@@ -124,9 +124,9 @@
                                                        HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                         </Border>
                                         <StackPanel Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding Name}" FontSize="11.5" FontWeight="SemiBold"
+                                            <TextBlock Text="{Binding Name, Converter={StaticResource Digits}}" FontSize="11.5" FontWeight="SemiBold"
                                                        TextTrimming="CharacterEllipsis"/>
-                                            <TextBlock Text="{Binding Code}" FontSize="9.5" Foreground="{DynamicResource MutedBrush}"
+                                            <TextBlock Text="{Binding Code, Converter={StaticResource Digits}}" FontSize="9.5" Foreground="{DynamicResource MutedBrush}"
                                                        FlowDirection="LeftToRight" HorizontalAlignment="Right"/>
                                         </StackPanel>
                                     </Grid>
@@ -137,7 +137,7 @@
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <Border Style="{StaticResource Badge}" Background="{Binding Type, Converter={StaticResource PartyTypeBg}}">
-                                        <TextBlock Text="{Binding TypeName}" FontSize="10"
+                                        <TextBlock Text="{Binding TypeName, Converter={StaticResource Digits}}" FontSize="10"
                                                    Foreground="{Binding Type, Converter={StaticResource PartyTypeFg}}"/>
                                     </Border>
                                 </DataTemplate>
@@ -147,9 +147,9 @@
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <StackPanel VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding Mobile}" FontSize="10.5" FlowDirection="LeftToRight"
+                                        <TextBlock Text="{Binding Mobile, Converter={StaticResource Digits}}" FontSize="10.5" FlowDirection="LeftToRight"
                                                    HorizontalAlignment="Right"/>
-                                        <TextBlock Text="{Binding Phone}" FontSize="9.5" Foreground="{DynamicResource MutedBrush}"
+                                        <TextBlock Text="{Binding Phone, Converter={StaticResource Digits}}" FontSize="9.5" Foreground="{DynamicResource MutedBrush}"
                                                    FlowDirection="LeftToRight" HorizontalAlignment="Right"/>
                                     </StackPanel>
                                 </DataTemplate>

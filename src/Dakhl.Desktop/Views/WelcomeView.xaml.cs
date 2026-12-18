@@ -1,8 +1,9 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using Dakhl.Application;
 using Dakhl.Desktop.Infrastructure;
+using Dakhl.Domain;
 
 namespace Dakhl.Desktop.Views;
 
@@ -17,7 +18,7 @@ public partial class WelcomeView : UserControl, IRefreshablePage
 
     public async Task RefreshAsync()
     {
-        var businessName = "دخل";
+        var businessName = "Ø¯Ø®Ù„";
         try
         {
             var settings = await AppServices.Maintenance.GetSettingsAsync();
@@ -29,17 +30,17 @@ public partial class WelcomeView : UserControl, IRefreshablePage
             // The welcome page still works when the settings table is unreadable.
         }
 
-        WelcomeBusinessName.Text = businessName;
-        BrandName.Text = businessName;
+        WelcomeBusinessName.Text = Dakhl.Domain.FaText.Digits(businessName);
+        BrandName.Text = Dakhl.Domain.FaText.Digits(businessName);
 
         var now = DateTime.Now;
         WelcomeDateText.Text = UiFormat.DateLong(now);
         GreetingText.Text = now.Hour switch
         {
-            < 12 => "صبح بخیر",
-            < 17 => "ظهر بخیر",
-            < 21 => "عصر بخیر",
-            _ => "شب بخیر"
+            < 12 => "ØµØ¨Ø­ Ø¨Ø®ÛŒØ±",
+            < 17 => "Ø¸Ù‡Ø± Ø¨Ø®ÛŒØ±",
+            < 21 => "Ø¹ØµØ± Ø¨Ø®ÛŒØ±",
+            _ => "Ø´Ø¨ Ø¨Ø®ÛŒØ±"
         };
 
         UpdateBackground();

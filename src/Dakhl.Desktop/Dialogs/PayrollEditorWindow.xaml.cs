@@ -24,7 +24,7 @@ public partial class PayrollEditorWindow : Window
                 .Where(p => p.IsActive)
                 .OrderBy(p => p.Type == PartyType.Employee ? 0 : 1)
                 .ThenBy(p => p.Name)
-                .Select(p => new PartyOption { Id = p.Id, Name = p.Name, Display = $"{p.Name} — {p.TypeName}" })
+                .Select(p => new PartyOption { Id = p.Id, Name = p.Name, Display = FaText.Digits($"{p.Name} — {p.TypeName}") })
                 .ToList();
             UpdateTotals();
         }

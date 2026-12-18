@@ -278,9 +278,9 @@ public partial class ReportsView : UserControl, IRefreshablePage
                 .ToList();
             var rows = _closings.Select(x => new ClosingRow
             {
-                Number = x.Number,
+                Number = FaText.Digits(x.Number),
                 DateText = UiFormat.Date(x.EntryDate),
-                Description = x.Description,
+                Description = FaText.Digits(x.Description ?? ""),
                 Amount = x.TotalDebit
             }).ToList();
             ClosingGrid.ItemsSource = rows;
@@ -288,7 +288,7 @@ public partial class ReportsView : UserControl, IRefreshablePage
             ClosingEmptyPanel.Visibility = rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
             CloseYearStatusText.Text = rows.Count == 0
                 ? "هنوز سال مالی بسته نشده است. با انتخاب تاریخ پایان سال، حساب‌های درآمد و هزینه را به سود و زیان انباشته منتقل کنید."
-                : $"آخرین بستن سال مالی: {rows[0].DateText} — سند {rows[0].Number}";
+                : FaText.Digits($"آخرین بستن سال مالی: {rows[0].DateText} — سند {rows[0].Number}");
         }
         catch (Exception ex)
         {
@@ -303,7 +303,7 @@ public partial class ReportsView : UserControl, IRefreshablePage
             var from = AuditFromPicker.SelectedDate;
             var to = AuditToPicker.SelectedDate;
             if (from is DateTime f && to is DateTime t && f > t) (from, to) = (t, f);
-            _audit = await AppServices.Audit.GetAsync(from, to, AuditSearchBox.Text);
+            _audit = await AppServices.Audit.GetAsync(from, to, FaText.NormalizeDigits(AuditSearchBox.Text ?? ""));
             AuditGrid.ItemsSource = _audit;
             AuditGrid.Visibility = _audit.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
             AuditEmptyPanel.Visibility = _audit.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -689,7 +689,7 @@ public partial class ReportsView : UserControl, IRefreshablePage
             GpCogsText.Text = UiFormat.MoneyWithUnit(_grossProfit.TotalCogs);
             GpProfitText.Text = UiFormat.MoneyWithUnit(_grossProfit.TotalProfit);
             var margin = _grossProfit.TotalRevenue == 0 ? 0 : Math.Round(_grossProfit.TotalProfit * 100m / _grossProfit.TotalRevenue, 1);
-            GpMarginText.Text = margin.ToString("N1") + "٪";
+            GpMarginText.Text = UiFormat.Percent(margin);
             GpCountText.Text = UiFormat.Number(_grossProfit.Rows.Count) + " کالا";
         }
         catch (Exception ex)
@@ -729,8 +729,8 @@ public partial class ReportsView : UserControl, IRefreshablePage
     {
         var rows = _grossProfit?.Rows.Select(x => (IReadOnlyList<string>)new List<string>
         {
-            x.ProductName, x.Quantity.ToString("N2"), UiFormat.Money(x.Revenue), UiFormat.Money(x.Cogs),
-            UiFormat.Money(x.GrossProfit), x.MarginPercent.ToString("N1")
+            x.ProductName, UiFormat.Number(x.Quantity, "N2"), UiFormat.Money(x.Revenue), UiFormat.Money(x.Cogs),
+            UiFormat.Money(x.GrossProfit), UiFormat.Number(x.MarginPercent, "N1")
         }).ToList() ?? new List<IReadOnlyList<string>>();
         if (_grossProfit is not null && rows.Count > 0)
             rows.Add(new List<string> { "جمع", "", UiFormat.Money(_grossProfit.TotalRevenue), UiFormat.Money(_grossProfit.TotalCogs), UiFormat.Money(_grossProfit.TotalProfit), "" });

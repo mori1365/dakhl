@@ -69,8 +69,8 @@ public partial class TreasuryTransactionWindow : Window
         SaveLabel.Text = "ذخیره تغییرات";
         DatePicker.SelectedDate = existing.TransactionDate;
         AmountBox.Text = UiFormat.Money(existing.Amount);
-        DescriptionBox.Text = existing.Description ?? "";
-        ReferenceBox.Text = existing.Reference ?? "";
+        DescriptionBox.Text = FaText.Digits(existing.Description ?? "");
+        ReferenceBox.Text = FaText.Digits(existing.Reference ?? "");
     }
 
     private async Task LoadAsync()
@@ -95,7 +95,7 @@ public partial class TreasuryTransactionWindow : Window
                 var accounts = await AppServices.Accounts.GetAllAsync();
                 ExpenseAccountCombo.ItemsSource = accounts.Where(a => a.IsPostable && a.IsActive && a.Type == AccountType.Expense)
                     .OrderBy(a => a.Code)
-                    .Select(a => new AccountOption { Id = a.Id, Code = a.Code, Name = a.Name, Display = $"{a.Code} — {a.Name}" })
+                    .Select(a => new AccountOption { Id = a.Id, Code = a.Code, Name = a.Name, Display = FaText.Digits($"{a.Code} — {a.Name}") })
                     .ToList();
                 if (ExpenseAccountCombo.Items.Count > 0) ExpenseAccountCombo.SelectedIndex = 0;
             }
@@ -103,7 +103,7 @@ public partial class TreasuryTransactionWindow : Window
             {
                 var parties = await AppServices.Parties.GetAllAsync();
                 PartyCombo.ItemsSource = parties.Where(p => p.IsActive && p.Type != PartyType.Employee && p.Type != PartyType.Shareholder)
-                    .Select(p => new PartyOption { Id = p.Id, Name = p.Name, Display = $"{p.Name} — {p.TypeName}" })
+                    .Select(p => new PartyOption { Id = p.Id, Name = p.Name, Display = FaText.Digits($"{p.Name} — {p.TypeName}") })
                     .ToList();
                 _allInvoices = await AppServices.Invoices.GetAllAsync();
 
@@ -125,7 +125,7 @@ public partial class TreasuryTransactionWindow : Window
                         await LoadInvoiceOptionsAsync(target.PartyId, prefillId);
                         AmountBox.Text = UiFormat.Money(target.Remaining);
                         if (string.IsNullOrWhiteSpace(DescriptionBox.Text))
-                            DescriptionBox.Text = (target.IsReturn ? "تسویه برگشت " : "تسویه ") + target.Number;
+                            DescriptionBox.Text = FaText.Digits((target.IsReturn ? "تسویه برگشت " : "تسویه ") + target.Number);
                     }
                 }
             }
@@ -165,7 +165,7 @@ public partial class TreasuryTransactionWindow : Window
             .Select(i => new InvoiceOption
             {
                 Id = i.Id,
-                Display = $"{i.Number} — {i.TypeName} — مانده {UiFormat.Money(i.Remaining)}",
+                Display = FaText.Digits($"{i.Number} — {i.TypeName} — مانده {UiFormat.Money(i.Remaining)}"),
                 Remaining = i.Remaining,
                 Number = i.Number
             }));
@@ -184,7 +184,7 @@ public partial class TreasuryTransactionWindow : Window
         if (UiFormat.ParseAmount(AmountBox.Text) <= 0)
             AmountBox.Text = UiFormat.Money(option.Remaining);
         if (string.IsNullOrWhiteSpace(DescriptionBox.Text))
-            DescriptionBox.Text = (_kind == TreasuryEntryKind.Receipt ? "دریافت بابت فاکتور " : "پرداخت بابت فاکتور ") + option.Number;
+            DescriptionBox.Text = FaText.Digits((_kind == TreasuryEntryKind.Receipt ? "دریافت بابت فاکتور " : "پرداخت بابت فاکتور ") + option.Number);
     }
 
     private async void Save_Click(object sender, RoutedEventArgs e)
@@ -205,7 +205,7 @@ public partial class TreasuryTransactionWindow : Window
             UiMessage.Error("تاریخ تراکنش را انتخاب کنید.");
             return;
         }
-        var description = DescriptionBox.Text.Trim();
+        var description = FaText.NormalizeDigits(DescriptionBox.Text).Trim();
         var selectedInvoiceId = InvoiceCombo.SelectedValue is int invoiceValue && invoiceValue > 0
             ? invoiceValue : (int?)null;
         if (_kind != TreasuryEntryKind.Expense && string.IsNullOrWhiteSpace(description) && selectedInvoiceId is null)
@@ -253,7 +253,7 @@ public partial class TreasuryTransactionWindow : Window
                     Method = cashboxId is not null ? PaymentMethod.Cash : PaymentMethod.Bank,
                     Amount = amount,
                     Description = description,
-                    Reference = string.IsNullOrWhiteSpace(ReferenceBox.Text) ? null : ReferenceBox.Text.Trim()
+                    Reference = string.IsNullOrWhiteSpace(ReferenceBox.Text) ? null : FaText.NormalizeDigits(ReferenceBox.Text).Trim()
                 };
                 var result = _existing is not null
                     ? await AppServices.Treasury.UpdateManualAsync(transaction)
@@ -266,7 +266,7 @@ public partial class TreasuryTransactionWindow : Window
                 UiMessage.Info(_existing is not null ? "تغییرات تراکنش ذخیره شد." :
                     (_kind == TreasuryEntryKind.Receipt ? "دریافت با موفقیت ثبت شد." : "پرداخت با موفقیت ثبت شد."));
                 await AppServices.Audit.LogAsync(_existing is not null ? "ویرایش" : "ایجاد", "transaction",
-                    transaction.Id, $"تراکنش «{description}» ذخیره شد.");
+                    transaction.Id, FaText.Digits($"تراکنش «{description}» ذخیره شد."));
             }
             DialogResult = true;
         }

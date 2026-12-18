@@ -13,7 +13,7 @@
                         </Border>
                         <StackPanel Margin="10,0,0,0">
                             <TextBlock Text="راهنمای سریع دخل" FontSize="15" FontWeight="SemiBold"/>
-                            <TextBlock Text="کلید F1 در هر صفحه این راهنما را باز می‌کند." Style="{StaticResource MutedText}" Margin="0,3,0,0"/>
+                            <TextBlock Text="کلید F۱ در هر صفحه این راهنما را باز می‌کند." Style="{StaticResource MutedText}" Margin="0,3,0,0"/>
                         </StackPanel>
                     </StackPanel>
 
@@ -24,9 +24,9 @@
                                 <TextBlock Text="Ctrl + N : فاکتور جدید" Style="{StaticResource MutedText}" Margin="0,0,0,4"/>
                                 <TextBlock Text="Ctrl + J : سند دستی جدید" Style="{StaticResource MutedText}" Margin="0,0,0,4"/>
                                 <TextBlock Text="Ctrl + K : جست‌وجوی سراسری" Style="{StaticResource MutedText}" Margin="0,0,0,4"/>
-                                <TextBlock Text="Ctrl + 1..9 : رفتن به صفحات اصلی" Style="{StaticResource MutedText}" Margin="0,0,0,4"/>
-                                <TextBlock Text="F5 : تازه‌سازی صفحه فعلی" Style="{StaticResource MutedText}" Margin="0,0,0,4"/>
-                                <TextBlock Text="F1 : باز کردن راهنما" Style="{StaticResource MutedText}"/>
+                                <TextBlock Text="Ctrl + ۱..۹ : رفتن به صفحات اصلی" Style="{StaticResource MutedText}" Margin="0,0,0,4"/>
+                                <TextBlock Text="F۵ : تازه‌سازی صفحه فعلی" Style="{StaticResource MutedText}" Margin="0,0,0,4"/>
+                                <TextBlock Text="F۱ : باز کردن راهنما" Style="{StaticResource MutedText}"/>
                             </StackPanel>
                         </Border>
                         <Border Style="{StaticResource SoftCard}" Margin="3,0,3,0">

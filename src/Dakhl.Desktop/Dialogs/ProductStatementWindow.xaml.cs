@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using Dakhl.Application;
 using Dakhl.Desktop.Infrastructure;
+using Dakhl.Domain;
 using Dakhl.Infrastructure;
 
 namespace Dakhl.Desktop.Dialogs;
@@ -34,8 +35,8 @@ public partial class ProductStatementWindow : Window
         }
 
         _productName = product.Name;
-        HeaderTitle.Text = "صورت‌حساب " + product.Name;
-        HeaderSubtitle.Text = $"{product.TypeName} · کد {product.Code} · واحد {product.UnitName}";
+        HeaderTitle.Text = FaText.Digits("صورت‌حساب " + product.Name);
+        HeaderSubtitle.Text = FaText.Digits($"{product.TypeName} · کد {product.Code} · واحد {product.UnitName}");
         await LoadStatementAsync();
     }
 
@@ -47,7 +48,8 @@ public partial class ProductStatementWindow : Window
 
         try
         {
-            _rows = await AppServices.Products.GetStatementAsync(_productId, from, to);
+            _rows = (await AppServices.Products.GetStatementAsync(_productId, from, to))
+                .AsEnumerable().Reverse().ToList();
             StatementGrid.ItemsSource = _rows;
             EmptyText.Visibility = _rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 

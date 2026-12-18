@@ -111,22 +111,22 @@
                                     </ContextMenu>
                                 </DataGrid.ContextMenu>
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="کد" Binding="{Binding Code}" Width="100"
+                                <DataGridTextColumn Header="کد" Binding="{Binding Code, Converter={StaticResource Digits}}" Width="100"
                                                     ElementStyle="{StaticResource MutedCell}"/>
-                                <DataGridTextColumn Header="نام حساب" Binding="{Binding Name}" Width="*"
+                                <DataGridTextColumn Header="نام حساب" Binding="{Binding Name, Converter={StaticResource Digits}}" Width="*"
                                                     ElementStyle="{StaticResource MutedCell}"/>
                                 <DataGridTemplateColumn Header="نوع" Width="115">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <Border Style="{StaticResource Badge}"
                                                     Background="{Binding Type, Converter={StaticResource StatusBg}}">
-                                                <TextBlock Text="{Binding TypeName}" FontSize="9.5"
+                                                <TextBlock Text="{Binding TypeName, Converter={StaticResource Digits}}" FontSize="9.5"
                                                            Foreground="{Binding Type, Converter={StaticResource StatusFg}}"/>
                                             </Border>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
-                                <DataGridTextColumn Header="سطح" Binding="{Binding Level}" Width="55"
+                                <DataGridTextColumn Header="سطح" Binding="{Binding Level, Converter={StaticResource Digits}}" Width="55"
                                                     ElementStyle="{StaticResource MutedCell}"/>
                                 <DataGridTemplateColumn Header="قابل ثبت" Width="85">
                                     <DataGridTemplateColumn.CellTemplate>
@@ -250,9 +250,9 @@
                                     </ContextMenu>
                                 </DataGrid.ContextMenu>
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="شماره سند" Binding="{Binding Number}" Width="100"
+                                <DataGridTextColumn Header="شماره سند" Binding="{Binding Number, Converter={StaticResource Digits}}" Width="100"
                                                     ElementStyle="{StaticResource MutedCell}"/>
-                                <DataGridTextColumn Header="تاریخ" Binding="{Binding EntryDate, StringFormat={}{0:yyyy/MM/dd}}"
+                                <DataGridTextColumn Header="تاریخ" Binding="{Binding EntryDate, Converter={StaticResource Date}}"
                                                     Width="105" ElementStyle="{StaticResource MutedCell}"/>
                                 <DataGridTemplateColumn Header="منبع" Width="105">
                                     <DataGridTemplateColumn.CellTemplate>
@@ -262,7 +262,7 @@
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
-                                <DataGridTextColumn Header="شرح" Binding="{Binding Description}" Width="*"
+                                <DataGridTextColumn Header="شرح" Binding="{Binding Description, Converter={StaticResource Digits}}" Width="*"
                                                     ElementStyle="{StaticResource MutedCell}"/>
                                 <DataGridTextColumn Header="بدهکار"
                                                     Binding="{Binding TotalDebit, Converter={StaticResource Money}}" Width="125"
@@ -275,7 +275,7 @@
                                         <DataTemplate>
                                             <Border Style="{StaticResource Badge}"
                                                     Background="{Binding Status, Converter={StaticResource StatusBg}}">
-                                                <TextBlock Text="{Binding StatusName}" FontSize="9.5"
+                                                <TextBlock Text="{Binding StatusName, Converter={StaticResource Digits}}" FontSize="9.5"
                                                            Foreground="{Binding Status, Converter={StaticResource StatusFg}}"/>
                                             </Border>
                                         </DataTemplate>

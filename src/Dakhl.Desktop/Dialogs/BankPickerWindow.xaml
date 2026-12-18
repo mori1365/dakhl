@@ -95,7 +95,7 @@
                                         HorizontalAlignment="Center">
                                     <Image Source="{Binding Logo}" Stretch="Uniform" Margin="2"/>
                                 </Border>
-                                <TextBlock Text="{Binding Name}" TextAlignment="Center" FontSize="10.5"
+                                <TextBlock Text="{Binding Name, Converter={StaticResource Digits}}" TextAlignment="Center" FontSize="10.5"
                                            FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,7,0,0"
                                            Height="30"/>
                             </StackPanel>

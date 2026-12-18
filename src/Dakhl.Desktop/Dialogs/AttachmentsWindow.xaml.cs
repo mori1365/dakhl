@@ -23,7 +23,7 @@ public partial class AttachmentsWindow : Window
         _ownerType = ownerType;
         _ownerId = ownerId;
         _title = title;
-        SubtitleText.Text = title;
+        SubtitleText.Text = FaText.Digits(title);
         Loaded += async (_, _) => await LoadAsync();
     }
 

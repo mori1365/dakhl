@@ -26,8 +26,8 @@ public sealed class RelatedService : IRelatedService
             await using var h = await head.ExecuteReaderAsync();
             if (!await h.ReadAsync()) return result;
             var invoice = Mappers.Invoice(h);
-            result.Title = "صورت‌حساب فاکتور " + invoice.Number;
-            result.Subtitle = $"{invoice.PartyNameOrWalkIn} · {invoice.TypeName} · {UiPersianDate(invoice.InvoiceDate)} · {invoice.PaymentTypeName}";
+            result.Title = "صورت‌حساب فاکتور " + FaText.Digits(invoice.Number);
+            result.Subtitle = FaText.Digits($"{invoice.PartyNameOrWalkIn} · {invoice.TypeName} · {UiPersianDate(invoice.InvoiceDate)} · {invoice.PaymentTypeName}");
             Add(result, invoice.InvoiceDate, "فاکتور", invoice.Number, "مبلغ کل فاکتور",
                 invoice.PartyName, invoice.Total, "", invoice.StatusName, null);
             await h.CloseAsync();
@@ -126,8 +126,8 @@ public sealed class RelatedService : IRelatedService
             var tx = Mappers.CashTransaction(h);
             var accountName = SqliteRead.Str(h, "account_name", "");
             var accountId = SqliteRead.IntNull(h, "account_id");
-            result.Title = "صورت‌حساب تراکنش " + tx.Number;
-            result.Subtitle = $"{tx.TypeName} · {tx.PartyName} · {UiPersianDate(tx.TransactionDate)}";
+            result.Title = "صورت‌حساب تراکنش " + FaText.Digits(tx.Number);
+            result.Subtitle = FaText.Digits($"{tx.TypeName} · {tx.PartyName} · {UiPersianDate(tx.TransactionDate)}");
             Add(result, tx.TransactionDate, tx.TypeName, tx.Number, tx.Description ?? "",
                 tx.PartyName, tx.Amount, "ثبت شده", accountName, accountId);
             await h.CloseAsync();
@@ -169,8 +169,8 @@ public sealed class RelatedService : IRelatedService
             var chq = Mappers.Cheque(h);
             var accountName = SqliteRead.Str(h, "account_name", "");
             var accountId = SqliteRead.IntNull(h, "account_id");
-            result.Title = "صورت‌حساب چک " + chq.Number;
-            result.Subtitle = $"{chq.DirectionName} · {chq.PartyName} · {chq.BankName} · {UiPersianDate(chq.DueDate)}";
+            result.Title = "صورت‌حساب چک " + FaText.Digits(chq.Number);
+            result.Subtitle = FaText.Digits($"{chq.DirectionName} · {chq.PartyName} · {chq.BankName} · {UiPersianDate(chq.DueDate)}");
             Add(result, chq.DueDate, chq.DirectionName, chq.Number, chq.Description ?? "",
                 chq.PartyName, chq.Amount, chq.StatusName, accountName, accountId);
             await h.CloseAsync();
@@ -200,8 +200,8 @@ public sealed class RelatedService : IRelatedService
             await using var h = await head.ExecuteReaderAsync();
             if (!await h.ReadAsync()) return result;
             var plan = Mappers.Plan(h);
-            result.Title = "صورت‌حساب طرح اقساط " + plan.Number;
-            result.Subtitle = $"{plan.PartyName} · {plan.DirectionName} · {plan.StatusName}";
+            result.Title = "صورت‌حساب طرح اقساط " + FaText.Digits(plan.Number);
+            result.Subtitle = FaText.Digits($"{plan.PartyName} · {plan.DirectionName} · {plan.StatusName}");
             Add(result, plan.StartDate, "طرح اقساط", plan.Number, "مبلغ کل طرح",
                 plan.PartyName, plan.TotalAmount, plan.StatusName, "", null);
             await h.CloseAsync();
@@ -291,8 +291,7 @@ public sealed class RelatedService : IRelatedService
         });
     }
 
-    private static string UiPersianDate(DateTime value) =>
-        value.ToString("yyyy/MM/dd", CultureInfo.InvariantCulture);
+    private static string UiPersianDate(DateTime value) => FaText.Date(value);
 
     private static string CashTypeName(int type) => type switch
     {

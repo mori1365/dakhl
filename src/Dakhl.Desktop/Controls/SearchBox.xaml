@@ -32,7 +32,7 @@
             <TextBox x:Name="Input" Grid.Column="1" BorderThickness="0" Background="Transparent" Height="36"
                      Padding="9,0" FontSize="11.5" VerticalContentAlignment="Center"
                      TextChanged="Input_TextChanged"/>
-            <TextBlock x:Name="PlaceholderText" Grid.Column="1" Text="{Binding Placeholder, ElementName=Root}"
+            <TextBlock x:Name="PlaceholderText" Grid.Column="1" Text="{Binding Placeholder, ElementName=Root, Converter={StaticResource Digits}}"
                        FontSize="11.5" Foreground="{DynamicResource MutedBrush}" Margin="9,0,0,0"
                        VerticalAlignment="Center" IsHitTestVisible="False"/>
             <Button x:Name="ClearButton" Grid.Column="2" Width="24" Height="24" Style="{StaticResource IconButton}"

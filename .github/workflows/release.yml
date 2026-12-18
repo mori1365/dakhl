@@ -1,0 +1,76 @@
+name: release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Restore
+        run: dotnet restore Dakhl.sln
+
+      - name: Build
+        run: dotnet build Dakhl.sln --no-restore -c Release -v minimal
+
+      - name: Test
+        run: dotnet test Dakhl.sln --no-build -c Release --nologo -v minimal
+
+      - name: Prepare signing certificate
+        if: ${{ secrets.DAKHL_SIGN_CERT_PFX_BASE64 != '' }}
+        shell: pwsh
+        env:
+          DAKHL_SIGN_CERT_PFX_BASE64: ${{ secrets.DAKHL_SIGN_CERT_PFX_BASE64 }}
+        run: |
+          $path = Join-Path $env:RUNNER_TEMP 'dakhl-signing.pfx'
+          [IO.File]::WriteAllBytes($path, [Convert]::FromBase64String($env:DAKHL_SIGN_CERT_PFX_BASE64))
+          "DAKHL_SIGN_CERT_PATH=$path" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Build installer
+        shell: pwsh
+        env:
+          DAKHL_SIGN_CERT_PASSWORD: ${{ secrets.DAKHL_SIGN_CERT_PASSWORD }}
+          DAKHL_SIGN_THUMBPRINT: ${{ secrets.DAKHL_SIGN_THUMBPRINT }}
+        run: ./installer/build-installer.ps1 -Configuration Release -Runtime win-x64
+
+      - name: Publish GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $msi = Get-ChildItem artifacts/*.msi | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+          if (-not $msi) { throw "No MSI found in artifacts/" }
+
+          $notes = @"
+          ## $tag
+
+          نصب‌کننده Windows (x64) در فایل MSI پیوست شده است.
+
+          برای جزئیات تغییرات، `CHANGELOG.md` را ببینید.
+          "@
+
+          $exists = $true
+          gh release view $tag 1>$null 2>$null
+          if ($LASTEXITCODE -ne 0) { $exists = $false }
+
+          if ($exists) {
+            gh release upload $tag $msi.FullName --clobber
+          } else {
+            gh release create $tag $msi.FullName --title $tag --notes $notes
+          }

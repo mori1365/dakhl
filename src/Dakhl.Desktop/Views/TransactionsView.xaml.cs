@@ -46,7 +46,7 @@ public partial class TransactionsView : UserControl, IRefreshablePage
     {
         if (TransactionsGrid is null || EmptyPanel is null) return;
 
-        var search = Search.Text?.Trim() ?? "";
+        var search = FaText.NormalizeDigits(Search.Text?.Trim() ?? "");
         var type = TypeFilter.SelectedItem is ComboBoxItem { Tag: string tt } && int.TryParse(tt, out var t) ? t : 0;
         var from = FromDatePicker.SelectedDate?.Date;
         var to = ToDatePicker.SelectedDate?.Date;
@@ -138,7 +138,7 @@ public partial class TransactionsView : UserControl, IRefreshablePage
             address: settings.GetValueOrDefault("company_address"),
             logo: BrandingStore.Load(settings.GetValueOrDefault("company_logo")),
             compact: compact);
-        new PrintPreviewWindow(doc, "رسید " + tx.Number) { Owner = Window.GetWindow(this) }.ShowDialog();
+        new PrintPreviewWindow(doc, FaText.Digits("رسید " + tx.Number)) { Owner = Window.GetWindow(this) }.ShowDialog();
     }    private async void ContextEdit_Click(object sender, RoutedEventArgs e)
     {
         if (SelectedTx is not { } tx) return;

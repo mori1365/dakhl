@@ -67,7 +67,7 @@
                                             Background="{DynamicResource NavIconChipBrush}">
                                         <Path Style="{StaticResource NavGlyph}" Data="{Binding Icon}"/>
                                     </Border>
-                                    <TextBlock Text="{Binding Title}" FontSize="8.5" Margin="0,4,0,0"
+                                    <TextBlock Text="{Binding Title, Converter={StaticResource Digits}}" FontSize="8.5" Margin="0,4,0,0"
                                                HorizontalAlignment="Center" TextAlignment="Center"
                                                TextWrapping="NoWrap"
                                                Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"/>
@@ -135,7 +135,7 @@
                                 <StackPanel Orientation="Horizontal">
                                     <Path Style="{StaticResource NavGlyph}" Data="{Binding Icon}"
                                           Margin="2,0,0,0"/>
-                                    <TextBlock Text="{Binding Title}" FontSize="12" Margin="9,0,0,0"
+                                    <TextBlock Text="{Binding Title, Converter={StaticResource Digits}}" FontSize="12" Margin="9,0,0,0"
                                                VerticalAlignment="Center"
                                                Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"/>
                                 </StackPanel>
@@ -229,7 +229,7 @@
                                     CornerRadius="8" MinWidth="16" Height="16" Padding="4,0"
                                     HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-2,-2,0"
                                     Visibility="Collapsed">
-                                <TextBlock x:Name="ReminderBadgeText" Text="0" FontSize="9" FontWeight="Bold"
+                                <TextBlock x:Name="ReminderBadgeText" Text="۰" FontSize="9" FontWeight="Bold"
                                            Foreground="White" HorizontalAlignment="Center"
                                            VerticalAlignment="Center"/>
                             </Border>
@@ -286,7 +286,7 @@
                         <DataTemplate>
                             <StackPanel Orientation="Horizontal">
                                 <Path Style="{StaticResource NavGlyph}" Data="{Binding Icon}"/>
-                                <TextBlock Text="{Binding Title}" Margin="7,0,0,0" VerticalAlignment="Center"
+                                <TextBlock Text="{Binding Title, Converter={StaticResource Digits}}" Margin="7,0,0,0" VerticalAlignment="Center"
                                            Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"/>
                             </StackPanel>
                         </DataTemplate>
@@ -307,7 +307,7 @@
                         <DataTemplate>
                             <StackPanel Orientation="Horizontal">
                                 <Path Style="{StaticResource NavGlyph}" Data="{Binding Icon}" Width="14" Height="14"/>
-                                <TextBlock Text="{Binding Title}" Margin="6,0,0,0" VerticalAlignment="Center"
+                                <TextBlock Text="{Binding Title, Converter={StaticResource Digits}}" Margin="6,0,0,0" VerticalAlignment="Center"
                                            Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"/>
                             </StackPanel>
                         </DataTemplate>
@@ -321,7 +321,7 @@
             <Grid x:Name="BodyHost" Grid.Column="2" Grid.Row="3">
                 <Grid.ContextMenu>
                     <ContextMenu>
-                        <MenuItem Header="به‌روزرسانی صفحه" InputGestureText="F5" Click="ContextRefresh_Click"/>
+                        <MenuItem Header="به‌روزرسانی صفحه" InputGestureText="F۵" Click="ContextRefresh_Click"/>
                         <MenuItem Header="جستجوی سراسری..." InputGestureText="Ctrl+K" Click="ContextSearch_Click"/>
                         <Separator/>
                         <MenuItem Header="فاکتور جدید" InputGestureText="Ctrl+N" Click="ContextNewInvoice_Click"/>
@@ -329,15 +329,72 @@
                         <Separator/>
                         <MenuItem Header="یادآوری‌ها" Click="ContextReminders_Click"/>
                         <MenuItem Header="تنظیمات" Click="ContextSettings_Click"/>
-                        <MenuItem Header="راهنما" InputGestureText="F1" Click="ContextHelp_Click"/>
+                        <MenuItem Header="راهنما" InputGestureText="F۱" Click="ContextHelp_Click"/>
                     </ContextMenu>
                 </Grid.ContextMenu>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
 
-                <Border x:Name="ReminderBanner" Grid.Row="0" Margin="28,14,28,0" Visibility="Collapsed"
+                <Border Grid.Row="0" Background="{DynamicResource SurfaceBrush}"
+                        BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
+                    <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"
+                                  Padding="20,8,20,7">
+                        <ItemsControl x:Name="TabStrip" AutomationProperties.Name="زبانه‌های باز">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Orientation="Horizontal"/>
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border MouseLeftButtonDown="Tab_MouseLeftButtonDown"
+                                            ToolTip="{Binding Subtitle, Converter={StaticResource Digits}}">
+                                        <Border.Style>
+                                            <Style TargetType="Border">
+                                                <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}"/>
+                                                <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+                                                <Setter Property="BorderThickness" Value="1"/>
+                                                <Setter Property="CornerRadius" Value="10"/>
+                                                <Setter Property="Padding" Value="11,6"/>
+                                                <Setter Property="Margin" Value="0,0,6,0"/>
+                                                <Setter Property="Cursor" Value="Hand"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsActive}" Value="True">
+                                                        <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}"/>
+                                                        <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="{Binding Title, Converter={StaticResource Digits}}" FontSize="11.5" VerticalAlignment="Center">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsActive}" Value="True">
+                                                                <Setter Property="Foreground" Value="{DynamicResource PrimaryDarkBrush}"/>
+                                                                <Setter Property="FontWeight" Value="SemiBold"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                            <Button Content="✕" Width="20" Height="20" Padding="0" Margin="8,0,0,0"
+                                                    FontSize="9" Style="{StaticResource WindowButton}"
+                                                    ToolTip="بستن زبانه" Click="TabClose_Click"/>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Border>
+
+                <Border x:Name="ReminderBanner" Grid.Row="1" Margin="28,14,28,0" Visibility="Collapsed"
                         Background="{DynamicResource WarningSoftBrush}" BorderBrush="{DynamicResource WarningBrush}"
                         BorderThickness="1" CornerRadius="12" Padding="14,10">
                     <Grid>
@@ -368,9 +425,9 @@
                     </Grid>
                 </Border>
 
-                <ContentControl x:Name="PageHost" Grid.Row="1" Margin="28,24,28,24" Focusable="False"/>
+                <Grid x:Name="PageHost" Grid.Row="2" Margin="28,24,28,24" Focusable="False"/>
 
-                <Border x:Name="BusyOverlay" Grid.Row="0" Grid.RowSpan="2" Background="{DynamicResource OverlayBrush}" Visibility="Collapsed">
+                <Border x:Name="BusyOverlay" Grid.Row="0" Grid.RowSpan="3" Background="{DynamicResource OverlayBrush}" Visibility="Collapsed">
                     <Border Style="{StaticResource Card}" Padding="30,26" HorizontalAlignment="Center"
                             VerticalAlignment="Center" CornerRadius="18">
                         <StackPanel>

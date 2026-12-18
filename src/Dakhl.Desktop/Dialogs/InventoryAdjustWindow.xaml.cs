@@ -48,8 +48,7 @@ public partial class InventoryAdjustWindow : Window
 
         CurrentStockText.Text = $"{UiFormat.Number(_selected.StockQuantity)} {_selected.UnitName}" +
                                 $"  ·  میانگین بهای تمام شده: {UiFormat.Money(_selected.AverageCost)}";
-        CountedBox.Text = _selected.StockQuantity.ToString("0.##",
-            System.Globalization.CultureInfo.InvariantCulture);
+        CountedBox.Text = UiFormat.Number(_selected.StockQuantity, "0.##");
         UpdateDifference();
     }
 
@@ -90,7 +89,7 @@ public partial class InventoryAdjustWindow : Window
         try
         {
             var result = await AppServices.Inventory.AdjustAsync(productId, counted, date,
-                ReasonBox.Text?.Trim());
+                string.IsNullOrWhiteSpace(ReasonBox.Text) ? null : FaText.NormalizeDigits(ReasonBox.Text).Trim());
             if (!result.Success)
             {
                 UiMessage.Error(result.Error ?? "ثبت اصلاح موجودی انجام نشد.");

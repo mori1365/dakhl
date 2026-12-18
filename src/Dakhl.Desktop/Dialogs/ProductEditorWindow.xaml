@@ -67,17 +67,17 @@
                             </StackPanel>
 
                             <StackPanel Grid.Row="2" Grid.Column="0" Margin="0,13,0,0">
-                                <TextBlock Text="قیمت فروش (تومان)" Style="{StaticResource FieldLabel}"/>
-                                <TextBox x:Name="SalePriceBox" Text="0" FlowDirection="LeftToRight" TextAlignment="Right"/>
+                                <TextBlock Text="قیمت فروش (ریال)" Style="{StaticResource FieldLabel}"/>
+                                <TextBox x:Name="SalePriceBox" Text="۰" FlowDirection="LeftToRight" TextAlignment="Right"/>
                             </StackPanel>
                             <StackPanel Grid.Row="2" Grid.Column="2" Margin="0,13,0,0">
-                                <TextBlock Text="قیمت خرید (تومان)" Style="{StaticResource FieldLabel}"/>
-                                <TextBox x:Name="PurchasePriceBox" Text="0" FlowDirection="LeftToRight" TextAlignment="Right"/>
+                                <TextBlock Text="قیمت خرید (ریال)" Style="{StaticResource FieldLabel}"/>
+                                <TextBox x:Name="PurchasePriceBox" Text="۰" FlowDirection="LeftToRight" TextAlignment="Right"/>
                             </StackPanel>
 
                             <StackPanel Grid.Row="3" Grid.Column="0" Margin="0,13,0,0">
                                 <TextBlock Text="درصد مالیات" Style="{StaticResource FieldLabel}"/>
-                                <TextBox x:Name="TaxRateBox" Text="10" FlowDirection="LeftToRight" TextAlignment="Center"/>
+                                <TextBox x:Name="TaxRateBox" Text="۱۰" FlowDirection="LeftToRight" TextAlignment="Center"/>
                             </StackPanel>
                             <StackPanel Grid.Row="3" Grid.Column="2" Margin="0,13,0,0">
                                 <TextBlock Text="بارکد" Style="{StaticResource FieldLabel}"/>
@@ -95,7 +95,7 @@
 
                             <StackPanel Grid.Row="5" Grid.Column="0" Margin="0,13,0,0">
                                 <TextBlock Text="حد سفارش (هشدار کمبود)" Style="{StaticResource FieldLabel}"/>
-                                <TextBox x:Name="ReorderLevelBox" Text="0" FlowDirection="LeftToRight"
+                                <TextBox x:Name="ReorderLevelBox" Text="۰" FlowDirection="LeftToRight"
                                          TextAlignment="Right"/>
                             </StackPanel>
                             <StackPanel Grid.Row="5" Grid.Column="2" Margin="0,13,0,0" VerticalAlignment="Bottom">

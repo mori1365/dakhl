@@ -82,8 +82,8 @@
                                     <TextBox x:Name="EconomicCodeBox" MaxLength="30" FlowDirection="LeftToRight"/>
                                 </StackPanel>
                                 <StackPanel Grid.Column="2">
-                                    <TextBlock Text="سقف اعتبار (تومان)" Style="{StaticResource FieldLabel}"/>
-                                    <TextBox x:Name="CreditLimitBox" Text="0" FlowDirection="LeftToRight"/>
+                                    <TextBlock Text="سقف اعتبار (ریال)" Style="{StaticResource FieldLabel}"/>
+                                    <TextBox x:Name="CreditLimitBox" Text="۰" FlowDirection="LeftToRight"/>
                                 </StackPanel>
                             </Grid>
                         </StackPanel>

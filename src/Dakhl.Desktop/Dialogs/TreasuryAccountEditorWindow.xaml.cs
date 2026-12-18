@@ -36,24 +36,24 @@ public partial class TreasuryAccountEditorWindow : Window
             {
                 _bank = (await AppServices.Treasury.GetBanksAsync()).FirstOrDefault(b => b.Id == _id);
                 if (_bank is null) { UiMessage.Error("حساب بانکی یافت نشد."); Close(); return; }
-                NameBox.Text = _bank.Name;
-                BankNameBox.Text = _bank.BankName;
-                AccountNumberBox.Text = _bank.AccountNumber;
-                BranchBox.Text = _bank.Branch;
-                IbanBox.Text = _bank.Iban;
+                NameBox.Text = FaText.Digits(_bank.Name);
+                BankNameBox.Text = FaText.Digits(_bank.BankName);
+                AccountNumberBox.Text = FaText.Digits(_bank.AccountNumber);
+                BranchBox.Text = FaText.Digits(_bank.Branch);
+                IbanBox.Text = FaText.Digits(_bank.Iban);
                 OpeningBalanceBox.Text = UiFormat.Money(_bank.OpeningBalance);
                 ActiveCheckBox.IsChecked = _bank.IsActive;
-                NotesBox.Text = _bank.Notes;
+                NotesBox.Text = FaText.Digits(_bank.Notes);
             }
             else
             {
                 _cashbox = (await AppServices.Treasury.GetCashboxesAsync()).FirstOrDefault(c => c.Id == _id);
                 if (_cashbox is null) { UiMessage.Error("صندوق یافت نشد."); Close(); return; }
-                NameBox.Text = _cashbox.Name;
-                ResponsibleBox.Text = _cashbox.Responsible;
+                NameBox.Text = FaText.Digits(_cashbox.Name);
+                ResponsibleBox.Text = FaText.Digits(_cashbox.Responsible);
                 OpeningBalanceBox.Text = UiFormat.Money(_cashbox.OpeningBalance);
                 ActiveCheckBox.IsChecked = _cashbox.IsActive;
-                NotesBox.Text = _cashbox.Notes;
+                NotesBox.Text = FaText.Digits(_cashbox.Notes);
             }
         }
         catch (Exception ex)
@@ -85,7 +85,7 @@ public partial class TreasuryAccountEditorWindow : Window
         }
 
         BankMatchLogo.Source = logo;
-        BankMatchText.Text = $"{info.Name} · شناسایی‌شده از فهرست بانک‌های ایران";
+        BankMatchText.Text = FaText.Digits($"{info.Name} · شناسایی‌شده از فهرست بانک‌های ایران");
         BankMatchPanel.Visibility = Visibility.Visible;
     }
 
@@ -115,25 +115,25 @@ public partial class TreasuryAccountEditorWindow : Window
             if (_isBank)
             {
                 var bank = _bank ?? new BankAccount();
-                bank.Name = NameBox.Text.Trim();
-                bank.BankName = BankNameBox.Text.Trim();
+                bank.Name = FaText.NormalizeDigits(NameBox.Text).Trim();
+                bank.BankName = FaText.NormalizeDigits(BankNameBox.Text).Trim();
                 bank.BankCode = BankCatalog.ResolveCode(bank.BankName);
-                bank.AccountNumber = string.IsNullOrWhiteSpace(AccountNumberBox.Text) ? null : AccountNumberBox.Text.Trim();
-                bank.Branch = string.IsNullOrWhiteSpace(BranchBox.Text) ? null : BranchBox.Text.Trim();
-                bank.Iban = string.IsNullOrWhiteSpace(IbanBox.Text) ? null : IbanBox.Text.Trim();
+                bank.AccountNumber = string.IsNullOrWhiteSpace(AccountNumberBox.Text) ? null : FaText.NormalizeDigits(AccountNumberBox.Text).Trim();
+                bank.Branch = string.IsNullOrWhiteSpace(BranchBox.Text) ? null : FaText.NormalizeDigits(BranchBox.Text).Trim();
+                bank.Iban = string.IsNullOrWhiteSpace(IbanBox.Text) ? null : FaText.NormalizeDigits(IbanBox.Text).Trim();
                 if (bank.Id == 0) bank.OpeningBalance = opening;
                 bank.IsActive = ActiveCheckBox.IsChecked == true;
-                bank.Notes = string.IsNullOrWhiteSpace(NotesBox.Text) ? null : NotesBox.Text.Trim();
+                bank.Notes = string.IsNullOrWhiteSpace(NotesBox.Text) ? null : FaText.NormalizeDigits(NotesBox.Text).Trim();
                 result = await AppServices.Treasury.SaveBankAsync(bank);
             }
             else
             {
                 var cashbox = _cashbox ?? new Cashbox();
-                cashbox.Name = NameBox.Text.Trim();
-                cashbox.Responsible = string.IsNullOrWhiteSpace(ResponsibleBox.Text) ? null : ResponsibleBox.Text.Trim();
+                cashbox.Name = FaText.NormalizeDigits(NameBox.Text).Trim();
+                cashbox.Responsible = string.IsNullOrWhiteSpace(ResponsibleBox.Text) ? null : FaText.NormalizeDigits(ResponsibleBox.Text).Trim();
                 if (cashbox.Id == 0) cashbox.OpeningBalance = opening;
                 cashbox.IsActive = ActiveCheckBox.IsChecked == true;
-                cashbox.Notes = string.IsNullOrWhiteSpace(NotesBox.Text) ? null : NotesBox.Text.Trim();
+                cashbox.Notes = string.IsNullOrWhiteSpace(NotesBox.Text) ? null : FaText.NormalizeDigits(NotesBox.Text).Trim();
                 result = await AppServices.Treasury.SaveCashboxAsync(cashbox);
             }
 

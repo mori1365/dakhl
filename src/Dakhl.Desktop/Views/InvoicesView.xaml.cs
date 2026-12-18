@@ -37,7 +37,7 @@ public partial class InvoicesView : UserControl, IRefreshablePage
     {
         if (InvoicesGrid is null || EmptyPanel is null) return;
 
-        var search = Search.Text?.Trim() ?? "";
+        var search = FaText.NormalizeDigits(Search.Text?.Trim() ?? "");
         var type = TypeFilter.SelectedItem is ComboBoxItem { Tag: string typeTag } && int.TryParse(typeTag, out var t) ? t : 0;
         var status = StatusFilter.SelectedItem is ComboBoxItem { Tag: string statusTag } && int.TryParse(statusTag, out var s) ? s : -1;
 
@@ -141,7 +141,7 @@ public partial class InvoicesView : UserControl, IRefreshablePage
             footerNote: settings.GetValueOrDefault("invoice_footer"),
             logo: BrandingStore.Load(settings.GetValueOrDefault("company_logo")),
             compact: compact);
-        new PrintPreviewWindow(doc, "فاکتور " + invoice.Number) { Owner = Window.GetWindow(this) }.ShowDialog();
+        new PrintPreviewWindow(doc, FaText.Digits("فاکتور " + invoice.Number)) { Owner = Window.GetWindow(this) }.ShowDialog();
     }
 
     private async void InvoicesGrid_MouseDoubleClick(object sender, MouseButtonEventArgs e)
@@ -190,7 +190,7 @@ public partial class InvoicesView : UserControl, IRefreshablePage
             footerNote: settings.GetValueOrDefault("invoice_footer"),
             logo: BrandingStore.Load(settings.GetValueOrDefault("company_logo")),
             compact: compact);
-        new PrintPreviewWindow(doc, "فاکتور " + invoice.Number) { Owner = Window.GetWindow(this) }.ShowDialog();
+        new PrintPreviewWindow(doc, FaText.Digits("فاکتور " + invoice.Number)) { Owner = Window.GetWindow(this) }.ShowDialog();
     }
 
     private async Task DeleteInvoiceByIdAsync(Invoice invoice)

@@ -86,13 +86,13 @@
                             <Border Grid.Column="0" Background="{DynamicResource SurfaceBrush}" CornerRadius="7"
                                     Padding="8,4" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
                                     VerticalAlignment="Center" MinWidth="82">
-                                <TextBlock Text="{Binding Badge}" FontSize="9.5"
+                                <TextBlock Text="{Binding Badge, Converter={StaticResource Digits}}" FontSize="9.5"
                                            Foreground="{DynamicResource MutedBrush}" TextAlignment="Center"/>
                             </Border>
                             <StackPanel Grid.Column="1" Margin="11,0,0,0" VerticalAlignment="Center">
-                                <TextBlock Text="{Binding Title}" FontSize="12.5" FontWeight="SemiBold"
+                                <TextBlock Text="{Binding Title, Converter={StaticResource Digits}}" FontSize="12.5" FontWeight="SemiBold"
                                            Foreground="{DynamicResource TextBrush}"/>
-                                <TextBlock Text="{Binding Subtitle}" FontSize="10"
+                                <TextBlock Text="{Binding Subtitle, Converter={StaticResource Digits}}" FontSize="10"
                                            Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0"
                                            TextTrimming="CharacterEllipsis"/>
                             </StackPanel>

@@ -99,7 +99,7 @@ powershell -ExecutionPolicy Bypass -File tools/check-theme-parity.ps1
 برای ساخت بسته نصب ۶۴ بیتی (`.msi`) همراه با آیکن، میان‌بر منوی شروع و میان‌بر دسکتاپ:
 
 ```powershell
-dotnet tool install --global wix
+dotnet tool restore
 powershell -ExecutionPolicy Bypass -File installer/build-installer.ps1
 ```
 

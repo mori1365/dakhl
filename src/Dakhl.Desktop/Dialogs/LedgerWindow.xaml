@@ -58,13 +58,13 @@
             <Border Grid.Row="2" Style="{StaticResource Card}" Padding="0" Margin="22,0,22,12">
                 <DataGrid x:Name="LedgerGrid" RowHeight="46">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="تاریخ" Binding="{Binding Date, StringFormat={}{0:yyyy/MM/dd}}"
+                        <DataGridTextColumn Header="تاریخ" Binding="{Binding Date, Converter={StaticResource Date}}"
                                             Width="105" ElementStyle="{StaticResource MutedCell}"/>
-                        <DataGridTextColumn Header="شماره سند" Binding="{Binding EntryNumber}" Width="105"
+                        <DataGridTextColumn Header="شماره سند" Binding="{Binding EntryNumber, Converter={StaticResource Digits}}" Width="105"
                                             ElementStyle="{StaticResource MutedCell}"/>
-                        <DataGridTextColumn Header="شرح" Binding="{Binding Description}" Width="*"
+                        <DataGridTextColumn Header="شرح" Binding="{Binding Description, Converter={StaticResource Digits}}" Width="*"
                                             ElementStyle="{StaticResource MutedCell}"/>
-                        <DataGridTextColumn Header="طرف حساب" Binding="{Binding PartyName}" Width="155"
+                        <DataGridTextColumn Header="طرف حساب" Binding="{Binding PartyName, Converter={StaticResource Digits}}" Width="155"
                                             ElementStyle="{StaticResource MutedCell}"/>
                         <DataGridTextColumn Header="بدهکار" Binding="{Binding Debit, Converter={StaticResource Money}}"
                                             Width="130" ElementStyle="{StaticResource MoneyCell}"/>

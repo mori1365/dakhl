@@ -61,8 +61,8 @@
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
-                                <TextBlock Text="مبلغ (تومان) *" Style="{StaticResource FieldLabel}"/>
-                                <TextBox x:Name="AmountBox" Text="0" FlowDirection="LeftToRight" TextAlignment="Right"/>
+                                <TextBlock Text="مبلغ (ریال) *" Style="{StaticResource FieldLabel}"/>
+                                <TextBox x:Name="AmountBox" Text="۰" FlowDirection="LeftToRight" TextAlignment="Right"/>
                             </StackPanel>
                             <StackPanel Grid.Column="2">
                                 <TextBlock Text="تاریخ *" Style="{StaticResource FieldLabel}"/>

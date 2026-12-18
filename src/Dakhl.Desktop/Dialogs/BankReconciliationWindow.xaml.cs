@@ -57,7 +57,7 @@ public partial class BankReconciliationWindow : Window
 
             TxGrid.ItemsSource = _rows;
             SystemBalanceText.Text = UiFormat.MoneyWithUnit(bank.Balance);
-            ListTitle.Text = $"تراکنش‌های حساب: {bank.BankName} — {bank.Name}";
+            ListTitle.Text = FaText.Digits($"تراکنش‌های حساب: {bank.BankName} — {bank.Name}");
 
             Recalculate();
             StatusText.Text = $"{UiFormat.Number(_rows.Count)} تراکنش | تطبیق‌شده: {UiFormat.Number(_rows.Count(x => x.IsReconciled))}";
@@ -100,8 +100,10 @@ public partial class BankReconciliationWindow : Window
         ReconciledText.Text = UiFormat.MoneyWithUnit(reconciled);
         UnreconciledText.Text = UiFormat.MoneyWithUnit(unreconciled);
 
-        var raw = (StatementBalanceBox.Text ?? "").Trim();
-        if (!string.IsNullOrWhiteSpace(raw) && decimal.TryParse(raw.Replace(",", "").Replace("٬", "").Replace(" ", ""), out var statementBalance))
+        var raw = StatementBalanceBox.Text;
+        if (!string.IsNullOrWhiteSpace(raw) && decimal.TryParse(Dakhl.Domain.FaText.NormalizeDigits(raw)
+                .Replace(",", "").Replace("٬", "").Replace("،", "").Replace("٫", ".").Replace(" ", ""),
+                System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var statementBalance))
         {
             var diff = bank.Balance - statementBalance;
             DifferenceText.Text = UiFormat.MoneyWithUnit(diff);

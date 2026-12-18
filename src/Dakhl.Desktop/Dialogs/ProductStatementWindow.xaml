@@ -85,23 +85,23 @@
                 <Grid>
                     <DataGrid x:Name="StatementGrid" RowHeight="44">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="تاریخ" Binding="{Binding Date, StringFormat={}{0:yyyy/MM/dd}}"
+                            <DataGridTextColumn Header="تاریخ" Binding="{Binding Date, Converter={StaticResource Date}}"
                                                 Width="100" ElementStyle="{StaticResource MutedCell}"/>
-                            <DataGridTextColumn Header="شماره فاکتور" Binding="{Binding InvoiceNumber}" Width="120"
+                            <DataGridTextColumn Header="شماره فاکتور" Binding="{Binding InvoiceNumber, Converter={StaticResource Digits}}" Width="120"
                                                 ElementStyle="{StaticResource MutedCell}"/>
                             <DataGridTemplateColumn Header="نوع" Width="100">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <Border Style="{StaticResource Badge}" Background="{DynamicResource InfoSoftBrush}">
-                                            <TextBlock Text="{Binding InvoiceTypeName}" FontSize="9.5"
+                                            <TextBlock Text="{Binding InvoiceTypeName, Converter={StaticResource Digits}}" FontSize="9.5"
                                                        Foreground="{DynamicResource InfoBrush}"/>
                                         </Border>
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                            <DataGridTextColumn Header="طرف حساب" Binding="{Binding PartyName}" Width="140"
+                            <DataGridTextColumn Header="طرف حساب" Binding="{Binding PartyName, Converter={StaticResource Digits}}" Width="140"
                                                 ElementStyle="{StaticResource MutedCell}"/>
-                            <DataGridTextColumn Header="شرح" Binding="{Binding Description}" Width="*"
+                            <DataGridTextColumn Header="شرح" Binding="{Binding Description, Converter={StaticResource Digits}}" Width="*"
                                                 ElementStyle="{StaticResource MutedCell}"/>
                             <DataGridTextColumn Header="تعداد" Binding="{Binding Quantity, Converter={StaticResource Number}}"
                                                 Width="75" ElementStyle="{StaticResource MutedCell}"/>

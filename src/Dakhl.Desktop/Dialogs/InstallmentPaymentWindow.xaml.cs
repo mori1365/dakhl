@@ -18,7 +18,7 @@ public partial class InstallmentPaymentWindow : Window
         SequenceText.Text = UiFormat.Number(installment.Sequence);
         AmountText.Text = UiFormat.MoneyWithUnit(installment.Remaining);
         DueDateText.Text = UiFormat.Date(installment.DueDate);
-        SubtitleText.Text = $"طرح {installment.PlanNumber} · {installment.PartyName}";
+        SubtitleText.Text = FaText.Digits($"طرح {installment.PlanNumber} · {installment.PartyName}");
         DatePicker.SelectedDate = DateTime.Today;
         InfoText.Text = "با تایید پرداخت، قسط تسویه و سند حسابداری مربوطه در دفتر روزنامه ثبت می‌شود.";
         Loaded += async (_, _) => await LoadAsync();
@@ -97,10 +97,10 @@ public partial class InstallmentPaymentWindow : Window
         try
         {
             var result = await AppServices.Installments.PayAsync(_installment.Id, method, cashboxId, bankId, date,
-                method == PaymentMethod.Cheque ? ChequeNumberBox.Text.Trim() : null,
-                method == PaymentMethod.Cheque ? ChequeBankBox.Text.Trim() : null,
+                method == PaymentMethod.Cheque ? FaText.NormalizeDigits(ChequeNumberBox.Text).Trim() : null,
+                method == PaymentMethod.Cheque ? FaText.NormalizeDigits(ChequeBankBox.Text).Trim() : null,
                 method == PaymentMethod.Cheque && !string.IsNullOrWhiteSpace(ChequeSerialBox.Text)
-                    ? ChequeSerialBox.Text.Trim() : null);
+                    ? FaText.NormalizeDigits(ChequeSerialBox.Text).Trim() : null);
             if (!result.Success)
             {
                 UiMessage.Error(result.Error ?? "ثبت پرداخت قسط انجام نشد.");

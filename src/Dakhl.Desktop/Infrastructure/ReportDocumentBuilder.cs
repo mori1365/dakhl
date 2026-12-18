@@ -214,7 +214,7 @@ public static class ReportDocumentBuilder
 
     public static FlowDocument Journal(JournalEntry entry)
     {
-        var doc = CreateBase("سند حسابداری", $"شماره {entry.Number}   ·   تاریخ {UiFormat.DateLong(entry.EntryDate)}   ·   {entry.StatusName}");
+        var doc = CreateBase("سند حسابداری", $"شماره {FaText.Digits(entry.Number)}   ·   تاریخ {UiFormat.DateLong(entry.EntryDate)}   ·   {entry.StatusName}");
 
         var info = new Paragraph { FontSize = 10.5, Margin = new Thickness(0, 4, 0, 12) };
         info.Inlines.Add(new Run("منبع: ") { FontWeight = FontWeights.SemiBold });
@@ -234,7 +234,7 @@ public static class ReportDocumentBuilder
         if (!string.IsNullOrWhiteSpace(entry.Description))
         {
             info.Inlines.Add(new Run("        شرح: ") { FontWeight = FontWeights.SemiBold });
-            info.Inlines.Add(new Run(entry.Description));
+            info.Inlines.Add(new Run(FaText.Digits(entry.Description)));
         }
         doc.Blocks.Add(info);
 
@@ -277,19 +277,19 @@ public static class ReportDocumentBuilder
             CashTransactionType.Withdrawal => "رسید برداشت",
             _ => "رسید تراکنش"
         };
-        var doc = CreateBase(title, $"شماره {tx.Number}   ·   تاریخ {UiFormat.DateLong(tx.TransactionDate)}");
+        var doc = CreateBase(title, $"شماره {FaText.Digits(tx.Number)}   ·   تاریخ {UiFormat.DateLong(tx.TransactionDate)}");
         if (logo is not null && !compact)
         {
             doc.Blocks.Add(new BlockUIContainer(new Image { Source = logo, Height = 54, Stretch = Stretch.Uniform })
             { TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 2, 0, 6) });
         }
         if (!string.IsNullOrWhiteSpace(companyName))
-            doc.Blocks.Add(new Paragraph(new Run(companyName.Trim())) { FontSize = 13, FontWeight = FontWeights.Bold, Foreground = Text, TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 2, 0, 2) });
+            doc.Blocks.Add(new Paragraph(new Run(FaText.Digits(companyName.Trim()))) { FontSize = 13, FontWeight = FontWeights.Bold, Foreground = Text, TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 2, 0, 2) });
         var contact = new List<string>();
-        if (!string.IsNullOrWhiteSpace(phone)) contact.Add("تلفن: " + phone.Trim());
-        if (!string.IsNullOrWhiteSpace(address)) contact.Add("نشانی: " + address.Trim());
+        if (!string.IsNullOrWhiteSpace(phone)) contact.Add("تلفن: " + FaText.Digits(phone.Trim()));
+        if (!string.IsNullOrWhiteSpace(address)) contact.Add("نشانی: " + FaText.Digits(address.Trim()));
         if (contact.Count > 0)
-            doc.Blocks.Add(new Paragraph(new Run(string.Join("   ·   ", contact))) { FontSize = 9, Foreground = Muted, TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 0, 0, 8) });
+            doc.Blocks.Add(new Paragraph(new Run(FaText.Digits(string.Join("   ·   ", contact)))) { FontSize = 9, Foreground = Muted, TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 0, 0, 8) });
 
         var info = new Table { CellSpacing = 0, BorderBrush = Border, BorderThickness = new Thickness(1), Margin = new Thickness(0, 0, 0, 12) };
         info.Columns.Add(new TableColumn { Width = new GridLength(130) });
@@ -299,8 +299,8 @@ public static class ReportDocumentBuilder
         void AddRow(string label, string value)
         {
             var row = new TableRow();
-            row.Cells.Add(new TableCell(new Paragraph(new Run(label)) { FontSize = 10, FontWeight = FontWeights.SemiBold, Foreground = Muted, Margin = new Thickness(8, 6, 8, 6) }) { BorderBrush = Border, BorderThickness = new Thickness(0, 0, 0, 1), Background = Header });
-            row.Cells.Add(new TableCell(new Paragraph(new Run(value)) { FontSize = 10.5, Foreground = Text, Margin = new Thickness(8, 6, 8, 6) }) { BorderBrush = Border, BorderThickness = new Thickness(0, 0, 0, 1) });
+            row.Cells.Add(new TableCell(new Paragraph(new Run(FaText.Digits(label))) { FontSize = 10, FontWeight = FontWeights.SemiBold, Foreground = Muted, Margin = new Thickness(8, 6, 8, 6) }) { BorderBrush = Border, BorderThickness = new Thickness(0, 0, 0, 1), Background = Header });
+            row.Cells.Add(new TableCell(new Paragraph(new Run(FaText.Digits(value))) { FontSize = 10.5, Foreground = Text, Margin = new Thickness(8, 6, 8, 6) }) { BorderBrush = Border, BorderThickness = new Thickness(0, 0, 0, 1) });
             rg.Rows.Add(row);
         }
         AddRow("نوع تراکنش", tx.TypeName);
@@ -334,7 +334,7 @@ public static class ReportDocumentBuilder
         string? footerNote = null, System.Windows.Media.Imaging.BitmapSource? logo = null, bool compact = false)
     {
         var doc = CreateBase(invoice.Type == InvoiceType.Sale ? "فاکتور فروش" : "فاکتور خرید",
-            $"شماره {invoice.Number}   ·   تاریخ {UiFormat.DateLong(invoice.InvoiceDate)}   ·   وضعیت {invoice.StatusName}");
+            $"شماره {FaText.Digits(invoice.Number)}   ·   تاریخ {UiFormat.DateLong(invoice.InvoiceDate)}   ·   وضعیت {invoice.StatusName}");
 
         if (logo is not null && !compact)
         {
@@ -352,7 +352,7 @@ public static class ReportDocumentBuilder
 
         if (!string.IsNullOrWhiteSpace(companyName))
         {
-            doc.Blocks.Add(new Paragraph(new Run(companyName.Trim()))
+            doc.Blocks.Add(new Paragraph(new Run(FaText.Digits(companyName.Trim())))
             {
                 FontSize = 13,
                 FontWeight = FontWeights.Bold,
@@ -363,12 +363,12 @@ public static class ReportDocumentBuilder
         }
 
         var contact = new List<string>();
-        if (!string.IsNullOrWhiteSpace(phone)) contact.Add("تلفن: " + phone.Trim());
-        if (!string.IsNullOrWhiteSpace(economicCode)) contact.Add("کد اقتصادی: " + economicCode.Trim());
-        if (!string.IsNullOrWhiteSpace(address)) contact.Add(address.Trim());
+        if (!string.IsNullOrWhiteSpace(phone)) contact.Add("تلفن: " + FaText.Digits(phone.Trim()));
+        if (!string.IsNullOrWhiteSpace(economicCode)) contact.Add("کد اقتصادی: " + FaText.Digits(economicCode.Trim()));
+        if (!string.IsNullOrWhiteSpace(address)) contact.Add(FaText.Digits(address.Trim()));
         if (contact.Count > 0)
         {
-            doc.Blocks.Add(new Paragraph(new Run(string.Join("   ·   ", contact)))
+            doc.Blocks.Add(new Paragraph(new Run(FaText.Digits(string.Join("   ·   ", contact))))
             {
                 FontSize = 9,
                 Foreground = Muted,
@@ -379,7 +379,7 @@ public static class ReportDocumentBuilder
 
         var info = new Paragraph { FontSize = 10.5, Margin = new Thickness(0, 4, 0, 14) };
         info.Inlines.Add(new Run("طرف حساب: ") { FontWeight = FontWeights.SemiBold });
-        info.Inlines.Add(new Run(invoice.PartyNameOrWalkIn));
+        info.Inlines.Add(new Run(FaText.Digits(invoice.PartyNameOrWalkIn)));
         info.Inlines.Add(new Run("        شیوه پرداخت: ") { FontWeight = FontWeights.SemiBold });
         info.Inlines.Add(new Run(invoice.PaymentTypeName));
         if (invoice.DueDate is not null)
@@ -398,7 +398,7 @@ public static class ReportDocumentBuilder
         {
             var bg = index++ % 2 == 0 ? Brushes.White : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FAFBFD"));
             group.Rows.Add(NewRow(table, bg, line.Description,
-                line.Quantity.ToString("N0", Fa),
+                UiFormat.Number(line.Quantity, "N0"),
                 UiFormat.Money(line.UnitPrice),
                 line.Discount == 0 ? "—" : UiFormat.Money(line.Discount),
                 line.TaxAmount == 0 ? "—" : UiFormat.Money(line.TaxAmount),
@@ -421,12 +421,12 @@ public static class ReportDocumentBuilder
 
         if (!string.IsNullOrWhiteSpace(invoice.Description))
         {
-            doc.Blocks.Add(new Paragraph(new Run("شرح: " + invoice.Description)) { FontSize = 10, Margin = new Thickness(0, 14, 0, 0) });
+            doc.Blocks.Add(new Paragraph(new Run("شرح: " + FaText.Digits(invoice.Description))) { FontSize = 10, Margin = new Thickness(0, 14, 0, 0) });
         }
 
         if (!string.IsNullOrWhiteSpace(footerNote))
         {
-            doc.Blocks.Add(new Paragraph(new Run(footerNote.Trim()))
+            doc.Blocks.Add(new Paragraph(new Run(FaText.Digits(footerNote.Trim())))
             {
                 FontSize = 9.5,
                 Foreground = Muted,
@@ -497,10 +497,10 @@ public static class ReportDocumentBuilder
         brand.Margin = new Thickness(0, 0, 0, 2);
         doc.Blocks.Add(brand);
 
-        var heading = new Paragraph(new Run(title)) { FontSize = 17, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 7, 0, 3) };
+        var heading = new Paragraph(new Run(FaText.Digits(title))) { FontSize = 17, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 7, 0, 3) };
         doc.Blocks.Add(heading);
 
-        var sub = new Paragraph(new Run(subtitle)) { FontSize = 10, Foreground = Muted, Margin = new Thickness(0, 0, 0, 12) };
+        var sub = new Paragraph(new Run(FaText.Digits(subtitle))) { FontSize = 10, Foreground = Muted, Margin = new Thickness(0, 0, 0, 12) };
         doc.Blocks.Add(sub);
 
         var line = new Paragraph { BorderBrush = Border, BorderThickness = new Thickness(0, 0, 0, 1), Margin = new Thickness(0, 0, 0, 12) };
@@ -540,7 +540,7 @@ public static class ReportDocumentBuilder
         var row = new TableRow { Background = background };
         for (var i = 0; i < values.Length; i++)
         {
-            var paragraph = new Paragraph(new Run(values[i]))
+            var paragraph = new Paragraph(new Run(FaText.Digits(values[i])))
             {
                 FontSize = 9.5, Margin = new Thickness(0),
                 TextAlignment = i >= 3 ? TextAlignment.Left : TextAlignment.Right,

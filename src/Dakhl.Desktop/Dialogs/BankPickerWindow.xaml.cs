@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using Dakhl.Desktop.Infrastructure;
+using Dakhl.Domain;
 
 namespace Dakhl.Desktop.Dialogs;
 
@@ -48,7 +49,7 @@ public partial class BankPickerWindow : Window
     {
         SelectedBank = BankList.SelectedItem as BankInfo;
         AcceptButton.IsEnabled = SelectedBank is not null;
-        SelectedBankText.Text = SelectedBank?.Name ?? "بانکی انتخاب نشده است";
+        SelectedBankText.Text = FaText.Digits(SelectedBank?.Name ?? "بانکی انتخاب نشده است");
     }
 
     private void BankList_MouseDoubleClick(object sender, MouseButtonEventArgs e)

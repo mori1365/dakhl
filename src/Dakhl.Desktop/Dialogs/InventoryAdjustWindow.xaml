@@ -54,7 +54,7 @@
                             </StackPanel>
                             <StackPanel Grid.Column="2">
                                 <TextBlock Text="موجودی شمارش‌شده *" Style="{StaticResource FieldLabel}"/>
-                                <TextBox x:Name="CountedBox" Text="0" FlowDirection="LeftToRight" TextAlignment="Right"
+                                <TextBox x:Name="CountedBox" Text="۰" FlowDirection="LeftToRight" TextAlignment="Right"
                                          TextChanged="Counted_Changed"/>
                             </StackPanel>
                         </Grid>

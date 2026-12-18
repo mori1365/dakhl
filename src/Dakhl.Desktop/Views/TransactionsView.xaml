@@ -132,13 +132,13 @@
                                 </ContextMenu>
                             </DataGrid.ContextMenu>
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="تاریخ" Binding="{Binding TransactionDate, StringFormat={}{0:yyyy/MM/dd}}"
+                        <DataGridTextColumn Header="تاریخ" Binding="{Binding TransactionDate, Converter={StaticResource Date}}"
                                             Width="95" ElementStyle="{StaticResource MutedCell}"/>
                         <DataGridTemplateColumn Header="نوع" Width="85">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <Border Style="{StaticResource Badge}" Background="{Binding Type, Converter={StaticResource TransactionBg}}">
-                                        <TextBlock Text="{Binding TypeName}" FontSize="9.5"
+                                        <TextBlock Text="{Binding TypeName, Converter={StaticResource Digits}}" FontSize="9.5"
                                                    Foreground="{Binding Type, Converter={StaticResource TransactionFg}}"/>
                                     </Border>
                                 </DataTemplate>
@@ -163,15 +163,15 @@
                                     </TextBlock>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
-                        </DataGridTemplateColumn>                        <DataGridTextColumn Header="روش" Binding="{Binding MethodName}" Width="65"
+                        </DataGridTemplateColumn>                        <DataGridTextColumn Header="روش" Binding="{Binding MethodName, Converter={StaticResource Digits}}" Width="65"
                                             ElementStyle="{StaticResource MutedCell}"/>
                         <DataGridTextColumn Header="حساب خزانه" Binding="{Binding Converter={StaticResource TreasuryAccountName}}"
                                             Width="155" ElementStyle="{StaticResource MutedCell}"/>
-                        <DataGridTextColumn Header="طرف حساب" Binding="{Binding PartyName}" Width="135"
+                        <DataGridTextColumn Header="طرف حساب" Binding="{Binding PartyName, Converter={StaticResource Digits}}" Width="135"
                                             ElementStyle="{StaticResource MutedCell}"/>
-                        <DataGridTextColumn Header="شرح" Binding="{Binding Description}" Width="*"
+                        <DataGridTextColumn Header="شرح" Binding="{Binding Description, Converter={StaticResource Digits}}" Width="*"
                                             ElementStyle="{StaticResource MutedCell}"/>
-                        <DataGridTextColumn Header="مرجع" Binding="{Binding Reference}" Width="105"
+                        <DataGridTextColumn Header="مرجع" Binding="{Binding Reference, Converter={StaticResource Digits}}" Width="105"
                                             ElementStyle="{StaticResource MutedCell}"/>
                         <DataGridTextColumn Header="مبلغ" Binding="{Binding Amount, Converter={StaticResource Money}}"
                                             Width="120" ElementStyle="{StaticResource MoneyCell}"/>

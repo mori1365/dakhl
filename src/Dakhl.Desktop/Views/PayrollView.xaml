@@ -72,9 +72,9 @@
                                 </ContextMenu>
                             </DataGrid.ContextMenu>
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="تاریخ" Binding="{Binding DateText}" Width="110"
+                        <DataGridTextColumn Header="تاریخ" Binding="{Binding DateText, Converter={StaticResource Digits}}" Width="110"
                                             ElementStyle="{StaticResource MutedCell}"/>
-                        <DataGridTextColumn Header="کارمند" Binding="{Binding PartyName}" Width="*" MinWidth="150"/>
+                        <DataGridTextColumn Header="کارمند" Binding="{Binding PartyName, Converter={StaticResource Digits}}" Width="*" MinWidth="150"/>
                         <DataGridTextColumn Header="حقوق پایه" Width="125">
                             <DataGridTextColumn.Binding>
                                 <Binding Path="BaseSalary" Converter="{StaticResource Money}"/>
@@ -120,7 +120,7 @@
                                 </Style>
                             </DataGridTextColumn.ElementStyle>
                         </DataGridTextColumn>
-                        <DataGridTextColumn Header="توضیحات" Binding="{Binding Description}" Width="*" MinWidth="120"
+                        <DataGridTextColumn Header="توضیحات" Binding="{Binding Description, Converter={StaticResource Digits}}" Width="*" MinWidth="120"
                                             ElementStyle="{StaticResource MutedCell}"/>
                         <DataGridTemplateColumn Header="عملیات" Width="150">
                             <DataGridTemplateColumn.CellTemplate>

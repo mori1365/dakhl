@@ -47,7 +47,7 @@ public partial class AccountingView : UserControl, IRefreshablePage
     {
         if (AccountsGrid is null || AccountCountText is null) return;
 
-        var search = AccountSearch.Text?.Trim() ?? "";
+        var search = FaText.NormalizeDigits(AccountSearch.Text?.Trim() ?? "");
         var type = AccountTypeFilter.SelectedItem is ComboBoxItem { Tag: string tag } && int.TryParse(tag, out var value) ? value : 0;
         var filtered = _accounts
             .Where(a => type == 0 || (int)a.Type == type)
@@ -65,7 +65,7 @@ public partial class AccountingView : UserControl, IRefreshablePage
     {
         if (JournalsGrid is null || JournalCountText is null) return;
 
-        var search = JournalSearch.Text?.Trim() ?? "";
+        var search = FaText.NormalizeDigits(JournalSearch.Text?.Trim() ?? "");
         var source = JournalSourceFilter.SelectedItem is ComboBoxItem { Tag: string st } && int.TryParse(st, out var s) ? s : 0;
         var status = JournalStatusFilter.SelectedItem is ComboBoxItem { Tag: string xt } && int.TryParse(xt, out var x) ? x : 0;
         var from = JournalFromPicker.SelectedDate?.Date;

@@ -31,7 +31,7 @@ public partial class PartiesView : UserControl, IRefreshablePage
     {
         if (PartiesGrid is null || EmptyPanel is null) return;
 
-        var search = Search.Text?.Trim() ?? "";
+        var search = FaText.NormalizeDigits(Search.Text?.Trim() ?? "");
         var type = TypeFilter.SelectedItem is ComboBoxItem { Tag: string tag } && int.TryParse(tag, out var parsed)
             ? parsed : 0;
 

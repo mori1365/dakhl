@@ -1,9 +1,11 @@
-using System.Reflection;
+﻿using System.Reflection;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using Dakhl.Desktop.Infrastructure;
+using Dakhl.Domain;
+using PinHasher = Dakhl.Infrastructure.Security.PinHasher;
 
 namespace Dakhl.Desktop.Dialogs;
 
@@ -21,9 +23,9 @@ public partial class PinWindow : Window
         _storedPin = storedPin;
 
         if (!string.IsNullOrWhiteSpace(companyName))
-            SubtitleText.Text = $"برای ورود به «{companyName.Trim()}»، رمز عبور برنامه را وارد کنید";
+            SubtitleText.Text = Dakhl.Domain.FaText.Digits($"Ø¨Ø±Ø§ÛŒ ÙˆØ±ÙˆØ¯ Ø¨Ù‡ Â«{companyName.Trim()}Â»ØŒ Ø±Ù…Ø² Ø¹Ø¨ÙˆØ± Ø¨Ø±Ù†Ø§Ù…Ù‡ Ø±Ø§ ÙˆØ§Ø±Ø¯ Ú©Ù†ÛŒØ¯");
 
-        VersionText.Text = "v" + (Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "1.0.0");
+        VersionText.Text = "v" + Dakhl.Domain.FaText.Digits(Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "1.0.0");
 
         ApplyBackground();
 
@@ -75,17 +77,17 @@ public partial class PinWindow : Window
 
         if (_attempts >= MaxAttempts)
         {
-            ShowError("تعداد تلاش‌های ناموفق بیش از حد مجاز است. برنامه بسته می‌شود.");
+            ShowError("ØªØ¹Ø¯Ø§Ø¯ ØªÙ„Ø§Ø´â€ŒÙ‡Ø§ÛŒ Ù†Ø§Ù…ÙˆÙÙ‚ Ø¨ÛŒØ´ Ø§Ø² Ø­Ø¯ Ù…Ø¬Ø§Ø² Ø§Ø³Øª. Ø¨Ø±Ù†Ø§Ù…Ù‡ Ø¨Ø³ØªÙ‡ Ù…ÛŒâ€ŒØ´ÙˆØ¯.");
             UnlockButton.IsEnabled = false;
             return;
         }
 
-        ShowError($"رمز عبور نادرست است. تلاش‌های باقی‌مانده: {MaxAttempts - _attempts}");
+        ShowError($"Ø±Ù…Ø² Ø¹Ø¨ÙˆØ± Ù†Ø§Ø¯Ø±Ø³Øª Ø§Ø³Øª. ØªÙ„Ø§Ø´â€ŒÙ‡Ø§ÛŒ Ø¨Ø§Ù‚ÛŒâ€ŒÙ…Ø§Ù†Ø¯Ù‡: {MaxAttempts - _attempts}");
     }
 
     private void ShowError(string message)
     {
-        ErrorText.Text = message;
+        ErrorText.Text = Dakhl.Domain.FaText.Digits(message);
         HintText.Visibility = Visibility.Collapsed;
         ErrorPanel.Visibility = Visibility.Visible;
         ErrorPanel.BeginAnimation(OpacityProperty,

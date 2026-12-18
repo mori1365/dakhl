@@ -17,3 +17,6 @@ installer/AppFiles.wxs
 *.db-shm
 *.db-wal
 backups/
+
+# Local agent/workspace state
+.workbuddy-ai/

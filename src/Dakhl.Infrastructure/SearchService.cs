@@ -56,11 +56,11 @@ public sealed class SearchService : ISearchService
                 Kind = "party",
                 Id = SqliteRead.Int(r, "id"),
                 Badge = PartyTypeName(type),
-                Title = SqliteRead.Str(r, "name", ""),
+                Title = FaText.Digits(SqliteRead.Str(r, "name", "")),
                 Subtitle = string.Join("  ·  ", new[]
                 {
-                    SqliteRead.Str(r, "code", ""),
-                    string.IsNullOrWhiteSpace(contact) ? "" : contact
+                    FaText.Digits(SqliteRead.Str(r, "code", "")),
+                    string.IsNullOrWhiteSpace(contact) ? "" : FaText.Digits(contact)
                 }.Where(x => !string.IsNullOrWhiteSpace(x)))
             });
         }
@@ -89,11 +89,11 @@ public sealed class SearchService : ISearchService
                 Kind = "product",
                 Id = SqliteRead.Int(r, "id"),
                 Badge = service ? "خدمت" : "کالا",
-                Title = SqliteRead.Str(r, "name", ""),
+                Title = FaText.Digits(SqliteRead.Str(r, "name", "")),
                 Subtitle = string.Join("  ·  ", new[]
                 {
-                    SqliteRead.Str(r, "code", ""),
-                    SqliteRead.Str(r, "category", ""),
+                    FaText.Digits(SqliteRead.Str(r, "code", "")),
+                    FaText.Digits(SqliteRead.Str(r, "category", "")),
                     price > 0 ? MoneyText(price) : ""
                 }.Where(x => !string.IsNullOrWhiteSpace(x)))
             });
@@ -129,10 +129,10 @@ public sealed class SearchService : ISearchService
                     InvoiceType.PurchaseReturn => "برگشت خرید",
                     _ => "فاکتور"
                 },
-                Title = "فاکتور " + SqliteRead.Str(r, "number", ""),
+                Title = "فاکتور " + FaText.Digits(SqliteRead.Str(r, "number", "")),
                 Subtitle = string.Join("  ·  ", new[]
                 {
-                    SqliteRead.Str(r, "party_name", ""),
+                    FaText.Digits(SqliteRead.Str(r, "party_name", "")),
                     DateText(SqliteRead.Date(r, "invoice_date")),
                     MoneyText(SqliteRead.Money(r, "total"))
                 }.Where(x => !string.IsNullOrWhiteSpace(x)))
@@ -162,10 +162,10 @@ public sealed class SearchService : ISearchService
                 Kind = "cheque",
                 Id = SqliteRead.Int(r, "id"),
                 Badge = direction == ChequeDirection.Received ? "چک دریافتی" : "چک پرداختی",
-                Title = "چک " + SqliteRead.Str(r, "number", ""),
+                Title = "چک " + FaText.Digits(SqliteRead.Str(r, "number", "")),
                 Subtitle = string.Join("  ·  ", new[]
                 {
-                    SqliteRead.Str(r, "party_name", ""),
+                    FaText.Digits(SqliteRead.Str(r, "party_name", "")),
                     DateText(SqliteRead.Date(r, "due_date")),
                     MoneyText(SqliteRead.Money(r, "amount"))
                 }.Where(x => !string.IsNullOrWhiteSpace(x)))
@@ -184,11 +184,14 @@ public sealed class SearchService : ISearchService
     };
 
     private static string MoneyText(decimal value) =>
-        value.ToString("N0", Fa) + " ریال";
+        FaText.Number(value) + " ریال";
 
     private static string DateText(DateTime date) =>
-        date == DateTime.MinValue ? "" : date.ToString("yyyy/MM/dd", CultureInfo.InvariantCulture);
+        date == DateTime.MinValue ? "" : FaText.Date(date);
 
-    private static string LikePattern(string term) =>
-        "%" + term.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_") + "%";
+    private static string LikePattern(string term)
+    {
+        var normalized = FaText.NormalizeDigits(term);
+        return "%" + normalized.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_") + "%";
+    }
 }

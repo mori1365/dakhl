@@ -119,7 +119,7 @@ public sealed class InventoryMovement
     public bool IsIn => Type == InventoryMovementType.In;
     public decimal SignedQuantity => IsIn ? Quantity : -Quantity;
     public string TypeName => IsIn ? "ورود" : "خروج";
-    public string DateText => MovementDate.ToString("yyyy/MM/dd");
+    public string DateText => FaText.Date(MovementDate);
     public string SourceName => SourceType switch
     {
         "purchase" => "خرید",
@@ -364,7 +364,7 @@ public sealed class InstallmentPlan
         {
             var next = Installments.Where(x => x.Status != InstallmentStatus.Paid && x.Status != InstallmentStatus.Cancelled)
                 .OrderBy(x => x.DueDate).FirstOrDefault();
-            return next is null ? "تسویه شده" : next.DueDate.ToString("yyyy/MM/dd");
+            return next is null ? "تسویه شده" : FaText.Date(next.DueDate);
         }
     }
 }
@@ -483,11 +483,11 @@ public sealed class Attachment
     public DateTime CreatedAt { get; set; } = DateTime.Now;
     public string SizeText => SizeBytes switch
     {
-        >= 1024 * 1024 => (SizeBytes / 1024d / 1024d).ToString("N1") + " مگابایت",
-        >= 1024 => (SizeBytes / 1024d).ToString("N0") + " کیلوبایت",
-        _ => SizeBytes + " بایت"
+        >= 1024 * 1024 => FaText.Number(SizeBytes / 1024d / 1024d, "N1") + " مگابایت",
+        >= 1024 => FaText.Number(SizeBytes / 1024d, "N0") + " کیلوبایت",
+        _ => FaText.Number(SizeBytes) + " بایت"
     };
-    public string CreatedText => CreatedAt.ToString("yyyy/MM/dd HH:mm");
+    public string CreatedText => FaText.Date(CreatedAt, "yyyy/MM/dd HH:mm");
 }
 
 public sealed class AuditEntry
@@ -498,7 +498,7 @@ public sealed class AuditEntry
     public string EntityType { get; set; } = string.Empty;
     public int? EntityId { get; set; }
     public string? Description { get; set; }
-    public string TimeText => OccurredAt.ToString("yyyy/MM/dd HH:mm");
+    public string TimeText => FaText.Date(OccurredAt, "yyyy/MM/dd HH:mm");
     public string EntityTypeName => EntityType switch
     {
         "invoice" => "فاکتور",
@@ -554,6 +554,6 @@ public sealed class PayrollEntry
 
     public decimal Gross => BaseSalary + Allowances;
     public decimal Net => Gross - Deductions;
-    public string DateText => PayDate.ToString("yyyy/MM/dd");
-    public string NetText => Net.ToString("N0");
+    public string DateText => FaText.Date(PayDate);
+    public string NetText => FaText.Number(Net);
 }

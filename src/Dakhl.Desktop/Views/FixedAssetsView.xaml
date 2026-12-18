@@ -80,12 +80,12 @@
                                 </ContextMenu>
                             </DataGrid.ContextMenu>
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="کد" Binding="{Binding Code}" Width="100"
+                        <DataGridTextColumn Header="کد" Binding="{Binding Code, Converter={StaticResource Digits}}" Width="100"
                                             ElementStyle="{StaticResource MutedCell}"/>
-                        <DataGridTextColumn Header="نام دارایی" Binding="{Binding Name}" Width="*" MinWidth="150"/>
-                        <DataGridTextColumn Header="دسته" Binding="{Binding Category}" Width="120"
+                        <DataGridTextColumn Header="نام دارایی" Binding="{Binding Name, Converter={StaticResource Digits}}" Width="*" MinWidth="150"/>
+                        <DataGridTextColumn Header="دسته" Binding="{Binding Category, Converter={StaticResource Digits}}" Width="120"
                                             ElementStyle="{StaticResource MutedCell}"/>
-                        <DataGridTextColumn Header="تاریخ خرید" Binding="{Binding PurchaseDate, StringFormat={}{0:yyyy/MM/dd}}"
+                        <DataGridTextColumn Header="تاریخ خرید" Binding="{Binding PurchaseDate, Converter={StaticResource Date}}"
                                             Width="105" ElementStyle="{StaticResource MutedCell}"/>
                         <DataGridTextColumn Header="بهای تمام‌شده" Width="130">
                             <DataGridTextColumn.Binding>

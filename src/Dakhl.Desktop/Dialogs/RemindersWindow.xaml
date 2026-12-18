@@ -82,23 +82,23 @@
                                 <Border Grid.Column="0" Background="{DynamicResource SurfaceAltBrush}" CornerRadius="7"
                                         Padding="8,4" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
                                         VerticalAlignment="Center" MinWidth="78">
-                                    <TextBlock Text="{Binding Badge}" FontSize="9.5"
+                                    <TextBlock Text="{Binding Badge, Converter={StaticResource Digits}}" FontSize="9.5"
                                                Foreground="{DynamicResource MutedBrush}" TextAlignment="Center"/>
                                 </Border>
                                 <StackPanel Grid.Column="1" Margin="11,0,0,0" VerticalAlignment="Center">
-                                    <TextBlock Text="{Binding Title}" FontSize="12.5" FontWeight="SemiBold"
+                                    <TextBlock Text="{Binding Title, Converter={StaticResource Digits}}" FontSize="12.5" FontWeight="SemiBold"
                                                Foreground="{DynamicResource TextBrush}"
                                                TextTrimming="CharacterEllipsis"/>
-                                    <TextBlock Text="{Binding Subtitle}" FontSize="10"
+                                    <TextBlock Text="{Binding Subtitle, Converter={StaticResource Digits}}" FontSize="10"
                                                Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0"
                                                TextTrimming="CharacterEllipsis"
-                                               ToolTip="{Binding Subtitle}"/>
+                                               ToolTip="{Binding Subtitle, Converter={StaticResource Digits}}"/>
                                 </StackPanel>
                                 <StackPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Left"
                                             MinWidth="120">
-                                    <TextBlock Text="{Binding AmountText}" FontSize="11.5" FontWeight="SemiBold"
+                                    <TextBlock Text="{Binding AmountText, Converter={StaticResource Digits}}" FontSize="11.5" FontWeight="SemiBold"
                                                Foreground="{DynamicResource TextBrush}" HorizontalAlignment="Left"/>
-                                    <TextBlock Text="{Binding DueText}" FontSize="9.5"
+                                    <TextBlock Text="{Binding DueText, Converter={StaticResource Digits}}" FontSize="9.5"
                                                HorizontalAlignment="Left" Margin="0,2,0,0">
                                         <TextBlock.Style>
                                             <Style TargetType="TextBlock">

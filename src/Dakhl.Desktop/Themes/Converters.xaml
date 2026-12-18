@@ -8,6 +8,9 @@
     <local:MoneyConverter x:Key="Money"/>
     <local:NumberConverter x:Key="Number"/>
     <local:PercentConverter x:Key="Percent"/>
+    <local:PersianDateConverter x:Key="Date"/>
+    <local:PersianDateConverter x:Key="DateWithTime" Format="yyyy/MM/dd HH:mm"/>
+    <local:PersianDigitsConverter x:Key="Digits"/>
     <local:StatusBrushConverter x:Key="StatusFg" UseBackground="False"/>
     <local:StatusBrushConverter x:Key="StatusBg" UseBackground="True"/>
     <local:DirectionBrushConverter x:Key="DirectionFg" UseBackground="False"/>
@@ -34,13 +37,13 @@
             <Border Width="26" Height="26" CornerRadius="7" Background="White"
                     BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Margin="0,0,8,0">
                 <Grid>
-                    <TextBlock Text="{Binding IconText}" FontSize="10" FontWeight="Bold"
+                    <TextBlock Text="{Binding IconText, Converter={StaticResource Digits}}" FontSize="10" FontWeight="Bold"
                                Foreground="{DynamicResource MutedBrush}"
                                HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     <Image Source="{Binding Logo}" Stretch="Uniform" Margin="1"/>
                 </Grid>
             </Border>
-            <TextBlock Text="{Binding Display}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+            <TextBlock Text="{Binding Display, Converter={StaticResource Digits}}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
         </StackPanel>
     </DataTemplate>
 </ResourceDictionary>

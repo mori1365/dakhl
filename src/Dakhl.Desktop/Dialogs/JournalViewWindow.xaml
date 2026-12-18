@@ -62,13 +62,13 @@
                 <Border Grid.Row="1" Style="{StaticResource Card}" Padding="0">
                     <DataGrid x:Name="LinesGrid" RowHeight="46" CanUserAddRows="False">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="کد حساب" Binding="{Binding AccountCode}" Width="100"
+                            <DataGridTextColumn Header="کد حساب" Binding="{Binding AccountCode, Converter={StaticResource Digits}}" Width="100"
                                                 ElementStyle="{StaticResource MutedCell}"/>
-                            <DataGridTextColumn Header="نام حساب" Binding="{Binding AccountName}" Width="180"
+                            <DataGridTextColumn Header="نام حساب" Binding="{Binding AccountName, Converter={StaticResource Digits}}" Width="180"
                                                 ElementStyle="{StaticResource MutedCell}"/>
-                            <DataGridTextColumn Header="طرف حساب" Binding="{Binding PartyName}" Width="140"
+                            <DataGridTextColumn Header="طرف حساب" Binding="{Binding PartyName, Converter={StaticResource Digits}}" Width="140"
                                                 ElementStyle="{StaticResource MutedCell}"/>
-                            <DataGridTextColumn Header="شرح" Binding="{Binding Description}" Width="*"
+                            <DataGridTextColumn Header="شرح" Binding="{Binding Description, Converter={StaticResource Digits}}" Width="*"
                                                 ElementStyle="{StaticResource MutedCell}"/>
                             <DataGridTextColumn Header="بدهکار" Binding="{Binding Debit, Converter={StaticResource Money}}"
                                                 Width="120" ElementStyle="{StaticResource MoneyCell}"/>

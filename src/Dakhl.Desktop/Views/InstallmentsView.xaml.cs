@@ -39,7 +39,7 @@ public partial class InstallmentsView : UserControl, IRefreshablePage
     {
         if (PlansGrid is null || EmptyPanel is null) return;
 
-        var search = Search.Text?.Trim() ?? "";
+        var search = FaText.NormalizeDigits(Search.Text?.Trim() ?? "");
         var status = StatusFilter.SelectedItem is ComboBoxItem { Tag: string st } && int.TryParse(st, out var s) ? s : 0;
 
         var filtered = _all

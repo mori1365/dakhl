@@ -1,13 +1,16 @@
+﻿using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using Dakhl.Application;
 using Dakhl.Desktop.Dialogs;
 using Dakhl.Desktop.Infrastructure;
 using Dakhl.Desktop.Views;
+using Dakhl.Domain;
 
 namespace Dakhl.Desktop;
 
@@ -25,6 +28,8 @@ public partial class MainWindow : Window
     private bool _exitSyncFinished;
     private string _currentPage = "welcome";
     private string _activeGroup = string.Empty;
+    private readonly ObservableCollection<ShellTab> _tabItems = new();
+    private ShellTab? ActiveTab => _tabItems.FirstOrDefault(tab => tab.IsActive);
     private ReminderSummary? _reminders;
     private ReminderToastWindow? _reminderToast;
     private readonly DispatcherTimer _bannerTimer = new() { Interval = TimeSpan.FromSeconds(12) };
@@ -34,6 +39,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        TabStrip.ItemsSource = _tabItems;
         BuildNavigation();
         ApplyMenuLayout(ThemeManager.MenuLayout);
         ClampToWorkingArea();
@@ -76,7 +82,7 @@ public partial class MainWindow : Window
             if (_exitSyncStarted) return;
             _exitSyncStarted = true;
 
-            BusyText.Text = "در حال ساخت نسخه پشتیبان و همگام‌سازی...";
+            BusyText.Text = "Ø¯Ø± Ø­Ø§Ù„ Ø³Ø§Ø®Øª Ù†Ø³Ø®Ù‡ Ù¾Ø´ØªÛŒØ¨Ø§Ù† Ùˆ Ù‡Ù…Ú¯Ø§Ù…â€ŒØ³Ø§Ø²ÛŒ...";
             try
             {
                 string? preparedBackup = null;
@@ -94,10 +100,10 @@ public partial class MainWindow : Window
                         if (prepared.Value.Changed)
                         {
                             var answer = MessageBox.Show(
-                                "داده‌ها از آخرین ارسال تغییر کرده‌اند.\n" +
-                                "نسخه پشتیبان رمزنگاری‌شده به گیت‌هاب ارسال شود؟\n\n" +
-                                "در هر صورت یک نسخه پشتیبان محلی ساخته می‌شود.",
-                                "ارسال به گیت‌هاب", MessageBoxButton.YesNo, MessageBoxImage.Question,
+                                "Ø¯Ø§Ø¯Ù‡â€ŒÙ‡Ø§ Ø§Ø² Ø¢Ø®Ø±ÛŒÙ† Ø§Ø±Ø³Ø§Ù„ ØªØºÛŒÛŒØ± Ú©Ø±Ø¯Ù‡â€ŒØ§Ù†Ø¯.\n" +
+                                "Ù†Ø³Ø®Ù‡ Ù¾Ø´ØªÛŒØ¨Ø§Ù† Ø±Ù…Ø²Ù†Ú¯Ø§Ø±ÛŒâ€ŒØ´Ø¯Ù‡ Ø¨Ù‡ Ú¯ÛŒØªâ€ŒÙ‡Ø§Ø¨ Ø§Ø±Ø³Ø§Ù„ Ø´ÙˆØ¯ØŸ\n\n" +
+                                "Ø¯Ø± Ù‡Ø± ØµÙˆØ±Øª ÛŒÚ© Ù†Ø³Ø®Ù‡ Ù¾Ø´ØªÛŒØ¨Ø§Ù† Ù…Ø­Ù„ÛŒ Ø³Ø§Ø®ØªÙ‡ Ù…ÛŒâ€ŒØ´ÙˆØ¯.",
+                                "Ø§Ø±Ø³Ø§Ù„ Ø¨Ù‡ Ú¯ÛŒØªâ€ŒÙ‡Ø§Ø¨", MessageBoxButton.YesNo, MessageBoxImage.Question,
                                 MessageBoxResult.Yes, MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign);
                             upload = answer == MessageBoxResult.Yes;
                         }
@@ -113,7 +119,7 @@ public partial class MainWindow : Window
 
                 var result = await AppServices.Sync.OnExitAsync(preparedBackup, upload);
                 if (!result.Success && !string.IsNullOrWhiteSpace(result.Error))
-                    _tray?.ShowBalloon("همگام‌سازی انجام نشد", result.Error);
+                    _tray?.ShowBalloon("Ù‡Ù…Ú¯Ø§Ù…â€ŒØ³Ø§Ø²ÛŒ Ø§Ù†Ø¬Ø§Ù… Ù†Ø´Ø¯", result.Error);
             }
             catch
             {
@@ -134,7 +140,7 @@ public partial class MainWindow : Window
     {
         try
         {
-            _tray = new TrayNotifier("دخل — سامانه حسابداری");
+            _tray = new TrayNotifier("Ø¯Ø®Ù„ â€” Ø³Ø§Ù…Ø§Ù†Ù‡ Ø­Ø³Ø§Ø¨Ø¯Ø§Ø±ÛŒ");
             _tray.Clicked += () => Dispatcher.Invoke(ShowFromTray);
             _tray.DoubleClicked += () => Dispatcher.Invoke(ShowFromTray);
             _tray.RightClicked += () => Dispatcher.Invoke(ShowTrayMenu);
@@ -158,11 +164,11 @@ public partial class MainWindow : Window
     private void ShowTrayMenu()
     {
         var menu = new System.Windows.Controls.ContextMenu();
-        var open = new System.Windows.Controls.MenuItem { Header = "باز کردن دخل" };
+        var open = new System.Windows.Controls.MenuItem { Header = "Ø¨Ø§Ø² Ú©Ø±Ø¯Ù† Ø¯Ø®Ù„" };
         open.Click += (_, _) => { Show(); WindowState = WindowState.Normal; Activate(); };
-        var reminders = new System.Windows.Controls.MenuItem { Header = "یادآوری‌ها" };
+        var reminders = new System.Windows.Controls.MenuItem { Header = "ÛŒØ§Ø¯Ø¢ÙˆØ±ÛŒâ€ŒÙ‡Ø§" };
         reminders.Click += async (_, _) => { Show(); WindowState = WindowState.Normal; Activate(); await OpenRemindersAsync(); };
-        var exit = new System.Windows.Controls.MenuItem { Header = "خروج" };
+        var exit = new System.Windows.Controls.MenuItem { Header = "Ø®Ø±ÙˆØ¬" };
         exit.Click += (_, _) => Close();
         menu.Items.Add(open);
         menu.Items.Add(reminders);
@@ -178,7 +184,7 @@ public partial class MainWindow : Window
             _reminders = await AppServices.Reminders.GetAsync();
             UpdateReminderBadge();
             if (_reminders.TotalCount > 0)
-                _tray?.ShowBalloon("یادآوری سررسید", _reminders.Headline);
+                _tray?.ShowBalloon("ÛŒØ§Ø¯Ø¢ÙˆØ±ÛŒ Ø³Ø±Ø±Ø³ÛŒØ¯", _reminders.Headline);
         }
         catch { }
     }
@@ -329,104 +335,132 @@ public partial class MainWindow : Window
 
     public void ApplyBusinessIdentity(string? name)
     {
-        var display = string.IsNullOrWhiteSpace(name) ? "دخل" : name.Trim();
-        BusinessNameText.Text = display;
-        HzBusinessNameText.Text = display;
-        Title = $"{display} — سامانه حسابداری";
+        var display = string.IsNullOrWhiteSpace(name) ? "Ø¯Ø®Ù„" : name.Trim();
+        BusinessNameText.Text = FaText.Digits(display);
+        HzBusinessNameText.Text = FaText.Digits(display);
+        Title = $"{display} â€” Ø³Ø§Ù…Ø§Ù†Ù‡ Ø­Ø³Ø§Ø¨Ø¯Ø§Ø±ÛŒ";
     }
 
     private async void OnNavigationRequested(string page) => await NavigateToAsync(page);
 
-    private async Task NavigateToAsync(string key)
+    private async Task NavigateToAsync(string key, bool refreshExisting = false)
     {
-        SyncNavigation(key);
-        await NavigateAsync(key);
+        await NavigateAsync(key, refreshExisting);
     }
 
-    private async Task NavigateAsync(string key)
+    private async Task NavigateAsync(string key, bool refreshExisting = false)
     {
-        if (PageHost.Content is IRefreshablePage current && key == _currentPage)
+        var active = ActiveTab;
+        if (active is not null && active.Key == key)
         {
-            await SafeLoadAsync(current);
+            SyncNavigation(key);
+            if (active.Page is IRefreshablePage current)
+                await SafeLoadAsync(current);
             return;
         }
 
-        _currentPage = key;
-        UserControl page;
-        (string title, string subtitle) header;
-        switch (key)
+        var existing = _tabItems.FirstOrDefault(tab => tab.Key == key);
+        if (existing is not null)
         {
-            case "welcome":
-                page = new WelcomeView();
-                header = ("صفحه اصلی", "خوش آمدید؛ میانبرهای شروع و تصویر اختصاصی صفحه");
-                break;
-            case "invoices":
-                page = new InvoicesView();
-                header = ("فاکتورها و فروش", "صدور، پیگیری و چاپ فاکتورهای فروش و خرید");
-                break;
-            case "products":
-                page = new ProductsView();
-                header = ("کالاها و خدمات", "کاتالوگ اقلام قابل استفاده در ردیف‌های فاکتور");
-                break;
-            case "inventory":
-                page = new InventoryView();
-                header = ("انبار و موجودی", "موجودی کالاها، گردش انبار و اصلاح شمارش دوره‌ای");
-                break;
-            case "parties":
-                page = new PartiesView();
-                header = ("اشخاص و طرف حساب‌ها", "مدیریت مشتریان، تامین‌کنندگان و مانده حساب‌ها");
-                break;
-            case "cheques":
-                page = new ChequesView();
-                header = ("مدیریت چک‌ها", "چک‌های دریافتی و پرداختی، وصول و برگشت");
-                break;
-            case "installments":
-                page = new InstallmentsView();
-                header = ("دفتر اقساط", "پیگیری طرح‌های اقساطی و سررسید پرداخت‌ها");
-                break;
-            case "treasury":
-                page = new TreasuryView();
-                header = ("بانک و صندوق", "مدیریت حساب‌های بانکی، صندوق‌ها و موجودی‌ها");
-                break;
-            case "transactions":
-                page = new TransactionsView();
-                header = ("تراکنش‌های مالی", "ثبت و پیگیری دریافت‌ها، پرداخت‌ها و انتقال‌ها");
-                break;
-            case "assets":
-                page = new FixedAssetsView();
-                header = ("دارایی‌های ثابت", "ثبت دارایی، استهلاک ماهانه و ارزش دفتری");
-                break;
-            case "payroll":
-                page = new PayrollView();
-                header = ("حقوق و دستمزد", "ثبت فیش حقوقی و صدور خودکار سند هزینه حقوق");
-                break;
-            case "accounting":
-                page = new AccountingView();
-                header = ("دفترداری و کدینگ حساب‌ها", "کدینگ جامع، اسناد دوبل و دفتر معین");
-                break;
-            case "reports":
-                page = new ReportsView();
-                header = ("گزارش‌های مالی", "تراز آزمایشی، سود و زیان و ترازنامه");
-                break;
-            case "help":
-                page = new HelpView();
-                header = ("راهنما و پشتیبانی", "میانبرها، نکات مهم و راهنمای بخش‌های برنامه");
-                break;
-            case "settings":
-                page = new SettingsView();
-                header = ("تنظیمات و پشتیبان‌گیری", "اطلاعات کسب‌وکار، پشتیبان‌گیری، بازیابی و ریست داده‌ها");
-                break;
-            default:
-                page = new DashboardView();
-                header = ("داشبورد", "نمای کلی وضعیت مالی کسب‌وکار شما");
-                break;
+            ShowTab(existing);
+            if (refreshExisting && existing.Page is IRefreshablePage refreshable)
+                await SafeLoadAsync(refreshable);
+            return;
         }
 
-        PageTitleText.Text = header.title;
-        PageSubtitleText.Text = header.subtitle;
-        PageHost.Content = page;
+        var (page, title, subtitle) = CreatePage(key);
+        var tab = new ShellTab(key, title, subtitle, page);
+        _tabItems.Add(tab);
+        PageHost.Children.Add(page);
+        ShowTab(tab);
         ThemeManager.FadeSlideIn(page, 12);
-        if (page is IRefreshablePage refreshable) await SafeLoadAsync(refreshable);
+        if (page is IRefreshablePage newPage)
+            await SafeLoadAsync(newPage);
+    }
+
+    private static (UserControl Page, string Title, string Subtitle) CreatePage(string key) => key switch
+    {
+        "welcome" => (new WelcomeView(), "ØµÙØ­Ù‡ Ø§ØµÙ„ÛŒ", "Ø®ÙˆØ´ Ø¢Ù…Ø¯ÛŒØ¯Ø› Ù…ÛŒØ§Ù†Ø¨Ø±Ù‡Ø§ÛŒ Ø´Ø±ÙˆØ¹ Ùˆ ØªØµÙˆÛŒØ± Ø§Ø®ØªØµØ§ØµÛŒ ØµÙØ­Ù‡"),
+        "invoices" => (new InvoicesView(), "ÙØ§Ú©ØªÙˆØ±Ù‡Ø§ Ùˆ ÙØ±ÙˆØ´", "ØµØ¯ÙˆØ±ØŒ Ù¾ÛŒÚ¯ÛŒØ±ÛŒ Ùˆ Ú†Ø§Ù¾ ÙØ§Ú©ØªÙˆØ±Ù‡Ø§ÛŒ ÙØ±ÙˆØ´ Ùˆ Ø®Ø±ÛŒØ¯"),
+        "products" => (new ProductsView(), "Ú©Ø§Ù„Ø§Ù‡Ø§ Ùˆ Ø®Ø¯Ù…Ø§Øª", "Ú©Ø§ØªØ§Ù„ÙˆÚ¯ Ø§Ù‚Ù„Ø§Ù… Ù‚Ø§Ø¨Ù„ Ø§Ø³ØªÙØ§Ø¯Ù‡ Ø¯Ø± Ø±Ø¯ÛŒÙâ€ŒÙ‡Ø§ÛŒ ÙØ§Ú©ØªÙˆØ±"),
+        "inventory" => (new InventoryView(), "Ø§Ù†Ø¨Ø§Ø± Ùˆ Ù…ÙˆØ¬ÙˆØ¯ÛŒ", "Ù…ÙˆØ¬ÙˆØ¯ÛŒ Ú©Ø§Ù„Ø§Ù‡Ø§ØŒ Ú¯Ø±Ø¯Ø´ Ø§Ù†Ø¨Ø§Ø± Ùˆ Ø§ØµÙ„Ø§Ø­ Ø´Ù…Ø§Ø±Ø´ Ø¯ÙˆØ±Ù‡â€ŒØ§ÛŒ"),
+        "parties" => (new PartiesView(), "Ø§Ø´Ø®Ø§Øµ Ùˆ Ø·Ø±Ù Ø­Ø³Ø§Ø¨â€ŒÙ‡Ø§", "Ù…Ø¯ÛŒØ±ÛŒØª Ù…Ø´ØªØ±ÛŒØ§Ù†ØŒ ØªØ§Ù…ÛŒÙ†â€ŒÚ©Ù†Ù†Ø¯Ú¯Ø§Ù† Ùˆ Ù…Ø§Ù†Ø¯Ù‡ Ø­Ø³Ø§Ø¨â€ŒÙ‡Ø§"),
+        "cheques" => (new ChequesView(), "Ù…Ø¯ÛŒØ±ÛŒØª Ú†Ú©â€ŒÙ‡Ø§", "Ú†Ú©â€ŒÙ‡Ø§ÛŒ Ø¯Ø±ÛŒØ§ÙØªÛŒ Ùˆ Ù¾Ø±Ø¯Ø§Ø®ØªÛŒØŒ ÙˆØµÙˆÙ„ Ùˆ Ø¨Ø±Ú¯Ø´Øª"),
+        "installments" => (new InstallmentsView(), "Ø¯ÙØªØ± Ø§Ù‚Ø³Ø§Ø·", "Ù¾ÛŒÚ¯ÛŒØ±ÛŒ Ø·Ø±Ø­â€ŒÙ‡Ø§ÛŒ Ø§Ù‚Ø³Ø§Ø·ÛŒ Ùˆ Ø³Ø±Ø±Ø³ÛŒØ¯ Ù¾Ø±Ø¯Ø§Ø®Øªâ€ŒÙ‡Ø§"),
+        "treasury" => (new TreasuryView(), "Ø¨Ø§Ù†Ú© Ùˆ ØµÙ†Ø¯ÙˆÙ‚", "Ù…Ø¯ÛŒØ±ÛŒØª Ø­Ø³Ø§Ø¨â€ŒÙ‡Ø§ÛŒ Ø¨Ø§Ù†Ú©ÛŒØŒ ØµÙ†Ø¯ÙˆÙ‚â€ŒÙ‡Ø§ Ùˆ Ù…ÙˆØ¬ÙˆØ¯ÛŒâ€ŒÙ‡Ø§"),
+        "transactions" => (new TransactionsView(), "ØªØ±Ø§Ú©Ù†Ø´â€ŒÙ‡Ø§ÛŒ Ù…Ø§Ù„ÛŒ", "Ø«Ø¨Øª Ùˆ Ù¾ÛŒÚ¯ÛŒØ±ÛŒ Ø¯Ø±ÛŒØ§ÙØªâ€ŒÙ‡Ø§ØŒ Ù¾Ø±Ø¯Ø§Ø®Øªâ€ŒÙ‡Ø§ Ùˆ Ø§Ù†ØªÙ‚Ø§Ù„â€ŒÙ‡Ø§"),
+        "assets" => (new FixedAssetsView(), "Ø¯Ø§Ø±Ø§ÛŒÛŒâ€ŒÙ‡Ø§ÛŒ Ø«Ø§Ø¨Øª", "Ø«Ø¨Øª Ø¯Ø§Ø±Ø§ÛŒÛŒØŒ Ø§Ø³ØªÙ‡Ù„Ø§Ú© Ù…Ø§Ù‡Ø§Ù†Ù‡ Ùˆ Ø§Ø±Ø²Ø´ Ø¯ÙØªØ±ÛŒ"),
+        "payroll" => (new PayrollView(), "Ø­Ù‚ÙˆÙ‚ Ùˆ Ø¯Ø³ØªÙ…Ø²Ø¯", "Ø«Ø¨Øª ÙÛŒØ´ Ø­Ù‚ÙˆÙ‚ÛŒ Ùˆ ØµØ¯ÙˆØ± Ø®ÙˆØ¯Ú©Ø§Ø± Ø³Ù†Ø¯ Ù‡Ø²ÛŒÙ†Ù‡ Ø­Ù‚ÙˆÙ‚"),
+        "accounting" => (new AccountingView(), "Ø¯ÙØªØ±Ø¯Ø§Ø±ÛŒ Ùˆ Ú©Ø¯ÛŒÙ†Ú¯ Ø­Ø³Ø§Ø¨â€ŒÙ‡Ø§", "Ú©Ø¯ÛŒÙ†Ú¯ Ø¬Ø§Ù…Ø¹ØŒ Ø§Ø³Ù†Ø§Ø¯ Ø¯ÙˆØ¨Ù„ Ùˆ Ø¯ÙØªØ± Ù…Ø¹ÛŒÙ†"),
+        "reports" => (new ReportsView(), "Ú¯Ø²Ø§Ø±Ø´â€ŒÙ‡Ø§ÛŒ Ù…Ø§Ù„ÛŒ", "ØªØ±Ø§Ø² Ø¢Ø²Ù…Ø§ÛŒØ´ÛŒØŒ Ø³ÙˆØ¯ Ùˆ Ø²ÛŒØ§Ù† Ùˆ ØªØ±Ø§Ø²Ù†Ø§Ù…Ù‡"),
+        "help" => (new HelpView(), "Ø±Ø§Ù‡Ù†Ù…Ø§ Ùˆ Ù¾Ø´ØªÛŒØ¨Ø§Ù†ÛŒ", "Ù…ÛŒØ§Ù†Ø¨Ø±Ù‡Ø§ØŒ Ù†Ú©Ø§Øª Ù…Ù‡Ù… Ùˆ Ø±Ø§Ù‡Ù†Ù…Ø§ÛŒ Ø¨Ø®Ø´â€ŒÙ‡Ø§ÛŒ Ø¨Ø±Ù†Ø§Ù…Ù‡"),
+        "settings" => (new SettingsView(), "ØªÙ†Ø¸ÛŒÙ…Ø§Øª Ùˆ Ù¾Ø´ØªÛŒØ¨Ø§Ù†â€ŒÚ¯ÛŒØ±ÛŒ", "Ø§Ø·Ù„Ø§Ø¹Ø§Øª Ú©Ø³Ø¨â€ŒÙˆÚ©Ø§Ø±ØŒ Ù¾Ø´ØªÛŒØ¨Ø§Ù†â€ŒÚ¯ÛŒØ±ÛŒØŒ Ø¨Ø§Ø²ÛŒØ§Ø¨ÛŒ Ùˆ Ø±ÛŒØ³Øª Ø¯Ø§Ø¯Ù‡â€ŒÙ‡Ø§"),
+        _ => (new DashboardView(), "Ø¯Ø§Ø´Ø¨ÙˆØ±Ø¯", "Ù†Ù…Ø§ÛŒ Ú©Ù„ÛŒ ÙˆØ¶Ø¹ÛŒØª Ù…Ø§Ù„ÛŒ Ú©Ø³Ø¨â€ŒÙˆÚ©Ø§Ø± Ø´Ù…Ø§")
+    };
+
+    /// <summary>Activates an existing tab without recreating or reloading its page.</summary>
+    private void ShowTab(ShellTab tab)
+    {
+        foreach (var item in _tabItems)
+            item.IsActive = ReferenceEquals(item, tab);
+
+        foreach (var child in PageHost.Children)
+        {
+            if (child is FrameworkElement element)
+                element.Visibility = ReferenceEquals(element, tab.Page) ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        _currentPage = tab.Key;
+        PageTitleText.Text = tab.Title;
+        PageSubtitleText.Text = tab.Subtitle;
+        SyncNavigation(tab.Key);
+    }
+
+    private void Tab_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (IsInsideButton(e.OriginalSource as DependencyObject)) return;
+        if (sender is FrameworkElement { DataContext: ShellTab tab })
+            ShowTab(tab);
+    }
+
+    private async void TabClose_Click(object sender, RoutedEventArgs e)
+    {
+        e.Handled = true;
+        if (sender is FrameworkElement { DataContext: ShellTab tab })
+            await CloseTabAsync(tab);
+    }
+
+    private async Task CloseTabAsync(ShellTab tab)
+    {
+        var index = _tabItems.IndexOf(tab);
+        if (index < 0) return;
+
+        var wasActive = tab.IsActive;
+        _tabItems.RemoveAt(index);
+        PageHost.Children.Remove(tab.Page);
+        tab.IsActive = false;
+        if (!wasActive) return;
+
+        if (_tabItems.Count > 0)
+        {
+            ShowTab(_tabItems[Math.Min(index, _tabItems.Count - 1)]);
+            return;
+        }
+
+        _currentPage = string.Empty;
+        await NavigateAsync("welcome");
+    }
+
+    private static bool IsInsideButton(DependencyObject? source)
+    {
+        while (source is not null)
+        {
+            if (source is Button) return true;
+            source = source is Visual or System.Windows.Media.Media3D.Visual3D
+                ? VisualTreeHelper.GetParent(source)
+                : LogicalTreeHelper.GetParent(source);
+        }
+        return false;
     }
 
     private async Task SafeLoadAsync(IRefreshablePage page)
@@ -439,7 +473,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            UiMessage.Error("بارگذاری اطلاعات صفحه با خطا مواجه شد:\n" + ex.Message);
+            UiMessage.Error("Ø¨Ø§Ø±Ú¯Ø°Ø§Ø±ÛŒ Ø§Ø·Ù„Ø§Ø¹Ø§Øª ØµÙØ­Ù‡ Ø¨Ø§ Ø®Ø·Ø§ Ù…ÙˆØ§Ø¬Ù‡ Ø´Ø¯:\n" + ex.Message);
         }
         finally
         {
@@ -471,11 +505,11 @@ public partial class MainWindow : Window
             {
                 ShowReminderBanner();
                 ShowReminderToast();
-                _tray?.ShowBalloon("یادآوری سررسید", _reminders.Headline);
+                _tray?.ShowBalloon("ÛŒØ§Ø¯Ø¢ÙˆØ±ÛŒ Ø³Ø±Ø±Ø³ÛŒØ¯", _reminders.Headline);
             }
             else if (_reminders.TotalCount > 0)
             {
-                _tray?.ShowBalloon("یادآوری سررسید", _reminders.Headline);
+                _tray?.ShowBalloon("ÛŒØ§Ø¯Ø¢ÙˆØ±ÛŒ Ø³Ø±Ø±Ø³ÛŒØ¯", _reminders.Headline);
             }
             else
                 ReminderBanner.Visibility = Visibility.Collapsed;
@@ -495,7 +529,7 @@ public partial class MainWindow : Window
             ReminderBadge.Visibility = Visibility.Collapsed;
             return;
         }
-        ReminderBadgeText.Text = count > 99 ? "99+" : count.ToString();
+        ReminderBadgeText.Text = count > 99 ? "Û¹Û¹+" : UiFormat.Number(count);
         ReminderBadge.Visibility = Visibility.Visible;
         RemindersButton.ToolTip = _reminders!.Headline;
     }
@@ -503,9 +537,9 @@ public partial class MainWindow : Window
     private void ShowReminderBanner()
     {
         if (_reminders is null) return;
-        ReminderBannerTitle.Text = _reminders.Headline;
-        ReminderBannerDetail.Text = "جمع مبلغ " + UiFormat.Money(_reminders.TotalAmount) +
-                                   "  ·  برای دیدن جزئیات کلیک کنید";
+        ReminderBannerTitle.Text = FaText.Digits(_reminders.Headline);
+        ReminderBannerDetail.Text = "Ø¬Ù…Ø¹ Ù…Ø¨Ù„Øº " + UiFormat.Money(_reminders.TotalAmount) +
+                                   "  Â·  Ø¨Ø±Ø§ÛŒ Ø¯ÛŒØ¯Ù† Ø¬Ø²Ø¦ÛŒØ§Øª Ú©Ù„ÛŒÚ© Ú©Ù†ÛŒØ¯";
         ReminderBanner.Visibility = Visibility.Visible;
         ReminderBanner.MouseEnter -= ReminderBanner_MouseEnter;
         ReminderBanner.MouseLeave -= ReminderBanner_MouseLeave;
@@ -610,12 +644,12 @@ public partial class MainWindow : Window
                     new ChequeEditorWindow(record.Id) { Owner = this }.ShowDialog();
                     break;
             }
-            if (PageHost.Content is IRefreshablePage page)
+            if (ActiveTab?.Page is IRefreshablePage page)
                 await SafeLoadAsync(page);
         }
         catch (Exception ex)
         {
-            UiMessage.Error("بازکردن نتیجه جستجو ناموفق بود:\n" + ex.Message);
+            UiMessage.Error("Ø¨Ø§Ø²Ú©Ø±Ø¯Ù† Ù†ØªÛŒØ¬Ù‡ Ø¬Ø³ØªØ¬Ùˆ Ù†Ø§Ù…ÙˆÙÙ‚ Ø¨ÙˆØ¯:\n" + ex.Message);
         }
     }
 
@@ -625,7 +659,7 @@ public partial class MainWindow : Window
     {
         var dialog = new InvoiceEditorWindow { Owner = this };
         if (dialog.ShowDialog() == true)
-            await NavigateToAsync("invoices");
+            await NavigateToAsync("invoices", refreshExisting: true);
     }
 
     private async void QuickJournal_Click(object sender, RoutedEventArgs e) => await NewJournalAsync();
@@ -634,12 +668,12 @@ public partial class MainWindow : Window
     {
         var dialog = new JournalEditorWindow { Owner = this };
         if (dialog.ShowDialog() == true)
-            await NavigateToAsync("accounting");
+            await NavigateToAsync("accounting", refreshExisting: true);
     }
 
     private async void ContextRefresh_Click(object sender, RoutedEventArgs e)
     {
-        if (PageHost.Content is IRefreshablePage page) await SafeLoadAsync(page);
+        if (ActiveTab?.Page is IRefreshablePage page) await SafeLoadAsync(page);
     }
 
     private async void ContextSearch_Click(object sender, RoutedEventArgs e) => await OpenSearchAsync();
@@ -660,7 +694,7 @@ public partial class MainWindow : Window
 
         if (e.Key == Key.F5)
         {
-            if (PageHost.Content is IRefreshablePage page) await SafeLoadAsync(page);
+            if (ActiveTab?.Page is IRefreshablePage page) await SafeLoadAsync(page);
             e.Handled = true;
             return;
         }
@@ -716,6 +750,6 @@ public partial class MainWindow : Window
     private void Window_StateChanged(object sender, EventArgs e)
     {
         if (MaximizeButton is null) return;
-        MaximizeButton.Content = WindowState == WindowState.Maximized ? "❐" : "□";
+        MaximizeButton.Content = WindowState == WindowState.Maximized ? "â" : "â–¡";
     }
 }

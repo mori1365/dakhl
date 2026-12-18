@@ -27,16 +27,16 @@ public partial class DashboardView : UserControl, IRefreshablePage
         var profitLoss = await AppServices.Accounts.GetProfitLossAsync(yearStart, DateTime.Today);
 
         KpiSales.Value = UiFormat.Money(data.TodaySales);
-        KpiSales.Caption = $"فروش این ماه: {UiFormat.Money(data.MonthSales)} تومان";
+        KpiSales.Caption = $"فروش این ماه: {UiFormat.Money(data.MonthSales)} ریال";
 
         KpiReceivable.Value = UiFormat.Money(data.TotalReceivable);
-        KpiReceivable.Caption = $"بدهی به تامین‌کنندگان: {UiFormat.Money(data.TotalPayable)} تومان";
+        KpiReceivable.Caption = $"بدهی به تامین‌کنندگان: {UiFormat.Money(data.TotalPayable)} ریال";
 
         KpiCash.Value = UiFormat.Money(data.CashBalance + data.BankBalance);
         KpiCash.Caption = $"بانک {UiFormat.Money(data.BankBalance)} · صندوق {UiFormat.Money(data.CashBalance)}";
 
         KpiProfit.Value = UiFormat.Money(profitLoss.Profit);
-        KpiProfit.Caption = $"هزینه این ماه: {UiFormat.Money(data.MonthExpenses)} تومان";
+        KpiProfit.Caption = $"هزینه این ماه: {UiFormat.Money(data.MonthExpenses)} ریال";
 
         var total = Math.Max(1m, data.CashBalance + data.BankBalance);
         BankBar.Maximum = (double)total;
@@ -46,8 +46,8 @@ public partial class DashboardView : UserControl, IRefreshablePage
         BankAmountText.Text = UiFormat.MoneyWithUnit(data.BankBalance);
         CashAmountText.Text = UiFormat.MoneyWithUnit(data.CashBalance);
 
-        PendingChequeText.Text = $"{UiFormat.Number(data.PendingChequesCount)} فقره · {UiFormat.Money(data.PendingChequesAmount)} تومان";
-        OverdueInstallmentText.Text = $"{UiFormat.Number(data.OverdueInstallmentsCount)} قسط · {UiFormat.Money(data.OverdueInstallmentsAmount)} تومان";
+        PendingChequeText.Text = $"{UiFormat.Number(data.PendingChequesCount)} فقره · {UiFormat.Money(data.PendingChequesAmount)} ریال";
+        OverdueInstallmentText.Text = $"{UiFormat.Number(data.OverdueInstallmentsCount)} قسط · {UiFormat.Money(data.OverdueInstallmentsAmount)} ریال";
 
         BuildChart(data);
         BuildInvoices(data);
@@ -74,11 +74,11 @@ public partial class DashboardView : UserControl, IRefreshablePage
 
         ChartItems.ItemsSource = points;
         ChartEmptyText.Visibility = points.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        ChartMaxText.Text = $"{UiFormat.Money(max)} تومان";
+        ChartMaxText.Text = $"{UiFormat.Money(max)} ریال";
 
         var salesSum = points.Sum(p => p.Sales);
         var purchaseSum = points.Sum(p => p.Purchases);
-        ChartSummaryText.Text = $"جمع فروش دوره: {UiFormat.Money(salesSum)} تومان  ·  جمع خرید: {UiFormat.Money(purchaseSum)} تومان";
+        ChartSummaryText.Text = $"جمع فروش دوره: {UiFormat.Money(salesSum)} ریال  ·  جمع خرید: {UiFormat.Money(purchaseSum)} ریال";
     }
 
     private void BuildInvoices(DashboardData data)

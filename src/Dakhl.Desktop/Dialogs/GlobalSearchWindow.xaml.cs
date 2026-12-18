@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using Dakhl.Application;
 using Dakhl.Desktop.Infrastructure;
+using Dakhl.Domain;
 
 namespace Dakhl.Desktop.Dialogs;
 
@@ -101,7 +102,7 @@ public partial class GlobalSearchWindow : Window
         }
         catch (Exception ex)
         {
-            EmptyText.Text = "جستجو ناموفق بود: " + ex.Message;
+            EmptyText.Text = FaText.Digits("جستجو ناموفق بود: " + ex.Message);
             EmptyText.Visibility = Visibility.Visible;
         }
     }

@@ -31,19 +31,19 @@ public partial class PartyEditorWindow : Window
             }
 
             HeaderTitle.Text = "ویرایش اطلاعات شخص";
-            HeaderSubtitle.Text = $"ویرایش «{_party.Name}» — کد {_party.Code}";
-            CodeBox.Text = _party.Code;
-            NameBox.Text = _party.Name;
+            HeaderSubtitle.Text = FaText.Digits($"ویرایش «{_party.Name}» — کد {_party.Code}");
+            CodeBox.Text = FaText.Digits(_party.Code);
+            NameBox.Text = FaText.Digits(_party.Name);
             SelectType(_party.Type);
-            NationalIdBox.Text = _party.NationalId ?? "";
-            EconomicCodeBox.Text = _party.EconomicCode ?? "";
-            PhoneBox.Text = _party.Phone ?? "";
-            MobileBox.Text = _party.Mobile ?? "";
-            EmailBox.Text = _party.Email ?? "";
-            PostalCodeBox.Text = _party.PostalCode ?? "";
-            AddressBox.Text = _party.Address ?? "";
-            NotesBox.Text = _party.Notes ?? "";
-            CreditLimitBox.Text = _party.CreditLimit.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("fa-IR"));
+            NationalIdBox.Text = FaText.Digits(_party.NationalId ?? "");
+            EconomicCodeBox.Text = FaText.Digits(_party.EconomicCode ?? "");
+            PhoneBox.Text = FaText.Digits(_party.Phone ?? "");
+            MobileBox.Text = FaText.Digits(_party.Mobile ?? "");
+            EmailBox.Text = FaText.Digits(_party.Email ?? "");
+            PostalCodeBox.Text = FaText.Digits(_party.PostalCode ?? "");
+            AddressBox.Text = FaText.Digits(_party.Address ?? "");
+            NotesBox.Text = FaText.Digits(_party.Notes ?? "");
+            CreditLimitBox.Text = UiFormat.Money(_party.CreditLimit);
             ActiveCheck.IsChecked = _party.IsActive;
             BalancePanel.Visibility = Visibility.Visible;
             var balance = _party.Receivable - _party.Payable;
@@ -54,7 +54,7 @@ public partial class PartyEditorWindow : Window
         }
         else
         {
-            CodeBox.Text = await NextCodeAsync();
+            CodeBox.Text = FaText.Digits(await NextCodeAsync());
         }
 
         NameBox.Focus();
@@ -97,18 +97,18 @@ public partial class PartyEditorWindow : Window
         try
         {
             var party = _party ?? new Party();
-            party.Code = CodeBox.Text.Trim();
-            party.Name = NameBox.Text.Trim();
+            party.Code = FaText.NormalizeDigits(CodeBox.Text).Trim();
+            party.Name = FaText.NormalizeDigits(NameBox.Text).Trim();
             party.Type = TypeCombo.SelectedItem is ComboBoxItem { Tag: string tag } && int.TryParse(tag, out var type)
                 ? (PartyType)type : PartyType.Customer;
-            party.NationalId = string.IsNullOrWhiteSpace(NationalIdBox.Text) ? null : NationalIdBox.Text.Trim();
-            party.EconomicCode = string.IsNullOrWhiteSpace(EconomicCodeBox.Text) ? null : EconomicCodeBox.Text.Trim();
-            party.Phone = string.IsNullOrWhiteSpace(PhoneBox.Text) ? null : PhoneBox.Text.Trim();
-            party.Mobile = string.IsNullOrWhiteSpace(MobileBox.Text) ? null : MobileBox.Text.Trim();
-            party.Email = string.IsNullOrWhiteSpace(EmailBox.Text) ? null : EmailBox.Text.Trim();
-            party.PostalCode = string.IsNullOrWhiteSpace(PostalCodeBox.Text) ? null : PostalCodeBox.Text.Trim();
-            party.Address = string.IsNullOrWhiteSpace(AddressBox.Text) ? null : AddressBox.Text.Trim();
-            party.Notes = string.IsNullOrWhiteSpace(NotesBox.Text) ? null : NotesBox.Text.Trim();
+            party.NationalId = string.IsNullOrWhiteSpace(NationalIdBox.Text) ? null : FaText.NormalizeDigits(NationalIdBox.Text).Trim();
+            party.EconomicCode = string.IsNullOrWhiteSpace(EconomicCodeBox.Text) ? null : FaText.NormalizeDigits(EconomicCodeBox.Text).Trim();
+            party.Phone = string.IsNullOrWhiteSpace(PhoneBox.Text) ? null : FaText.NormalizeDigits(PhoneBox.Text).Trim();
+            party.Mobile = string.IsNullOrWhiteSpace(MobileBox.Text) ? null : FaText.NormalizeDigits(MobileBox.Text).Trim();
+            party.Email = string.IsNullOrWhiteSpace(EmailBox.Text) ? null : FaText.NormalizeDigits(EmailBox.Text).Trim();
+            party.PostalCode = string.IsNullOrWhiteSpace(PostalCodeBox.Text) ? null : FaText.NormalizeDigits(PostalCodeBox.Text).Trim();
+            party.Address = string.IsNullOrWhiteSpace(AddressBox.Text) ? null : FaText.NormalizeDigits(AddressBox.Text).Trim();
+            party.Notes = string.IsNullOrWhiteSpace(NotesBox.Text) ? null : FaText.NormalizeDigits(NotesBox.Text).Trim();
             party.CreditLimit = Math.Max(0, UiFormat.ParseAmount(CreditLimitBox.Text));
             party.IsActive = ActiveCheck.IsChecked == true;
 

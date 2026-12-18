@@ -1,8 +1,9 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Input;
 using System.Windows.Threading;
 using Dakhl.Application;
 using Dakhl.Desktop.Infrastructure;
+using Dakhl.Domain;
 
 namespace Dakhl.Desktop.Dialogs;
 
@@ -20,8 +21,8 @@ public partial class ReminderToastWindow : Window
     {
         InitializeComponent();
         _openAction = openAction;
-        HeadlineText.Text = summary.Headline;
-        AmountText.Text = "جمع مبلغ " + UiFormat.Money(summary.TotalAmount) + " ریال";
+        HeadlineText.Text = Dakhl.Domain.FaText.Digits(summary.Headline);
+        AmountText.Text = "Ø¬Ù…Ø¹ Ù…Ø¨Ù„Øº " + UiFormat.Money(summary.TotalAmount) + " Ø±ÛŒØ§Ù„";
         if (summary.OverdueCount > 0)
         {
             HeadlineText.Foreground = (System.Windows.Media.Brush)FindResource("DangerBrush");

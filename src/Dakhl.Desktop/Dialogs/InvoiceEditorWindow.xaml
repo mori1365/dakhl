@@ -129,8 +129,8 @@
                                     <TextBox x:Name="DescriptionBox" MaxLength="500"/>
                                 </StackPanel>
                                 <StackPanel Grid.Column="2">
-                                    <TextBlock Text="تخفیف کل فاکتور (تومان)" Style="{StaticResource FieldLabel}"/>
-                                    <TextBox x:Name="DiscountTotalBox" Text="0" FlowDirection="LeftToRight"
+                                    <TextBlock Text="تخفیف کل فاکتور (ریال)" Style="{StaticResource FieldLabel}"/>
+                                    <TextBox x:Name="DiscountTotalBox" Text="۰" FlowDirection="LeftToRight"
                                              TextAlignment="Right" TextChanged="DiscountTotal_TextChanged"/>
                                 </StackPanel>
                             </Grid>
@@ -308,8 +308,8 @@
                                         <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
                                     <StackPanel x:Name="DownPaymentField" Grid.Column="0">
-                                        <TextBlock Text="پیش‌پرداخت (تومان)" Style="{StaticResource FieldLabel}"/>
-                                        <TextBox x:Name="DownPaymentBox" Text="0" FlowDirection="LeftToRight"
+                                        <TextBlock Text="پیش‌پرداخت (ریال)" Style="{StaticResource FieldLabel}"/>
+                                        <TextBox x:Name="DownPaymentBox" Text="۰" FlowDirection="LeftToRight"
                                                  TextAlignment="Right" TextChanged="DownPaymentBox_TextChanged"/>
                                     </StackPanel>
                                     <StackPanel x:Name="DownPaymentAccountField" Grid.Column="2">
@@ -352,7 +352,7 @@
                                                                 <controls:PersianDatePicker SelectedDate="{Binding DueDate, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
                                                             </StackPanel>
                                                             <StackPanel Grid.Column="2">
-                                                                <TextBlock Text="مبلغ قسط (تومان) *" Style="{StaticResource FieldLabel}"/>
+                                                                <TextBlock Text="مبلغ قسط (ریال) *" Style="{StaticResource FieldLabel}"/>
                                                                 <TextBox Height="35" Text="{Binding AmountText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                                                          FlowDirection="LeftToRight" TextAlignment="Right"
                                                                          TextChanged="PaymentAmount_TextChanged"/>

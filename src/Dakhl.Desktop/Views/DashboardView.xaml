@@ -38,7 +38,7 @@
                         <Grid Grid.Row="0">
                             <StackPanel HorizontalAlignment="Right">
                                 <TextBlock Text="روند فروش و خرید" Style="{StaticResource SectionTitle}"/>
-                                <TextBlock Text="شش ماه اخیر — مبالغ به تومان" Style="{StaticResource MutedText}" Margin="0,4,0,0"/>
+                                <TextBlock Text="شش ماه اخیر — مبالغ به ریال" Style="{StaticResource MutedText}" Margin="0,4,0,0"/>
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Top">
                                 <Border Background="{DynamicResource PrimarySoftBrush}" CornerRadius="20" Padding="9,4">
@@ -93,12 +93,12 @@
                                                                     VerticalAlignment="Bottom">
                                                             <Border Width="17" Height="{Binding SalesHeight}" CornerRadius="5,5,0,0"
                                                                     Background="{DynamicResource SalesBarBrush}" Margin="0,0,4,0"
-                                                                    ToolTip="{Binding SalesText}"/>
+                                                                    ToolTip="{Binding SalesText, Converter={StaticResource Digits}}"/>
                                                             <Border Width="17" Height="{Binding PurchaseHeight}" CornerRadius="5,5,0,0"
-                                                                    Background="{DynamicResource PurchaseBarBrush}" ToolTip="{Binding PurchaseText}"/>
+                                                                    Background="{DynamicResource PurchaseBarBrush}" ToolTip="{Binding PurchaseText, Converter={StaticResource Digits}}"/>
                                                         </StackPanel>
                                                     </Grid>
-                                                    <TextBlock Grid.Row="1" Text="{Binding Label}" FontSize="10.5"
+                                                    <TextBlock Grid.Row="1" Text="{Binding Label, Converter={StaticResource Digits}}" FontSize="10.5"
                                                                Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Center"
                                                                VerticalAlignment="Bottom" FlowDirection="RightToLeft"/>
                                                 </Grid>
@@ -259,7 +259,7 @@
                                 <DataGridTemplateColumn Header="شماره" Width="112">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
-                                            <TextBlock Text="{Binding Number}" FontSize="11" FlowDirection="LeftToRight"
+                                            <TextBlock Text="{Binding Number, Converter={StaticResource Digits}}" FontSize="11" FlowDirection="LeftToRight"
                                                        TextAlignment="Right" Foreground="{DynamicResource MutedBrush}"/>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
@@ -267,14 +267,14 @@
                                 <DataGridTemplateColumn Header="طرف حساب" Width="*">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
-                                            <TextBlock Text="{Binding PartyNameOrWalkIn}" FontSize="11.5" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{Binding PartyNameOrWalkIn, Converter={StaticResource Digits}}" FontSize="11.5" TextTrimming="CharacterEllipsis"/>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
                                 <DataGridTemplateColumn Header="تاریخ" Width="96">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
-                                            <TextBlock Text="{Binding InvoiceDate, StringFormat={}{0:yyyy/MM/dd}}" FontSize="10.5"
+                                            <TextBlock Text="{Binding InvoiceDate, Converter={StaticResource Date}}" FontSize="10.5"
                                                        Foreground="{DynamicResource MutedBrush}" FlowDirection="LeftToRight"/>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
@@ -291,7 +291,7 @@
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <Border Style="{StaticResource Badge}" Background="{Binding Status, Converter={StaticResource StatusBg}}">
-                                                <TextBlock Text="{Binding StatusName}" FontSize="10"
+                                                <TextBlock Text="{Binding StatusName, Converter={StaticResource Digits}}" FontSize="10"
                                                            Foreground="{Binding Status, Converter={StaticResource StatusFg}}"/>
                                             </Border>
                                         </DataTemplate>
@@ -338,16 +338,16 @@
                                                 </Grid.ColumnDefinitions>
                                                 <Border Grid.Column="0" Width="30" Height="30" CornerRadius="9"
                                                         Background="{DynamicResource PrimarySoftBrush}" VerticalAlignment="Top">
-                                                    <TextBlock Text="{Binding Sequence}" FontSize="12" FontWeight="Bold"
+                                                    <TextBlock Text="{Binding Sequence, Converter={StaticResource Digits}}" FontSize="12" FontWeight="Bold"
                                                                Foreground="{DynamicResource PrimaryDarkBrush}"
                                                                HorizontalAlignment="Center" VerticalAlignment="Center"
                                                                FlowDirection="LeftToRight"/>
                                                 </Border>
                                                 <StackPanel Grid.Column="1" HorizontalAlignment="Right" Margin="9,0,0,0">
-                                                    <TextBlock Text="{Binding PartyName}" FontSize="11.5" FontWeight="SemiBold"/>
+                                                    <TextBlock Text="{Binding PartyName, Converter={StaticResource Digits}}" FontSize="11.5" FontWeight="SemiBold"/>
                                                     <TextBlock FontSize="10" Foreground="{DynamicResource MutedBrush}" Margin="0,3,0,0">
-                                                        <Run Text="قسط "/><Run Text="{Binding Sequence, Mode=OneWay}"/>
-                                                        <Run Text=" — سررسید "/><Run Text="{Binding DueDate, StringFormat={}{0:yyyy/MM/dd}, Mode=OneWay}"/>
+                                                        <Run Text="قسط "/><Run Text="{Binding Sequence, Converter={StaticResource Digits}, Mode=OneWay}"/>
+                                                        <Run Text=" — سررسید "/><Run Text="{Binding DueDate, Converter={StaticResource Date}, Mode=OneWay}"/>
                                                     </TextBlock>
                                                 </StackPanel>
                                                 <StackPanel Grid.Column="2" HorizontalAlignment="Left">
@@ -355,7 +355,7 @@
                                                                FontWeight="SemiBold" FlowDirection="LeftToRight" TextAlignment="Right"/>
                                                     <Border Style="{StaticResource Badge}" Padding="7,2" Margin="0,4,0,0"
                                                             Background="{Binding Status, Converter={StaticResource StatusBg}}">
-                                                        <TextBlock Text="{Binding StatusName}" FontSize="9"
+                                                        <TextBlock Text="{Binding StatusName, Converter={StaticResource Digits}}" FontSize="9"
                                                                    Foreground="{Binding Status, Converter={StaticResource StatusFg}}"/>
                                                     </Border>
                                                 </StackPanel>

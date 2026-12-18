@@ -35,7 +35,7 @@ public partial class ChequeEditorWindow : Window
         {
             var parties = await AppServices.Parties.GetAllAsync();
             PartyCombo.ItemsSource = parties.Where(p => p.IsActive && p.Type != PartyType.Employee && p.Type != PartyType.Shareholder)
-                .Select(p => new PartyOption { Id = p.Id, Name = p.Name, Display = $"{p.Name} — {p.TypeName}" }).ToList();
+                .Select(p => new PartyOption { Id = p.Id, Name = p.Name, Display = FaText.Digits($"{p.Name} — {p.TypeName}") }).ToList();
 
             var banks = await AppServices.Treasury.GetBanksAsync();
             BankAccountCombo.ItemsSource = banks.Where(b => b.IsActive)
@@ -51,16 +51,16 @@ public partial class ChequeEditorWindow : Window
                     return;
                 }
                 DirectionCombo.SelectedIndex = cheque.Direction == ChequeDirection.Received ? 0 : 1;
-                NumberBox.Text = cheque.Number;
-                SerialBox.Text = cheque.Serial ?? "";
+                NumberBox.Text = FaText.Digits(cheque.Number);
+                SerialBox.Text = FaText.Digits(cheque.Serial ?? "");
                 PartyCombo.SelectedValue = cheque.PartyId;
-                BankNameBox.Text = cheque.BankName;
-                AccountNumberBox.Text = cheque.AccountNumber ?? "";
+                BankNameBox.Text = FaText.Digits(cheque.BankName);
+                AccountNumberBox.Text = FaText.Digits(cheque.AccountNumber ?? "");
                 AmountBox.Text = UiFormat.Money(cheque.Amount);
                 IssueDatePicker.SelectedDate = cheque.IssueDate;
                 DueDatePicker.SelectedDate = cheque.DueDate;
                 BankAccountCombo.SelectedValue = cheque.BankAccountId is int bankId ? "bank:" + bankId : null;
-                DescriptionBox.Text = cheque.Description ?? "";
+                DescriptionBox.Text = FaText.Digits(cheque.Description ?? "");
             }
         }
         catch (Exception ex)
@@ -104,19 +104,19 @@ public partial class ChequeEditorWindow : Window
             var cheque = new Cheque
             {
                 Id = _chequeId,
-                Number = NumberBox.Text.Trim(),
-                Serial = string.IsNullOrWhiteSpace(SerialBox.Text) ? null : SerialBox.Text.Trim(),
+                Number = FaText.NormalizeDigits(NumberBox.Text).Trim(),
+                Serial = string.IsNullOrWhiteSpace(SerialBox.Text) ? null : FaText.NormalizeDigits(SerialBox.Text).Trim(),
                 Direction = ReadDirection(),
                 Status = ChequeStatus.Pending,
                 PartyId = partyId,
-                BankName = BankNameBox.Text.Trim(),
-                AccountNumber = string.IsNullOrWhiteSpace(AccountNumberBox.Text) ? null : AccountNumberBox.Text.Trim(),
+                BankName = FaText.NormalizeDigits(BankNameBox.Text).Trim(),
+                AccountNumber = string.IsNullOrWhiteSpace(AccountNumberBox.Text) ? null : FaText.NormalizeDigits(AccountNumberBox.Text).Trim(),
                 Amount = amount,
                 IssueDate = IssueDatePicker.SelectedDate ?? DateTime.Today,
                 DueDate = due,
                 BankAccountId = BankAccountCombo.SelectedValue is string key && key.StartsWith("bank:")
                     ? int.Parse(key[5..], CultureInfo.InvariantCulture) : null,
-                Description = string.IsNullOrWhiteSpace(DescriptionBox.Text) ? null : DescriptionBox.Text.Trim()
+                Description = string.IsNullOrWhiteSpace(DescriptionBox.Text) ? null : FaText.NormalizeDigits(DescriptionBox.Text).Trim()
             };
             var result = _chequeId > 0
                 ? await AppServices.Cheques.UpdateManualAsync(cheque)

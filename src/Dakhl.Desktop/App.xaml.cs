@@ -1,5 +1,7 @@
 using System.Globalization;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Markup;
 using System.Windows.Media.Animation;
 using Dakhl.Application;
@@ -20,6 +22,10 @@ public partial class App : System.Windows.Application
         DispatcherUnhandledException += OnDispatcherUnhandledException;
         EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent,
             new RoutedEventHandler(OnWindowLoaded));
+        EventManager.RegisterClassHandler(typeof(TextBox), Keyboard.GotKeyboardFocusEvent,
+            new KeyboardFocusChangedEventHandler(OnTextInputGotKeyboardFocus));
+        EventManager.RegisterClassHandler(typeof(PasswordBox), Keyboard.GotKeyboardFocusEvent,
+            new KeyboardFocusChangedEventHandler(OnTextInputGotKeyboardFocus));
 
         var culture = CultureInfo.GetCultureInfo("fa-IR");
         CultureInfo.DefaultThreadCurrentCulture = culture;
@@ -101,6 +107,19 @@ public partial class App : System.Windows.Application
     {
         if (sender is Window window)
             WindowEffects.AnimateIn(window);
+    }
+
+    /// <summary>
+    /// Keyboard tabbing into a text field selects its existing content so typing
+    /// replaces it. Mouse clicks keep the caret where the user clicked.
+    /// </summary>
+    private static void OnTextInputGotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        if (Mouse.LeftButton == MouseButtonState.Pressed) return;
+        if (sender is TextBox textBox)
+            textBox.SelectAll();
+        else if (sender is PasswordBox passwordBox)
+            passwordBox.SelectAll();
     }
 
     private static async Task RunStartupSyncAsync()

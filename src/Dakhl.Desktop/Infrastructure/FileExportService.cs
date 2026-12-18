@@ -1,3 +1,4 @@
+﻿using Dakhl.Domain;
 using System.Globalization;
 using System.IO;
 using System.IO.Compression;
@@ -36,7 +37,7 @@ public static class FileExportService
 
         var dialog = new SaveFileDialog
         {
-            Title = "ذخیره گزارش",
+            Title = "Ø°Ø®ÛŒØ±Ù‡ Ú¯Ø²Ø§Ø±Ø´",
             FileName = SanitizeFileName(suggestedName) + "-" + DateTime.Now.ToString("yyyyMMdd-HHmm"),
             DefaultExt = extension,
             Filter = filter,
@@ -232,9 +233,9 @@ public static class FileExportService
 
                 page.Footer().AlignCenter().Text(text =>
                 {
-                    text.Span("صفحه ").FontSize(8).FontColor("#9CA3AF");
+                    text.Span("ØµÙØ­Ù‡ ").FontSize(8).FontColor("#9CA3AF");
                     text.CurrentPageNumber().FontSize(8).FontColor("#9CA3AF");
-                    text.Span(" از ").FontSize(8).FontColor("#9CA3AF");
+                    text.Span(" Ø§Ø² ").FontSize(8).FontColor("#9CA3AF");
                     text.TotalPages().FontSize(8).FontColor("#9CA3AF");
                 });
             });
@@ -313,7 +314,7 @@ public static class FileExportService
         return name;
     }
 
-    public static string Number(decimal value) => value.ToString("N0", Persian);
+    public static string Number(decimal value) => Dakhl.Domain.FaText.Number(value);
     public static string Date(DateTime value) =>
-        value.Year < 2 ? "" : value.ToString("yyyy/MM/dd", Persian);
+        value.Year < 2 ? "" : Dakhl.Domain.FaText.Date(value);
 }

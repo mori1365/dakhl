@@ -29,11 +29,11 @@ public partial class ProductEditorWindow : Window
         if (_productId == 0)
         {
             HeaderTitle.Text = "کالا / خدمت جدید";
-            CodeBox.Text = await AppServices.Products.GetNextCodeAsync();
-            TaxRateBox.Text = "10";
-            SalePriceBox.Text = "0";
-            PurchasePriceBox.Text = "0";
-            ReorderLevelBox.Text = "0";
+            CodeBox.Text = FaText.Digits(await AppServices.Products.GetNextCodeAsync());
+            TaxRateBox.Text = "۱۰";
+            SalePriceBox.Text = "۰";
+            PurchasePriceBox.Text = "۰";
+            ReorderLevelBox.Text = "۰";
             TrackInventoryCheck.IsChecked = true;
             return;
         }
@@ -47,18 +47,17 @@ public partial class ProductEditorWindow : Window
         }
 
         _existing = product;
-        HeaderTitle.Text = $"ویرایش {product.Name}";
-        CodeBox.Text = product.Code;
-        NameBox.Text = product.Name;
-        UnitBox.Text = product.Unit ?? "";
-        CategoryBox.Text = product.Category ?? "";
-        BarcodeBox.Text = product.Barcode ?? "";
-        SalePriceBox.Text = product.SalePrice.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
-        PurchasePriceBox.Text = product.PurchasePrice.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
-        TaxRateBox.Text = product.TaxRate.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
-        NotesBox.Text = product.Notes ?? "";
-        ReorderLevelBox.Text = product.ReorderLevel.ToString("0.##",
-            System.Globalization.CultureInfo.InvariantCulture);
+        HeaderTitle.Text = FaText.Digits($"ویرایش {product.Name}");
+        CodeBox.Text = FaText.Digits(product.Code);
+        NameBox.Text = FaText.Digits(product.Name);
+        UnitBox.Text = FaText.Digits(product.Unit ?? "");
+        CategoryBox.Text = FaText.Digits(product.Category ?? "");
+        BarcodeBox.Text = FaText.Digits(product.Barcode ?? "");
+        SalePriceBox.Text = UiFormat.Number(product.SalePrice, "0.##");
+        PurchasePriceBox.Text = UiFormat.Number(product.PurchasePrice, "0.##");
+        TaxRateBox.Text = UiFormat.Number(product.TaxRate, "0.##");
+        NotesBox.Text = FaText.Digits(product.Notes ?? "");
+        ReorderLevelBox.Text = UiFormat.Number(product.ReorderLevel, "0.##");
         TrackInventoryCheck.IsChecked = product.TrackInventory;
         IsServiceCheck.IsChecked = product.IsService;
         IsActiveCheck.IsChecked = product.IsActive;
@@ -67,8 +66,8 @@ public partial class ProductEditorWindow : Window
 
         if (product.TracksStock)
         {
-            CurrentStockText.Text = $"موجودی فعلی: {UiFormat.Number(product.StockQuantity)} {product.UnitName}" +
-                                    $"  ·  میانگین بهای تمام شده: {UiFormat.Money(product.AverageCost)}";
+            CurrentStockText.Text = FaText.Digits($"موجودی فعلی: {UiFormat.Number(product.StockQuantity)} {product.UnitName}" +
+                                    $"  ·  میانگین بهای تمام شده: {UiFormat.Money(product.AverageCost)}");
             CurrentStockText.Visibility = Visibility.Visible;
         }
     }
@@ -80,10 +79,22 @@ public partial class ProductEditorWindow : Window
         PurchaseAccounts.Clear();
         foreach (var account in accounts.Where(a => a.IsPostable && a.IsActive && a.Type == AccountType.Revenue)
                      .OrderBy(a => a.Code))
-            SalesAccounts.Add(new AccountOption { Id = account.Id, Code = account.Code, Name = account.Name, Display = $"{account.Code} — {account.Name}" });
+            SalesAccounts.Add(new AccountOption
+            {
+                Id = account.Id,
+                Code = account.Code,
+                Name = account.Name,
+                Display = FaText.Digits($"{account.Code} — {account.Name}")
+            });
         foreach (var account in accounts.Where(a => a.IsPostable && a.IsActive && a.Type == AccountType.Expense)
                      .OrderBy(a => a.Code))
-            PurchaseAccounts.Add(new AccountOption { Id = account.Id, Code = account.Code, Name = account.Name, Display = $"{account.Code} — {account.Name}" });
+            PurchaseAccounts.Add(new AccountOption
+            {
+                Id = account.Id,
+                Code = account.Code,
+                Name = account.Name,
+                Display = FaText.Digits($"{account.Code} — {account.Name}")
+            });
 
         SalesAccountCombo.ItemsSource = SalesAccounts;
         PurchaseAccountCombo.ItemsSource = PurchaseAccounts;
@@ -117,11 +128,11 @@ public partial class ProductEditorWindow : Window
             var product = new Product
             {
                 Id = _existing?.Id ?? 0,
-                Code = CodeBox.Text.Trim(),
-                Name = NameBox.Text.Trim(),
-                Unit = UnitBox.Text.Trim(),
-                Category = CategoryBox.Text.Trim(),
-                Barcode = BarcodeBox.Text.Trim(),
+                Code = FaText.NormalizeDigits(CodeBox.Text).Trim(),
+                Name = FaText.NormalizeDigits(NameBox.Text).Trim(),
+                Unit = FaText.NormalizeDigits(UnitBox.Text).Trim(),
+                Category = FaText.NormalizeDigits(CategoryBox.Text).Trim(),
+                Barcode = FaText.NormalizeDigits(BarcodeBox.Text).Trim(),
                 SalePrice = UiFormat.ParseAmount(SalePriceBox.Text),
                 PurchasePrice = UiFormat.ParseAmount(PurchasePriceBox.Text),
                 TaxRate = UiFormat.ParseAmount(TaxRateBox.Text),
@@ -131,7 +142,7 @@ public partial class ProductEditorWindow : Window
                 ReorderLevel = UiFormat.ParseAmount(ReorderLevelBox.Text),
                 SalesAccountId = SalesAccountCombo.SelectedValue as int?,
                 PurchaseAccountId = PurchaseAccountCombo.SelectedValue as int?,
-                Notes = NotesBox.Text.Trim()
+                Notes = FaText.NormalizeDigits(NotesBox.Text).Trim()
             };
 
             var result = await AppServices.Products.SaveAsync(product);

@@ -15,11 +15,11 @@ public partial class ChequeSettlementWindow : Window
     {
         InitializeComponent();
         _cheque = cheque;
-        HeaderSubtitle.Text = $"{cheque.DirectionName} · {cheque.StatusName}";
-        NumberText.Text = cheque.Number;
+        HeaderSubtitle.Text = FaText.Digits($"{cheque.DirectionName} · {cheque.StatusName}");
+        NumberText.Text = FaText.Digits(cheque.Number);
         AmountText.Text = UiFormat.MoneyWithUnit(cheque.Amount);
-        PartyText.Text = cheque.PartyName;
-        BankText.Text = cheque.BankName;
+        PartyText.Text = FaText.Digits(cheque.PartyName);
+        BankText.Text = FaText.Digits(cheque.BankName);
         DueDateText.Text = UiFormat.Date(cheque.DueDate);
         DatePicker.SelectedDate = DateTime.Today;
         WarningText.Text = cheque.Direction == ChequeDirection.Received

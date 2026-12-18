@@ -34,7 +34,7 @@ public partial class ChequesView : UserControl, IRefreshablePage
     {
         if (ChequesGrid is null || EmptyPanel is null) return;
 
-        var search = Search.Text?.Trim() ?? "";
+        var search = FaText.NormalizeDigits(Search.Text?.Trim() ?? "");
         var direction = DirectionFilter.SelectedItem is ComboBoxItem { Tag: string dt } && int.TryParse(dt, out var d) ? d : 0;
         var status = StatusFilter.SelectedItem is ComboBoxItem { Tag: string st } && int.TryParse(st, out var s) ? s : 0;
 

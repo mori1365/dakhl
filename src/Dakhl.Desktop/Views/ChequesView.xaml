@@ -97,9 +97,9 @@
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <StackPanel>
-                                        <TextBlock Text="{Binding Number}" FontSize="11" FontWeight="SemiBold"
+                                        <TextBlock Text="{Binding Number, Converter={StaticResource Digits}}" FontSize="11" FontWeight="SemiBold"
                                                    FlowDirection="LeftToRight" TextAlignment="Right"/>
-                                        <TextBlock Text="{Binding Serial}" FontSize="9" Foreground="{DynamicResource MutedBrush}"
+                                        <TextBlock Text="{Binding Serial, Converter={StaticResource Digits}}" FontSize="9" Foreground="{DynamicResource MutedBrush}"
                                                    FlowDirection="LeftToRight" TextAlignment="Right" Margin="0,2,0,0"/>
                                     </StackPanel>
                                 </DataTemplate>
@@ -109,7 +109,7 @@
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <Border Style="{StaticResource Badge}" Background="{Binding Direction, Converter={StaticResource DirectionBg}}">
-                                        <TextBlock Text="{Binding DirectionName}" FontSize="10"
+                                        <TextBlock Text="{Binding DirectionName, Converter={StaticResource Digits}}" FontSize="10"
                                                    Foreground="{Binding Direction, Converter={StaticResource DirectionFg}}"/>
                                     </Border>
                                 </DataTemplate>
@@ -118,7 +118,7 @@
                         <DataGridTemplateColumn Header="طرف حساب" Width="*" MinWidth="140">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <TextBlock Text="{Binding PartyName}" FontSize="11.5" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Text="{Binding PartyName, Converter={StaticResource Digits}}" FontSize="11.5" TextTrimming="CharacterEllipsis"/>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
@@ -137,8 +137,8 @@
                                                    Stretch="Uniform" Margin="1"/>
                                         </Border>
                                         <StackPanel Grid.Column="1" Margin="7,0,0,0" VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding BankName}" FontSize="10.5" TextTrimming="CharacterEllipsis"/>
-                                            <TextBlock Text="{Binding AccountNumber}" FontSize="9" Foreground="{DynamicResource MutedBrush}"
+                                            <TextBlock Text="{Binding BankName, Converter={StaticResource Digits}}" FontSize="10.5" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{Binding AccountNumber, Converter={StaticResource Digits}}" FontSize="9" Foreground="{DynamicResource MutedBrush}"
                                                        FlowDirection="LeftToRight" TextAlignment="Right" Margin="0,2,0,0"/>
                                         </StackPanel>
                                     </Grid>
@@ -149,7 +149,7 @@
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <StackPanel>
-                                        <TextBlock Text="{Binding DueDate, StringFormat={}{0:yyyy/MM/dd}}" FontSize="10.5"
+                                        <TextBlock Text="{Binding DueDate, Converter={StaticResource Date}}" FontSize="10.5"
                                                    FlowDirection="LeftToRight"/>
                                         <Border Background="{DynamicResource WarningSoftBrush}" CornerRadius="20" Padding="5,1"
                                                 Margin="0,3,0,0" HorizontalAlignment="Right"
@@ -172,7 +172,7 @@
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <Border Style="{StaticResource Badge}" Background="{Binding Status, Converter={StaticResource StatusBg}}">
-                                        <TextBlock Text="{Binding StatusName}" FontSize="10"
+                                        <TextBlock Text="{Binding StatusName, Converter={StaticResource Digits}}" FontSize="10"
                                                    Foreground="{Binding Status, Converter={StaticResource StatusFg}}"/>
                                     </Border>
                                 </DataTemplate>

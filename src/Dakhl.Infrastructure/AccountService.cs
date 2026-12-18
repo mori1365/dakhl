@@ -696,7 +696,7 @@ public sealed class AccountService : IAccountService
         var yearStart = PersianDateUtil.StartOfYear(asOfDate);
         var yearEnd = PersianDateUtil.EndOfYear(asOfDate);
         var effectiveDate = asOfDate.Date > yearEnd ? yearEnd : asOfDate.Date;
-        var yearLabel = PersianDateUtil.Year(asOfDate).ToString("0000");
+        var yearLabel = FaText.Number(PersianDateUtil.Year(asOfDate));
 
         await using var c = await _database.OpenAsync();
 

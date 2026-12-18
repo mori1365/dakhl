@@ -35,7 +35,7 @@ public partial class FixedAssetEditorWindow : Window
         {
             if (_assetId == 0)
             {
-                CodeBox.Text = await AppServices.FixedAssets.GetNextCodeAsync();
+                CodeBox.Text = FaText.Digits(await AppServices.FixedAssets.GetNextCodeAsync());
                 UpdateHint();
                 return;
             }
@@ -48,15 +48,15 @@ public partial class FixedAssetEditorWindow : Window
                 return;
             }
 
-            CodeBox.Text = asset.Code;
-            NameBox.Text = asset.Name;
-            CategoryBox.Text = asset.Category ?? "";
+            CodeBox.Text = FaText.Digits(asset.Code);
+            NameBox.Text = FaText.Digits(asset.Name);
+            CategoryBox.Text = FaText.Digits(asset.Category ?? "");
             PurchaseDatePicker.SelectedDate = asset.PurchaseDate;
             CostBox.Text = UiFormat.Money(asset.Cost);
             SalvageBox.Text = UiFormat.Money(asset.SalvageValue);
-            LifeBox.Text = asset.UsefulLifeMonths.ToString();
+            LifeBox.Text = UiFormat.Number(asset.UsefulLifeMonths);
             ActiveCheck.IsChecked = asset.IsActive;
-            NotesBox.Text = asset.Notes ?? "";
+            NotesBox.Text = FaText.Digits(asset.Notes ?? "");
             AccumulatedText.Text = "استهلاک ثبت‌شده تاکنون: " + UiFormat.Money(asset.AccumulatedDepreciation);
             AccumulatedText.Visibility = Visibility.Visible;
             UpdateHint();
@@ -68,7 +68,7 @@ public partial class FixedAssetEditorWindow : Window
     }
 
     private decimal MonthlyDepreciation =>
-        int.TryParse(LifeBox.Text, out var life) && life > 0
+        int.TryParse(Dakhl.Domain.FaText.NormalizeDigits(LifeBox.Text), out var life) && life > 0
             ? Math.Round(Math.Max(0m, UiFormat.ParseAmount(CostBox.Text) - UiFormat.ParseAmount(SalvageBox.Text)) / life, 2)
             : 0m;
 
@@ -93,7 +93,7 @@ public partial class FixedAssetEditorWindow : Window
             UiMessage.Error("بهای تمام‌شده باید بیشتر از صفر باشد.");
             return;
         }
-        if (!int.TryParse(LifeBox.Text, out var life) || life <= 0 || life > 600)
+        if (!int.TryParse(Dakhl.Domain.FaText.NormalizeDigits(LifeBox.Text), out var life) || life <= 0 || life > 600)
         {
             UiMessage.Error("عمر مفید باید عددی بین ۱ تا ۶۰۰ ماه باشد.");
             return;
@@ -110,15 +110,15 @@ public partial class FixedAssetEditorWindow : Window
             var asset = new FixedAsset
             {
                 Id = _assetId,
-                Code = CodeBox.Text.Trim(),
-                Name = NameBox.Text.Trim(),
-                Category = string.IsNullOrWhiteSpace(CategoryBox.Text) ? null : CategoryBox.Text.Trim(),
+                Code = FaText.NormalizeDigits(CodeBox.Text).Trim(),
+                Name = FaText.NormalizeDigits(NameBox.Text).Trim(),
+                Category = string.IsNullOrWhiteSpace(CategoryBox.Text) ? null : FaText.NormalizeDigits(CategoryBox.Text).Trim(),
                 PurchaseDate = purchase,
                 Cost = cost,
                 SalvageValue = UiFormat.ParseAmount(SalvageBox.Text),
                 UsefulLifeMonths = life,
                 IsActive = ActiveCheck.IsChecked == true,
-                Notes = string.IsNullOrWhiteSpace(NotesBox.Text) ? null : NotesBox.Text.Trim()
+                Notes = string.IsNullOrWhiteSpace(NotesBox.Text) ? null : FaText.NormalizeDigits(NotesBox.Text).Trim()
             };
 
             var result = await AppServices.FixedAssets.SaveAsync(asset);

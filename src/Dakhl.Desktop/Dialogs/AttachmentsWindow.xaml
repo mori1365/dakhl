@@ -42,11 +42,11 @@
             <Grid Grid.Row="1" Margin="16,12">
                 <DataGrid x:Name="ItemsGrid" RowHeight="44">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="نام فایل" Binding="{Binding FileName}" Width="*"
+                        <DataGridTextColumn Header="نام فایل" Binding="{Binding FileName, Converter={StaticResource Digits}}" Width="*"
                                             ElementStyle="{StaticResource MutedCell}"/>
-                        <DataGridTextColumn Header="حجم" Binding="{Binding SizeText}" Width="120"
+                        <DataGridTextColumn Header="حجم" Binding="{Binding SizeText, Converter={StaticResource Digits}}" Width="120"
                                             ElementStyle="{StaticResource MutedCell}"/>
-                        <DataGridTextColumn Header="تاریخ افزودن" Binding="{Binding CreatedText}" Width="150"
+                        <DataGridTextColumn Header="تاریخ افزودن" Binding="{Binding CreatedText, Converter={StaticResource Digits}}" Width="150"
                                             ElementStyle="{StaticResource MutedCell}"/>
                         <DataGridTemplateColumn Header="عملیات" Width="170">
                             <DataGridTemplateColumn.CellTemplate>

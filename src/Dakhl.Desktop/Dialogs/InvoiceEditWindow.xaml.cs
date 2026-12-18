@@ -29,9 +29,9 @@ public partial class InvoiceEditWindow : Window
                 Close();
                 return;
             }
-            SubtitleText.Text = $"{_invoice.Number} · {_invoice.PartyNameOrWalkIn} · {_invoice.TypeName}";
+            SubtitleText.Text = FaText.Digits($"{_invoice.Number} · {_invoice.PartyNameOrWalkIn} · {_invoice.TypeName}");
             DueDatePicker.SelectedDate = _invoice.DueDate;
-            DescriptionBox.Text = _invoice.Description ?? "";
+            DescriptionBox.Text = FaText.Digits(_invoice.Description ?? "");
         }
         catch (Exception ex)
         {
@@ -45,7 +45,8 @@ public partial class InvoiceEditWindow : Window
         SaveButton.IsEnabled = false;
         try
         {
-            var result = await AppServices.Invoices.UpdateHeaderAsync(_invoice.Id, DueDatePicker.SelectedDate, DescriptionBox.Text);
+            var result = await AppServices.Invoices.UpdateHeaderAsync(_invoice.Id, DueDatePicker.SelectedDate,
+                FaText.NormalizeDigits(DescriptionBox.Text));
             if (!result.Success)
             {
                 UiMessage.Error(result.Error ?? "ویرایش فاکتور انجام نشد.");

@@ -30,8 +30,8 @@ public partial class JournalViewWindow : Window
                 return;
             }
 
-            TitleText.Text = "سند " + _entry.Number;
-            SubtitleText.Text = UiFormat.DateLong(_entry.EntryDate) + " · " + _entry.StatusName;
+            TitleText.Text = FaText.Digits("سند " + _entry.Number);
+            SubtitleText.Text = FaText.Digits(UiFormat.DateLong(_entry.EntryDate) + " · " + _entry.StatusName);
             StatusText.Text = _entry.StatusName;
             StatusBadge.Background = (System.Windows.Media.Brush)FindResource(_entry.Status switch
             {
@@ -45,7 +45,7 @@ public partial class JournalViewWindow : Window
                 JournalStatus.Draft => "WarningBrush",
                 _ => "DangerBrush"
             });
-            DescriptionText.Text = string.IsNullOrWhiteSpace(_entry.Description) ? "—" : _entry.Description;
+            DescriptionText.Text = string.IsNullOrWhiteSpace(_entry.Description) ? "—" : FaText.Digits(_entry.Description);
             SourceText.Text = _entry.Source switch
             {
                 JournalSource.Manual => "دستی",
@@ -96,7 +96,7 @@ public partial class JournalViewWindow : Window
     private void Print_Click(object sender, RoutedEventArgs e)
     {
         if (_entry is null) return;
-        var window = new PrintPreviewWindow(ReportDocumentBuilder.Journal(_entry), "سند " + _entry.Number) { Owner = this };
+        var window = new PrintPreviewWindow(ReportDocumentBuilder.Journal(_entry), FaText.Digits("سند " + _entry.Number)) { Owner = this };
         window.ShowDialog();
     }
 

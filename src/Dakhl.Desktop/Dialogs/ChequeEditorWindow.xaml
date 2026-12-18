@@ -88,8 +88,8 @@
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
-                                <TextBlock Text="مبلغ چک (تومان) *" Style="{StaticResource FieldLabel}"/>
-                                <TextBox x:Name="AmountBox" FlowDirection="LeftToRight" TextAlignment="Right" Text="0"/>
+                                <TextBlock Text="مبلغ چک (ریال) *" Style="{StaticResource FieldLabel}"/>
+                                <TextBox x:Name="AmountBox" FlowDirection="LeftToRight" TextAlignment="Right" Text="۰"/>
                             </StackPanel>
                             <StackPanel Grid.Column="2">
                                 <TextBlock Text="تاریخ صدور *" Style="{StaticResource FieldLabel}"/>

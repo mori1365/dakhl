@@ -31,20 +31,26 @@ public partial class AccountEditorWindow : Window
             {
                 _account = _all.FirstOrDefault(a => a.Id == _id);
                 if (_account is null) { UiMessage.Error("حساب یافت نشد."); Close(); return; }
-                CodeBox.Text = _account.Code;
-                NameBox.Text = _account.Name;
+                CodeBox.Text = FaText.Digits(_account.Code);
+                NameBox.Text = FaText.Digits(_account.Name);
                 SelectType(_account.Type);
-                DescriptionBox.Text = _account.Description;
+                DescriptionBox.Text = FaText.Digits(_account.Description);
                 PostableCheckBox.IsChecked = _account.IsPostable;
                 ActiveCheckBox.IsChecked = _account.IsActive;
             }
             else
             {
-                CodeBox.Text = SuggestCode();
+                CodeBox.Text = FaText.Digits(SuggestCode());
             }
 
             var parents = _all.Where(a => a.Id != _id).OrderBy(a => a.Code)
-                .Select(a => new AccountOption { Id = a.Id, Code = a.Code, Name = a.Name, Display = $"{a.Code} — {a.Name}" })
+                .Select(a => new AccountOption
+                {
+                    Id = a.Id,
+                    Code = a.Code,
+                    Name = a.Name,
+                    Display = FaText.Digits($"{a.Code} — {a.Name}")
+                })
                 .ToList();
             ParentCombo.ItemsSource = parents;
             if (_account?.ParentId is int parentId)
@@ -92,13 +98,13 @@ public partial class AccountEditorWindow : Window
             return;
         }
         var account = _account ?? new Account();
-        account.Code = CodeBox.Text.Trim();
-        account.Name = NameBox.Text.Trim();
+        account.Code = FaText.NormalizeDigits(CodeBox.Text).Trim();
+        account.Name = FaText.NormalizeDigits(NameBox.Text).Trim();
         account.Type = ReadType();
         account.ParentId = ParentCombo.SelectedValue is int parent && parent > 0 ? parent : null;
         account.IsPostable = PostableCheckBox.IsChecked == true;
         account.IsActive = ActiveCheckBox.IsChecked == true;
-        account.Description = string.IsNullOrWhiteSpace(DescriptionBox.Text) ? null : DescriptionBox.Text.Trim();
+        account.Description = string.IsNullOrWhiteSpace(DescriptionBox.Text) ? null : FaText.NormalizeDigits(DescriptionBox.Text).Trim();
 
         SaveButton.IsEnabled = false;
         try

@@ -35,11 +35,11 @@ public sealed class MoneyConverter : IValueConverter
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
     {
         var d = value is decimal dec ? dec : System.Convert.ToDecimal(value ?? 0m, CultureInfo.InvariantCulture);
-        var text = d.ToString("N0", CultureInfo.GetCultureInfo("fa-IR"));
+        var text = Dakhl.Domain.FaText.Number(d);
         return parameter is string suffix ? $"{text} {suffix}" : text;
     }
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
-        => decimal.TryParse(value?.ToString(), NumberStyles.Any, CultureInfo.GetCultureInfo("fa-IR"), out var d) ? d : 0m;
+        => UiFormat.ParseAmount(value?.ToString());
 }
 
 public sealed class NumberConverter : IValueConverter
@@ -47,10 +47,11 @@ public sealed class NumberConverter : IValueConverter
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
     {
         var d = value is decimal dec ? dec : System.Convert.ToDecimal(value ?? 0m, CultureInfo.InvariantCulture);
-        return d.ToString("N0", CultureInfo.GetCultureInfo("fa-IR"));
+        var format = parameter is string f && !string.IsNullOrWhiteSpace(f) ? f : "N0";
+        return Dakhl.Domain.FaText.Number(d, format);
     }
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
-        => decimal.TryParse(value?.ToString(), NumberStyles.Any, CultureInfo.GetCultureInfo("fa-IR"), out var d) ? d : 0m;
+        => UiFormat.ParseAmount(value?.ToString());
 }
 
 public sealed class PercentConverter : IValueConverter
@@ -58,9 +59,37 @@ public sealed class PercentConverter : IValueConverter
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
     {
         var d = value is decimal dec ? dec : 0m;
-        return d.ToString("N1", CultureInfo.GetCultureInfo("fa-IR")) + "٪";
+        return Dakhl.Domain.FaText.Number(d, "N1") + "٪";
     }
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => 0m;
+}
+
+/// <summary>Formats DateTime/DateTime? values with Persian calendar and Persian digits.</summary>
+public sealed class PersianDateConverter : IValueConverter
+{
+    public string Format { get; set; } = "yyyy/MM/dd";
+
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+    {
+        if (value is DateTime date)
+            return date.Year < 2 ? "—" : Dakhl.Domain.FaText.Date(date, Format);
+        if (value is DateTimeOffset offset)
+            return offset.Year < 2 ? "—" : Dakhl.Domain.FaText.Date(offset.DateTime, Format);
+        return string.Empty;
+    }
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+        => Binding.DoNothing;
+}
+
+/// <summary>Converts any Latin/Arabic digits inside a text value to Persian digits.</summary>
+public sealed class PersianDigitsConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+        => Dakhl.Domain.FaText.Digits(value?.ToString());
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+        => Binding.DoNothing;
 }
 
 public sealed class StatusBrushConverter : IValueConverter

@@ -1,10 +1,11 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using Dakhl.Desktop.Infrastructure;
+using Dakhl.Domain;
 
 namespace Dakhl.Desktop.Controls;
 
@@ -18,14 +19,14 @@ public partial class PersianDatePicker : UserControl
 
     private static readonly string[] MonthNames =
     {
-        "فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور",
-        "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند"
+        "ÙØ±ÙˆØ±Ø¯ÛŒÙ†", "Ø§Ø±Ø¯ÛŒØ¨Ù‡Ø´Øª", "Ø®Ø±Ø¯Ø§Ø¯", "ØªÛŒØ±", "Ù…Ø±Ø¯Ø§Ø¯", "Ø´Ù‡Ø±ÛŒÙˆØ±",
+        "Ù…Ù‡Ø±", "Ø¢Ø¨Ø§Ù†", "Ø¢Ø°Ø±", "Ø¯ÛŒ", "Ø¨Ù‡Ù…Ù†", "Ø§Ø³ÙÙ†Ø¯"
     };
 
     private static readonly (string Short, string Full)[] WeekDays =
     {
-        ("ش", "شنبه"), ("ی", "یک‌شنبه"), ("د", "دوشنبه"), ("س", "سه‌شنبه"),
-        ("چ", "چهارشنبه"), ("پ", "پنج‌شنبه"), ("ج", "جمعه")
+        ("Ø´", "Ø´Ù†Ø¨Ù‡"), ("ÛŒ", "ÛŒÚ©â€ŒØ´Ù†Ø¨Ù‡"), ("Ø¯", "Ø¯ÙˆØ´Ù†Ø¨Ù‡"), ("Ø³", "Ø³Ù‡â€ŒØ´Ù†Ø¨Ù‡"),
+        ("Ú†", "Ú†Ù‡Ø§Ø±Ø´Ù†Ø¨Ù‡"), ("Ù¾", "Ù¾Ù†Ø¬â€ŒØ´Ù†Ø¨Ù‡"), ("Ø¬", "Ø¬Ù…Ø¹Ù‡")
     };
 
     private int _displayYear;
@@ -102,7 +103,7 @@ public partial class PersianDatePicker : UserControl
     {
         if (DaysGrid is null) return;
 
-        MonthTitleText.Text = MonthNames[_displayMonth - 1] + " " + _displayYear.ToString(CultureInfo.InvariantCulture);
+        MonthTitleText.Text = MonthNames[_displayMonth - 1] + " " + UiFormat.PersianDigits(_displayYear.ToString(CultureInfo.InvariantCulture));
         DaysGrid.Children.Clear();
 
         var first = Calendar.ToDateTime(_displayYear, _displayMonth, 1, 0, 0, 0, 0);
@@ -119,7 +120,7 @@ public partial class PersianDatePicker : UserControl
 
             var button = new Button
             {
-                Content = Calendar.GetDayOfMonth(date).ToString(CultureInfo.InvariantCulture),
+                Content = UiFormat.PersianDigits(Calendar.GetDayOfMonth(date).ToString(CultureInfo.InvariantCulture)),
                 Tag = date,
                 Style = (Style)FindResource("DayButtonStyle"),
                 Background = selected ? (Brush)FindResource("PrimaryBrush") : Brushes.Transparent,
@@ -195,7 +196,7 @@ public partial class PersianDatePicker : UserControl
     private void DateText_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
     {
         InputBorder.BorderBrush = (Brush)FindResource("PrimaryBrush");
-        DateText.ToolTip = "تاریخ را به شکل ۱۴۰۵/۰۹/۱۳ وارد کنید یا از تقویم انتخاب کنید.";
+        DateText.ToolTip = "ØªØ§Ø±ÛŒØ® Ø±Ø§ Ø¨Ù‡ Ø´Ú©Ù„ Û±Û´Û°Ûµ/Û°Û¹/Û±Û³ ÙˆØ§Ø±Ø¯ Ú©Ù†ÛŒØ¯ ÛŒØ§ Ø§Ø² ØªÙ‚ÙˆÛŒÙ… Ø§Ù†ØªØ®Ø§Ø¨ Ú©Ù†ÛŒØ¯.";
     }
 
     private void DateText_LostKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
@@ -249,12 +250,8 @@ public partial class PersianDatePicker : UserControl
     {
         date = default;
 
-        var chars = text.Select(ch => ch switch
+        var chars = Dakhl.Domain.FaText.NormalizeDigits(text).Select(ch => ch switch
         {
-            '۰' => '0', '۱' => '1', '۲' => '2', '۳' => '3', '۴' => '4',
-            '۵' => '5', '۶' => '6', '۷' => '7', '۸' => '8', '۹' => '9',
-            '٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4',
-            '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9',
             '\u200e' => ' ', '\u200f' => ' ', '\u202a' => ' ', '\u202b' => ' ', '\u202c' => ' ',
             _ => ch
         }).ToArray();

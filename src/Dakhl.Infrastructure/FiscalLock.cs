@@ -31,9 +31,9 @@ internal static class FiscalLock
         if (lockDate is { } locked && date.Date <= locked)
         {
             throw new InvalidOperationException(
-                $"{action} با تاریخ {PersianDateUtil.Format(date)} ممکن نیست؛ دوره مالی تا "
+                FaText.Digits($"{action} با تاریخ {PersianDateUtil.Format(date)} ممکن نیست؛ دوره مالی تا "
                 + $"{PersianDateUtil.Format(locked)} قفل شده است. "
-                + "برای تغییر، از تنظیمات → قفل دوره مالی استفاده کنید.");
+                + "برای تغییر، از تنظیمات → قفل دوره مالی استفاده کنید."));
         }
     }
 }
