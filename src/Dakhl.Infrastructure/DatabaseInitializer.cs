@@ -109,6 +109,7 @@ public sealed class DatabaseInitializer : IDatabaseInitializer
         await ExecuteAsync(connection, "CREATE INDEX IF NOT EXISTS ix_cash_tx_reconciled ON cash_transactions(reconciled, tx_date);");
         await ExecuteAsync(connection, "UPDATE products SET track_inventory=0 WHERE is_service=1;");
         await BackfillBankCodesAsync(connection);
+        await MakeInstallmentPlanInvoiceNullableAsync(connection);
 
         // Version 2: monetary columns moved from REAL (Rial) to INTEGER (Rial x 100).
         if (await NeedsMoneyMigrationAsync(connection))
@@ -405,6 +406,68 @@ public sealed class DatabaseInitializer : IDatabaseInitializer
         }
 
         await SetSettingAsync(connection, "products_seeded", "1");
+    }
+
+    private static async Task MakeInstallmentPlanInvoiceNullableAsync(SqliteConnection connection)
+    {
+        // Older DBs created installment_plans.invoice_id as NOT NULL. Manual plans need NULL.
+        var info = connection.CreateCommand();
+        info.CommandText = "PRAGMA table_info(installment_plans)";
+        var found = false;
+        var notNull = false;
+        await using (var reader = await info.ExecuteReaderAsync())
+        {
+            while (await reader.ReadAsync())
+            {
+                if (!string.Equals(reader.GetString(1), "invoice_id", StringComparison.OrdinalIgnoreCase)) continue;
+                found = true;
+                notNull = reader.GetInt32(3) == 1;
+                break;
+            }
+        }
+        if (!found || !notNull) return;
+
+        await ExecuteAsync(connection, "PRAGMA foreign_keys=OFF;");
+        await using var tx = (SqliteTransaction)await connection.BeginTransactionAsync();
+        try
+        {
+            await ExecuteTableAsync(connection, tx, """
+                CREATE TABLE IF NOT EXISTS installment_plans_new(
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    number TEXT NOT NULL UNIQUE,
+                    invoice_id INTEGER NULL REFERENCES invoices(id),
+                    party_id INTEGER NOT NULL REFERENCES parties(id),
+                    direction INTEGER NOT NULL,
+                    total_amount INTEGER NOT NULL,
+                    down_payment INTEGER NOT NULL DEFAULT 0,
+                    financed_amount INTEGER NOT NULL,
+                    installment_count INTEGER NOT NULL,
+                    start_date TEXT NOT NULL,
+                    status INTEGER NOT NULL DEFAULT 1,
+                    created_at TEXT NOT NULL
+                );
+                """);
+            await ExecuteTableAsync(connection, tx, """
+                INSERT INTO installment_plans_new(id, number, invoice_id, party_id, direction, total_amount, down_payment,
+                    financed_amount, installment_count, start_date, status, created_at)
+                SELECT id, number, invoice_id, party_id, direction, total_amount, down_payment,
+                    financed_amount, installment_count, start_date, status, created_at
+                FROM installment_plans;
+                """);
+            await ExecuteTableAsync(connection, tx, "DROP TABLE installment_plans;");
+            await ExecuteTableAsync(connection, tx, "ALTER TABLE installment_plans_new RENAME TO installment_plans;");
+            await ExecuteTableAsync(connection, tx, "CREATE INDEX IF NOT EXISTS ix_installment_plans_party ON installment_plans(party_id);");
+            await tx.CommitAsync();
+        }
+        catch
+        {
+            await tx.RollbackAsync();
+            throw;
+        }
+        finally
+        {
+            await ExecuteAsync(connection, "PRAGMA foreign_keys=ON;");
+        }
     }
 
     private static async Task BackfillBankCodesAsync(SqliteConnection connection)

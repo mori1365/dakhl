@@ -1,0 +1,109 @@
+﻿<Window x:Class="Dakhl.Desktop.Dialogs.InstallmentManualWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:Dakhl.Desktop.Controls"
+        Title="ثبت دستی اقساط" Height="620" Width="560"
+        WindowStartupLocation="CenterOwner" WindowStyle="None" AllowsTransparency="True"
+        Background="Transparent" FlowDirection="RightToLeft" FontFamily="{StaticResource AppFont}"
+        ShowInTaskbar="False" ResizeMode="NoResize"
+        Loaded="Window_Loaded" KeyDown="Window_KeyDown">
+    <Border Background="{DynamicResource BackgroundBrush}" CornerRadius="16" Margin="10"
+            BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="20" ShadowDepth="4" Opacity="0.15" Direction="270"/>
+        </Border.Effect>
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <Border Grid.Row="0" Background="{DynamicResource SurfaceAltBrush}" CornerRadius="16,16,0,0"
+                    Padding="20,16" MouseLeftButtonDown="Header_MouseLeftButtonDown">
+                <Grid>
+                    <StackPanel>
+                        <TextBlock x:Name="HeaderTitle" Text="ثبت دستی اقساط" FontSize="16" FontWeight="Bold"/>
+                        <TextBlock Text="ثبت برنامه اقساط بدون فاکتور (فقط برای پیگیری)" Style="{StaticResource MutedText}" Margin="0,4,0,0"/>
+                    </StackPanel>
+                    <Button Style="{StaticResource GhostButton}" Content="✕" HorizontalAlignment="Left"
+                            VerticalAlignment="Top" Click="Close_Click" Padding="8,2"/>
+                </Grid>
+            </Border>
+
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="20,16">
+                <StackPanel>
+                    <TextBlock Text="طرف حساب" Style="{StaticResource FieldLabel}"/>
+                    <ComboBox x:Name="PartyCombo" Height="40" Margin="0,0,0,12" DisplayMemberPath="Display" SelectedValuePath="Id"/>
+
+                    <Grid Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="12"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="نوع اقساط" Style="{StaticResource FieldLabel}"/>
+                            <ComboBox x:Name="DirectionCombo" Height="40">
+                                <ComboBoxItem Content="دریافتنی (از طرف حساب)" Tag="Received" IsSelected="True"/>
+                                <ComboBoxItem Content="پرداختنی (به طرف حساب)" Tag="Issued"/>
+                            </ComboBox>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="تاریخ شروع" Style="{StaticResource FieldLabel}"/>
+                            <controls:PersianDatePicker x:Name="StartDatePicker" Height="40"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <Grid Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="12"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="مبلغ کل (ریال)" Style="{StaticResource FieldLabel}"/>
+                            <TextBox x:Name="TotalAmountBox" Height="40" Style="{StaticResource InputBox}" Text="0"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="پیش‌پرداخت (ریال)" Style="{StaticResource FieldLabel}"/>
+                            <TextBox x:Name="DownPaymentBox" Height="40" Style="{StaticResource InputBox}" Text="0"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <Grid Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="12"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="تعداد اقساط" Style="{StaticResource FieldLabel}"/>
+                            <TextBox x:Name="CountBox" Height="40" Style="{StaticResource InputBox}" Text="6"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="مبلغ هر قسط (تقریبی)" Style="{StaticResource FieldLabel}"/>
+                            <TextBlock x:Name="PerInstallmentText" Text="۰ ریال" FontSize="13" FontWeight="SemiBold"
+                                       VerticalAlignment="Center" Margin="4,10,0,0"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <TextBlock Text="توضیحات (اختیاری)" Style="{StaticResource FieldLabel}"/>
+                    <TextBox x:Name="DescriptionBox" Height="80" Style="{StaticResource InputBox}" TextWrapping="Wrap" AcceptsReturn="True"/>
+
+                    <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="10" Padding="12" Margin="0,14,0,0">
+                        <TextBlock Text="اقساط به‌صورت ماهانه و مساوی ساخته می‌شوند؛ آخرین قسط مابه‌التفاوت رندینگ را جبران می‌کند." 
+                                   Style="{StaticResource MutedText}" TextWrapping="Wrap"/>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+
+            <Border Grid.Row="2" Padding="20,14" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0">
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                    <Button x:Name="SaveButton" Style="{StaticResource PrimaryButton}" Content="ثبت برنامه اقساط" Width="150" Click="Save_Click"/>
+                    <Button Style="{StaticResource GhostButton}" Content="انصراف" Margin="8,0,0,0" Click="Close_Click"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Border>
+</Window>

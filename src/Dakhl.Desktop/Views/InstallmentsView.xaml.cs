@@ -67,6 +67,12 @@ public partial class InstallmentsView : UserControl, IRefreshablePage
 
     private async void Refresh_Click(object sender, RoutedEventArgs e) => await RefreshAsync();
 
+    private async void NewManual_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new InstallmentManualWindow { Owner = Window.GetWindow(this) };
+        if (dialog.ShowDialog() == true) await RefreshAsync();
+    }
+
     private async void Details_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not Button { Tag: int id }) return;

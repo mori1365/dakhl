@@ -18,9 +18,9 @@ public sealed class InstallmentService : IInstallmentService
             SELECT pl.*, p.name AS party_name, i.number AS invoice_number
             FROM installment_plans pl
             JOIN parties p ON p.id=pl.party_id
-            JOIN invoices i ON i.id=pl.invoice_id
+            LEFT JOIN invoices i ON i.id=pl.invoice_id
             WHERE ($search = '' OR pl.number LIKE '%' || $search || '%' OR p.name LIKE '%' || $search || '%'
-                   OR i.number LIKE '%' || $search || '%')
+                   OR COALESCE(i.number, '') LIKE '%' || $search || '%')
             ORDER BY pl.status, pl.created_at DESC;
             """;
         cmd.Parameters.AddWithValue("$search", search?.Trim() ?? "");
@@ -99,7 +99,7 @@ public sealed class InstallmentService : IInstallmentService
 
         int planId;
         int partyId;
-        int invoiceId;
+        int? invoiceId;
         int sequence;
         decimal amount;
         ChequeDirection direction;
@@ -117,7 +117,7 @@ public sealed class InstallmentService : IInstallmentService
             if (!await r.ReadAsync()) return ServiceResult.Fail("قسط یافت نشد.");
             planId = SqliteRead.Int(r, "plan_id");
             partyId = SqliteRead.Int(r, "party_id");
-            invoiceId = SqliteRead.Int(r, "invoice_id");
+            invoiceId = SqliteRead.IntNull(r, "invoice_id");
             sequence = SqliteRead.Int(r, "sequence");
             amount = SqliteRead.Money(r, "amount") - SqliteRead.Money(r, "paid_amount");
             direction = (ChequeDirection)SqliteRead.Int(r, "direction");
@@ -149,7 +149,7 @@ public sealed class InstallmentService : IInstallmentService
             insert.Parameters.AddWithValue("$amount", Money.Param(amount));
             insert.Parameters.AddWithValue("$date", SqliteRead.Iso(date));
             insert.Parameters.AddWithValue("$due", SqliteRead.Iso(date));
-            insert.Parameters.AddWithValue("$invoice", invoiceId);
+            insert.Parameters.AddWithValue("$invoice", (object?)invoiceId ?? DBNull.Value);
             insert.Parameters.AddWithValue("$installment", installmentId);
             insert.Parameters.AddWithValue("$desc", $"چک قسط شماره {sequence}");
             insert.Parameters.AddWithValue("$created", SqliteRead.Iso(DateTime.Now));
@@ -182,14 +182,21 @@ public sealed class InstallmentService : IInstallmentService
         paid.CommandText = """
             UPDATE installments SET paid_amount=amount, status=3, paid_date=$date, journal_entry_id=$journal
             WHERE id=$id;
-            UPDATE invoices SET paid_amount=MIN(total, paid_amount + $amount) WHERE id=$invoice;
             """;
         paid.Parameters.AddWithValue("$date", SqliteRead.Iso(date));
         paid.Parameters.AddWithValue("$journal", result.JournalId);
         paid.Parameters.AddWithValue("$id", installmentId);
-        paid.Parameters.AddWithValue("$amount", Money.Param(amount));
-        paid.Parameters.AddWithValue("$invoice", invoiceId);
         await paid.ExecuteNonQueryAsync();
+
+        if (invoiceId is int invId)
+        {
+            var inv = c.CreateCommand();
+            inv.Transaction = tx;
+            inv.CommandText = "UPDATE invoices SET paid_amount=MIN(total, paid_amount + $amount) WHERE id=$invoice;";
+            inv.Parameters.AddWithValue("$amount", Money.Param(amount));
+            inv.Parameters.AddWithValue("$invoice", invId);
+            await inv.ExecuteNonQueryAsync();
+        }
 
         var complete = c.CreateCommand();
         complete.Transaction = tx;
@@ -317,6 +324,77 @@ public sealed class InstallmentService : IInstallmentService
         }
         await tx.CommitAsync();
         return ServiceResult.Ok();
+    }
+
+    public async Task<ServiceResult<int>> CreateManualAsync(int partyId, ChequeDirection direction, decimal totalAmount, decimal downPayment,
+        int installmentCount, DateTime startDate, string? description = null)
+    {
+        if (partyId <= 0) return ServiceResult<int>.Fail("طرف حساب را انتخاب کنید.");
+        if (installmentCount is < 1 or > 120) return ServiceResult<int>.Fail("تعداد اقساط باید بین ۱ تا ۱۲۰ باشد.");
+        totalAmount = Math.Round(totalAmount, 2);
+        downPayment = Math.Round(Math.Max(0, downPayment), 2);
+        if (totalAmount <= 0) return ServiceResult<int>.Fail("مبلغ کل باید بزرگتر از صفر باشد.");
+        if (downPayment > totalAmount) return ServiceResult<int>.Fail("پیش‌پرداخت نمی‌تواند بیشتر از مبلغ کل باشد.");
+        var financed = Math.Round(totalAmount - downPayment, 2);
+        if (financed <= 0) return ServiceResult<int>.Fail("مبلغ اقساط‌گذاری شده باید بزرگتر از صفر باشد.");
+
+        await using var c = await _database.OpenAsync();
+        await using var tx = (SqliteTransaction)await c.BeginTransactionAsync();
+
+        var partyExists = c.CreateCommand();
+        partyExists.Transaction = tx;
+        partyExists.CommandText = "SELECT COUNT(*) FROM parties WHERE id=$id";
+        partyExists.Parameters.AddWithValue("$id", partyId);
+        if (Convert.ToInt32(await partyExists.ExecuteScalarAsync()) <= 0)
+            return ServiceResult<int>.Fail("طرف حساب پیدا نشد.");
+
+        var number = await NumberSequence.NextAsync(c, tx, NumberSequence.YearPrefix("INS", startDate), 4);
+
+        var plan = c.CreateCommand();
+        plan.Transaction = tx;
+        plan.CommandText = """
+            INSERT INTO installment_plans(number, invoice_id, party_id, direction, total_amount,
+                down_payment, financed_amount, installment_count, start_date, status, created_at)
+            VALUES($number, NULL, $party, $direction, $total, $down, $financed, $count, $start, 1, $created);
+            SELECT last_insert_rowid();
+            """;
+        plan.Parameters.AddWithValue("$number", number);
+        plan.Parameters.AddWithValue("$party", partyId);
+        plan.Parameters.AddWithValue("$direction", (int)direction);
+        plan.Parameters.AddWithValue("$total", Money.Param(totalAmount));
+        plan.Parameters.AddWithValue("$down", Money.Param(downPayment));
+        plan.Parameters.AddWithValue("$financed", Money.Param(financed));
+        plan.Parameters.AddWithValue("$count", installmentCount);
+        plan.Parameters.AddWithValue("$start", SqliteRead.Iso(startDate.Date));
+        plan.Parameters.AddWithValue("$created", SqliteRead.Iso(DateTime.Now));
+        var planId = Convert.ToInt32(await plan.ExecuteScalarAsync());
+
+        // Equal installments; last one absorbs rounding remainder.
+        var baseAmount = Math.Floor((financed / installmentCount) * 100m) / 100m;
+        var remainder = Math.Round(financed - (baseAmount * (installmentCount - 1)), 2);
+        for (var i = 1; i <= installmentCount; i++)
+        {
+            var dueDate = startDate.Date.AddMonths(i - 1);
+            var amount = i == installmentCount ? remainder : baseAmount;
+            var inst = c.CreateCommand();
+            inst.Transaction = tx;
+            inst.CommandText = """
+                INSERT INTO installments(plan_id, sequence, due_date, amount, paid_amount, status,
+                    paid_date, cheque_id, journal_entry_id)
+                VALUES($plan, $sequence, $due, $amount, 0, 1, NULL, NULL, NULL);
+                """;
+            inst.Parameters.AddWithValue("$plan", planId);
+            inst.Parameters.AddWithValue("$sequence", i);
+            inst.Parameters.AddWithValue("$due", SqliteRead.Iso(dueDate));
+            inst.Parameters.AddWithValue("$amount", Money.Param(amount));
+            await inst.ExecuteNonQueryAsync();
+        }
+
+        // Optional: store description as a no-op note by not having a column; ignore for now.
+        _ = description;
+
+        await tx.CommitAsync();
+        return ServiceResult<int>.Ok(planId);
     }
 
     private static async Task RefreshOverdueAsync(SqliteConnection c)

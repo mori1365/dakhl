@@ -237,8 +237,8 @@ internal static class Mappers
         {
             Id = SqliteRead.Int(r, "id"),
             Number = SqliteRead.Str(r, "number", ""),
-            InvoiceId = SqliteRead.Int(r, "invoice_id"),
-            InvoiceNumber = SqliteRead.Str(r, "invoice_number"),
+            InvoiceId = SqliteRead.IntNull(r, "invoice_id"),
+            InvoiceNumber = HasColumn(r, "invoice_number") ? SqliteRead.Str(r, "invoice_number") : null,
             PartyId = SqliteRead.Int(r, "party_id"),
             PartyName = SqliteRead.Str(r, "party_name", ""),
             Direction = (ChequeDirection)SqliteRead.Int(r, "direction"),

@@ -91,6 +91,7 @@ public interface IInstallmentService
     Task<ServiceResult> CancelPlanAsync(int planId);
     Task<ServiceResult> DeletePlanAsync(int planId);
     Task<ServiceResult> RescheduleAsync(int planId, DateTime startDate, int count);
+    Task<ServiceResult<int>> CreateManualAsync(int partyId, ChequeDirection direction, decimal totalAmount, decimal downPayment, int installmentCount, DateTime startDate, string? description = null);
 }
 
 public interface ITreasuryService

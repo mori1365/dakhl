@@ -16,6 +16,12 @@
                            Style="{StaticResource MutedText}" VerticalAlignment="Center"/>
             </StackPanel>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                <Button Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" Click="NewManual_Click">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="+" FontSize="15" FontWeight="Bold" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                        <TextBlock Text="ثبت دستی" FontSize="10.5" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
                 <controls:SearchBox x:Name="Search" Width="255" Placeholder="جستجوی شماره، فاکتور یا طرف حساب..."
                                     Margin="0,0,8,0" TextChanged="Search_TextChanged"/>
                 <ComboBox x:Name="StatusFilter" Width="135" SelectionChanged="Filter_Changed">
