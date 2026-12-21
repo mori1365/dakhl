@@ -24,6 +24,7 @@ public partial class ReportsView : UserControl, IRefreshablePage
     private List<AuditEntry> _audit = new();
     private List<TreasuryAccountRow> _treasuryRows = new();
     private GrossProfitReport? _grossProfit;
+    private InvoiceProfitReport? _invoiceProfit;
 
     public ReportsView()
     {
@@ -40,6 +41,8 @@ public partial class ReportsView : UserControl, IRefreshablePage
         SalesToPicker.SelectedDate = DateTime.Today;
         GpFromDatePicker.SelectedDate = yearStart;
         GpToDatePicker.SelectedDate = DateTime.Today;
+        InvProfitFromPicker.SelectedDate = yearStart;
+        InvProfitToPicker.SelectedDate = DateTime.Today;
         CashFromPicker.SelectedDate = yearStart;
         CashToPicker.SelectedDate = DateTime.Today;
         CloseYearDatePicker.SelectedDate = DateTime.Today;
@@ -318,6 +321,7 @@ public partial class ReportsView : UserControl, IRefreshablePage
 
     private async void CloseYear_Click(object sender, RoutedEventArgs e)
     {
+        if (!AccessControl.Require(Permission.ManageAccounting)) return;
         var date = CloseYearDatePicker.SelectedDate ?? DateTime.Today;
         if (!UiMessage.Confirm(
                 $"سال مالی تا تاریخ {UiFormat.Date(date)} بسته شود؟\n" +
@@ -734,6 +738,73 @@ public partial class ReportsView : UserControl, IRefreshablePage
         }).ToList() ?? new List<IReadOnlyList<string>>();
         if (_grossProfit is not null && rows.Count > 0)
             rows.Add(new List<string> { "جمع", "", UiFormat.Money(_grossProfit.TotalRevenue), UiFormat.Money(_grossProfit.TotalCogs), UiFormat.Money(_grossProfit.TotalProfit), "" });
+        return rows;
+    }
+
+    private async void LoadInvoiceProfit_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var from = InvProfitFromPicker.SelectedDate ?? DateTime.Today.AddMonths(-1);
+            var to = InvProfitToPicker.SelectedDate ?? DateTime.Today;
+            if (from > to) (from, to) = (to, from);
+            _invoiceProfit = await AppServices.Accounts.GetInvoiceProfitReportAsync(from, to);
+            InvoiceProfitGrid.ItemsSource = _invoiceProfit.Rows;
+            InvoiceProfitGrid.Visibility = _invoiceProfit.Rows.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+            InvoiceProfitEmpty.Visibility = _invoiceProfit.Rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            InvProfitRevenueText.Text = UiFormat.MoneyWithUnit(_invoiceProfit.TotalRevenue);
+            InvProfitCogsText.Text = UiFormat.MoneyWithUnit(_invoiceProfit.TotalCogs);
+            InvProfitProfitText.Text = UiFormat.MoneyWithUnit(_invoiceProfit.TotalProfit);
+            InvProfitMarginText.Text = UiFormat.Percent(_invoiceProfit.MarginPercent);
+            InvProfitCountText.Text = UiFormat.Number(_invoiceProfit.Rows.Count) + " فاکتور";
+        }
+        catch (Exception ex)
+        {
+            UiMessage.Error("محاسبه گزارش سود به تفکیک فاکتور ناموفق بود:\n" + ex.Message);
+        }
+    }
+
+    private void InvoiceProfitGrid_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (InvoiceProfitGrid.SelectedItem is not InvoiceProfitRow row || row.InvoiceId <= 0) return;
+        new InvoiceEditorWindow(row.InvoiceId) { Owner = Window.GetWindow(this) }.ShowDialog();
+    }
+
+    private void PrintInvProfit_Click(object sender, RoutedEventArgs e)
+    {
+        if (_invoiceProfit is null) { UiMessage.Info("ابتدا گزارش را محاسبه کنید."); return; }
+        PrintTable("سود به تفکیک فاکتور", $"از {UiFormat.Date(_invoiceProfit.FromDate)} تا {UiFormat.Date(_invoiceProfit.ToDate)}",
+            new[] { "شماره فاکتور", "تاریخ", "نوع", "طرف حساب", "فروش خالص", "بهای تمام‌شده", "سود ناخالص", "حاشیه ٪" }, InvoiceProfitRows());
+    }
+
+    private void ExportInvProfitExcel_Click(object sender, RoutedEventArgs e) => ExportInvProfit("xlsx");
+    private void ExportInvProfitPdf_Click(object sender, RoutedEventArgs e) => ExportInvProfit("pdf");
+    private void ExportInvProfitCsv_Click(object sender, RoutedEventArgs e) => ExportInvProfit("csv");
+
+    private void ExportInvProfit(string kind)
+    {
+        if (_invoiceProfit is null) { UiMessage.Info("ابتدا گزارش را محاسبه کنید."); return; }
+        var path = FileExportService.AskSavePath("سود-به-تفکیک-فاکتور", kind);
+        if (path is null) return;
+        RunExport(kind, path, "سود به تفکیک فاکتور", "گزارش سود به تفکیک فاکتور",
+            $"از {UiFormat.Date(_invoiceProfit.FromDate)} تا {UiFormat.Date(_invoiceProfit.ToDate)}",
+            new[] { "شماره فاکتور", "تاریخ", "نوع", "طرف حساب", "فروش خالص", "بهای تمام‌شده", "سود ناخالص", "حاشیه ٪" }, InvoiceProfitRows());
+    }
+
+    private List<IReadOnlyList<string>> InvoiceProfitRows()
+    {
+        var rows = _invoiceProfit?.Rows.Select(x => (IReadOnlyList<string>)new List<string>
+        {
+            x.Number, UiFormat.Date(x.InvoiceDate), x.TypeName, x.PartyName,
+            UiFormat.Money(x.Revenue), UiFormat.Money(x.Cogs), UiFormat.Money(x.GrossProfit),
+            UiFormat.Number(x.MarginPercent, "N1")
+        }).ToList() ?? new List<IReadOnlyList<string>>();
+        if (_invoiceProfit is not null && rows.Count > 0)
+            rows.Add(new List<string>
+            {
+                "جمع", "", "", "", UiFormat.Money(_invoiceProfit.TotalRevenue), UiFormat.Money(_invoiceProfit.TotalCogs),
+                UiFormat.Money(_invoiceProfit.TotalProfit), UiFormat.Number(_invoiceProfit.MarginPercent, "N1")
+            });
         return rows;
     }
     private static void RunExport(string kind, string path, string sheetName, string title, string subtitle,

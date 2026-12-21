@@ -4,7 +4,7 @@ namespace Dakhl.Infrastructure;
 
 public sealed class DatabaseInitializer : IDatabaseInitializer
 {
-    private const int CurrentSchemaVersion = 9;
+    private const int CurrentSchemaVersion = 11;
 
     private static readonly Dictionary<string, string[]> MoneyColumns = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -98,6 +98,8 @@ public sealed class DatabaseInitializer : IDatabaseInitializer
         await EnsureColumnAsync(connection, "invoices", "installment_amount", "INTEGER NOT NULL DEFAULT 0");
         await EnsureColumnAsync(connection, "cheques", "deposit_bank_account_id", "INTEGER NULL");
         await EnsureColumnAsync(connection, "cheques", "settlement_journal_id", "INTEGER NULL");
+        await EnsureColumnAsync(connection, "cheques", "sayad_id", "TEXT NULL");
+        await EnsureColumnAsync(connection, "invoices", "converted_invoice_id", "INTEGER NULL");
         await EnsureColumnAsync(connection, "invoices", "deposit_bank_account_id", "INTEGER NULL");
         await EnsureColumnAsync(connection, "products", "track_inventory", "INTEGER NOT NULL DEFAULT 1");
         await EnsureColumnAsync(connection, "products", "stock_quantity", "REAL NOT NULL DEFAULT 0");
@@ -805,6 +807,16 @@ public sealed class DatabaseInitializer : IDatabaseInitializer
             next_value INTEGER NOT NULL
         );
 
+        CREATE TABLE IF NOT EXISTS app_users(
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            username TEXT NOT NULL UNIQUE COLLATE NOCASE,
+            display_name TEXT NOT NULL,
+            role INTEGER NOT NULL DEFAULT 4,
+            pin_hash TEXT NULL,
+            is_active INTEGER NOT NULL DEFAULT 1,
+            created_at TEXT NOT NULL
+        );
+
         CREATE TABLE IF NOT EXISTS accounts(
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             code TEXT NOT NULL UNIQUE,
@@ -931,6 +943,7 @@ public sealed class DatabaseInitializer : IDatabaseInitializer
             paid_amount INTEGER NOT NULL DEFAULT 0,
             status INTEGER NOT NULL DEFAULT 1,
             journal_entry_id INTEGER NULL,
+            converted_invoice_id INTEGER NULL,
             cheque_number TEXT NULL,
             cheque_serial TEXT NULL,
             cheque_bank_name TEXT NULL,
@@ -1008,6 +1021,7 @@ public sealed class DatabaseInitializer : IDatabaseInitializer
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             number TEXT NOT NULL,
             serial TEXT NULL,
+            sayad_id TEXT NULL,
             direction INTEGER NOT NULL,
             status INTEGER NOT NULL DEFAULT 1,
             party_id INTEGER NULL REFERENCES parties(id),
@@ -1143,5 +1157,34 @@ public sealed class DatabaseInitializer : IDatabaseInitializer
         );
         CREATE INDEX IF NOT EXISTS ix_payroll_date ON payroll_entries(pay_date);
         CREATE INDEX IF NOT EXISTS ix_payroll_party ON payroll_entries(party_id);
+
+        CREATE TABLE IF NOT EXISTS recurring_invoices(
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            title TEXT NOT NULL,
+            source_invoice_id INTEGER NULL,
+            party_id INTEGER NOT NULL REFERENCES parties(id),
+            invoice_type INTEGER NOT NULL DEFAULT 1,
+            description TEXT NULL,
+            interval_months INTEGER NOT NULL DEFAULT 1,
+            next_date TEXT NOT NULL,
+            is_active INTEGER NOT NULL DEFAULT 1,
+            last_generated_at TEXT NULL,
+            last_error TEXT NULL,
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS ix_recurring_due ON recurring_invoices(is_active, next_date);
+
+        CREATE TABLE IF NOT EXISTS recurring_invoice_lines(
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            recurring_id INTEGER NOT NULL REFERENCES recurring_invoices(id) ON DELETE CASCADE,
+            product_id INTEGER NULL REFERENCES products(id),
+            description TEXT NOT NULL,
+            quantity REAL NOT NULL,
+            unit_price INTEGER NOT NULL DEFAULT 0,
+            discount INTEGER NOT NULL DEFAULT 0,
+            tax_rate REAL NOT NULL DEFAULT 0,
+            account_id INTEGER NOT NULL REFERENCES accounts(id)
+        );
+        CREATE INDEX IF NOT EXISTS ix_recurring_lines ON recurring_invoice_lines(recurring_id);
         """;
 }

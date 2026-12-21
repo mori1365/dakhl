@@ -329,11 +329,226 @@ public static class ReportDocumentBuilder
             { FontSize = 9, Foreground = Muted, Margin = new Thickness(0, 10, 0, 0), TextAlignment = TextAlignment.Center });
         return doc;
     }
+    public static FlowDocument BarcodeLabels(Product product, int copies = 12, string? companyName = null)
+    {
+        copies = Math.Clamp(copies, 1, 60);
+        var code = string.IsNullOrWhiteSpace(product.Barcode) ? product.Code : product.Barcode!;
+        var encoded = NormalizeCode39(code);
+        var doc = CreateBase("برچسب بارکد کالا", $"کالا: {product.Name}   ·   کد: {product.Code}");
+        if (!string.IsNullOrWhiteSpace(companyName))
+            doc.Blocks.Add(new Paragraph(new Run(FaText.Digits(companyName.Trim())))
+            { FontSize = 10, Foreground = Muted, TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 0, 0, 8) });
+
+        var table = new Table { CellSpacing = 0, BorderBrush = Border, BorderThickness = new Thickness(1), Margin = new Thickness(0) };
+        for (var i = 0; i < 3; i++) table.Columns.Add(new TableColumn());
+        var group = new TableRowGroup();
+        table.RowGroups.Add(group);
+        var barcodeSource = BarcodeImage(encoded);
+
+        for (var index = 0; index < copies; index += 3)
+        {
+            var row = new TableRow();
+            for (var col = 0; col < 3; col++)
+            {
+                if (index + col >= copies)
+                {
+                    row.Cells.Add(new TableCell { BorderBrush = Border, BorderThickness = new Thickness(0.5) });
+                    continue;
+                }
+                var panel = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(3) };
+                panel.Children.Add(new TextBlock
+                {
+                    Text = FaText.Digits(product.Name.Length > 34 ? product.Name[..34] + "…" : product.Name),
+                    FontSize = 8.5, FontWeight = FontWeights.SemiBold, Foreground = Text,
+                    TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap, MaxWidth = 165
+                });
+                panel.Children.Add(new TextBlock
+                {
+                    Text = UiFormat.Money(product.SalePrice) + " ریال",
+                    FontSize = 8, Foreground = Muted, TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 1, 0, 2)
+                });
+                panel.Children.Add(new Image { Source = barcodeSource, Height = 42, Width = 168, Stretch = Stretch.Uniform });
+                panel.Children.Add(new TextBlock
+                {
+                    Text = FaText.Digits(code), FontSize = 7.5, Foreground = Text,
+                    TextAlignment = TextAlignment.Center, FlowDirection = FlowDirection.LeftToRight
+                });
+                row.Cells.Add(new TableCell(new BlockUIContainer(panel))
+                {
+                    BorderBrush = Border, BorderThickness = new Thickness(0.5), Padding = new Thickness(2)
+                });
+            }
+            group.Rows.Add(row);
+        }
+        doc.Blocks.Add(table);
+        doc.Blocks.Add(new Paragraph(new Run("بارکد با استاندارد Code 39 تولید شده است؛ چاپ در اندازه واقعی (بدون مقیاس) توصیه می‌شود."))
+        { FontSize = 8, Foreground = Muted, TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 10, 0, 0) });
+        return doc;
+    }
+
+    private static readonly Dictionary<char, string> Code39Patterns = new()
+    {
+        ['0'] = "nnnwwnwnn", ['1'] = "wnnwnnnnw", ['2'] = "nnwwnnnnw", ['3'] = "wnwwnnnnn",
+        ['4'] = "nnnwwnnnw", ['5'] = "wnnwwnnnn", ['6'] = "nnwwwnnnn", ['7'] = "nnnwnnwnw",
+        ['8'] = "wnnwnnwnn", ['9'] = "nnwwnnwnn",
+        ['A'] = "wnnnnwnnw", ['B'] = "nnwnnwnnw", ['C'] = "wnwnnwnnn", ['D'] = "nnnnwwnnw",
+        ['E'] = "wnnnwwnnn", ['F'] = "nnwnwwnnn", ['G'] = "nnnnnwwnw", ['H'] = "wnnnnwwnn",
+        ['I'] = "nnwnnwwnn", ['J'] = "nnnnwwwnn", ['K'] = "wnnnnnnww", ['L'] = "nnwnnnnww",
+        ['M'] = "wnwnnnnwn", ['N'] = "nnnnwnnww", ['O'] = "wnnnwnnwn", ['P'] = "nnwnwnnwn",
+        ['Q'] = "nnnnnnwww", ['R'] = "wnnnnnwwn", ['S'] = "nnwnnnwwn", ['T'] = "nnnnwnwwn",
+        ['U'] = "wwnnnnnnw", ['V'] = "nwwnnnnnw", ['W'] = "wwwnnnnnn", ['X'] = "nwnnwnnnw",
+        ['Y'] = "wwnnwnnnn", ['Z'] = "nwwnwnnnn",
+        ['-'] = "nwnnnnwnw", ['.'] = "wwnnnnwnn", [' '] = "nwwnnnwnn", ['$'] = "nwnwnwnnn",
+        ['/'] = "nwnwnnnwn", ['+'] = "nwnnnwnwn", ['%'] = "nnnwnwnwn", ['*'] = "nwnnwnwnn"
+    };
+
+    private static string NormalizeCode39(string? input)
+    {
+        var value = (input ?? "").Trim().ToUpperInvariant();
+        var filtered = new string(value.Where(ch => Code39Patterns.ContainsKey(ch) && ch != '*').ToArray());
+        if (filtered.Length > 24) filtered = filtered[..24];
+        if (filtered.Length == 0) filtered = "000000";
+        return "*" + filtered + "*";
+    }
+
+    private static DrawingImage BarcodeImage(string encoded)
+    {
+        const double narrow = 1.0, wide = 2.6, gap = 1.0, height = 40;
+        var gestures = new List<Rect>();
+        var x = 0d;
+        foreach (var ch in encoded)
+        {
+            if (!Code39Patterns.TryGetValue(ch, out var pattern)) continue;
+            var isBar = true;
+            foreach (var element in pattern)
+            {
+                var width = element == 'w' ? wide : narrow;
+                if (isBar) gestures.Add(new Rect(x, 0, width, height));
+                x += width;
+                isBar = !isBar;
+            }
+            x += gap; // inter-character gap
+        }
+        var totalWidth = Math.Max(1, x + 8);
+        var group = new DrawingGroup();
+        group.Children.Add(new GeometryDrawing(Brushes.White, null, new RectangleGeometry(new Rect(0, 0, totalWidth, height))));
+        var bars = new GeometryGroup();
+        foreach (var rect in gestures) bars.Children.Add(new RectangleGeometry(new Rect(rect.X + 4, 0, rect.Width, height)));
+        group.Children.Add(new GeometryDrawing(Brushes.Black, null, bars));
+        return new DrawingImage(group);
+    }
+
+    public static FlowDocument ChequeDocument(Cheque cheque, string? companyName = null, string? phone = null,
+        string? address = null, System.Windows.Media.Imaging.BitmapSource? logo = null)
+    {
+        var doc = CreateBase("برگه چک " + (cheque.Direction == ChequeDirection.Received ? "دریافتی" : "پرداختی"),
+            $"شماره {FaText.Digits(cheque.Number)}   ·   سررسید {UiFormat.DateLong(cheque.DueDate)}");
+
+        if (logo is not null)
+            doc.Blocks.Add(new BlockUIContainer(new Image { Source = logo, Height = 54, Stretch = Stretch.Uniform })
+            { TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 2, 0, 6) });
+        if (!string.IsNullOrWhiteSpace(companyName))
+            doc.Blocks.Add(new Paragraph(new Run(FaText.Digits(companyName.Trim())))
+            { FontSize = 13, FontWeight = FontWeights.Bold, TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 2, 0, 2) });
+        var contact = new List<string>();
+        if (!string.IsNullOrWhiteSpace(phone)) contact.Add("تلفن: " + FaText.Digits(phone.Trim()));
+        if (!string.IsNullOrWhiteSpace(address)) contact.Add("نشانی: " + FaText.Digits(address.Trim()));
+        if (contact.Count > 0)
+            doc.Blocks.Add(new Paragraph(new Run(FaText.Digits(string.Join("   ·   ", contact))))
+            { FontSize = 9, Foreground = Muted, TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 0, 0, 8) });
+
+        var info = new Table { CellSpacing = 0, BorderBrush = Border, BorderThickness = new Thickness(1), Margin = new Thickness(0, 0, 0, 12) };
+        info.Columns.Add(new TableColumn { Width = new GridLength(140) });
+        info.Columns.Add(new TableColumn());
+        var rg = new TableRowGroup();
+        info.RowGroups.Add(rg);
+        void AddRow(string label, string value)
+        {
+            var row = new TableRow();
+            row.Cells.Add(new TableCell(new Paragraph(new Run(FaText.Digits(label)))
+            { FontSize = 10, FontWeight = FontWeights.SemiBold, Foreground = Muted, Margin = new Thickness(8, 6, 8, 6) })
+            { BorderBrush = Border, BorderThickness = new Thickness(0, 0, 0, 1), Background = Header });
+            row.Cells.Add(new TableCell(new Paragraph(new Run(FaText.Digits(value)))
+            { FontSize = 10.5, Foreground = Text, Margin = new Thickness(8, 6, 8, 6), FlowDirection = FlowDirection.RightToLeft })
+            { BorderBrush = Border, BorderThickness = new Thickness(0, 0, 0, 1) });
+            rg.Rows.Add(row);
+        }
+        AddRow("شماره چک", cheque.Number);
+        if (!string.IsNullOrWhiteSpace(cheque.SayadId)) AddRow("شناسه صیاد", cheque.SayadId!);
+        if (!string.IsNullOrWhiteSpace(cheque.Serial)) AddRow("سری / شناسه", cheque.Serial!);
+        AddRow("بانک", string.IsNullOrWhiteSpace(cheque.BankName) ? "—" : cheque.BankName);
+        if (!string.IsNullOrWhiteSpace(cheque.AccountNumber)) AddRow("شماره حساب", cheque.AccountNumber!);
+        AddRow("طرف حساب", string.IsNullOrWhiteSpace(cheque.PartyName) ? "—" : cheque.PartyName);
+        AddRow("مبلغ", UiFormat.Money(cheque.Amount) + " ریال");
+        AddRow("مبلغ به حروف", AmountToPersianWords(cheque.Amount) + " ریال");
+        AddRow("تاریخ صدور", UiFormat.DateLong(cheque.IssueDate));
+        AddRow("تاریخ سررسید", UiFormat.DateLong(cheque.DueDate));
+        AddRow("وضعیت", cheque.StatusName);
+        if (!string.IsNullOrWhiteSpace(cheque.InvoiceNumber)) AddRow("فاکتور مرتبط", cheque.InvoiceNumber!);
+        if (!string.IsNullOrWhiteSpace(cheque.Description)) AddRow("توضیحات", cheque.Description!);
+        doc.Blocks.Add(info);
+
+        doc.Blocks.Add(new Paragraph(new Run("امضا صادرکننده: ................................    امضا دریافت‌کننده: ................................"))
+        { FontSize = 9.5, Foreground = Muted, Margin = new Thickness(0, 26, 0, 0), TextAlignment = TextAlignment.Center });
+        return doc;
+    }
+
+    private static string AmountToPersianWords(decimal amount)
+    {
+        var rial = (long)Math.Round(Math.Abs(amount), 0, MidpointRounding.AwayFromZero);
+        if (rial == 0) return "صفر";
+
+        string[] ones = { "", "یک", "دو", "سه", "چهار", "پنج", "شش", "هفت", "هشت", "نه" };
+        string[] teens = { "ده", "یازده", "دوازده", "سیزده", "چهارده", "پانزده", "شانزده", "هفده", "هجده", "نوزده" };
+        string[] tens = { "", "", "بیست", "سی", "چهل", "پنجاه", "شصت", "هفتاد", "هشتاد", "نود" };
+        string[] hundreds = { "", "یکصد", "دویست", "سیصد", "چهارصد", "پانصد", "ششصد", "هفتصد", "هشتصد", "نهصد" };
+        string[] scales = { "", "هزار", "میلیون", "میلیارد", "تریلیون" };
+
+        string ThreeDigits(int n)
+        {
+            var parts = new List<string>();
+            if (n >= 100)
+            {
+                parts.Add(hundreds[n / 100]);
+                n %= 100;
+            }
+            if (n >= 20)
+            {
+                parts.Add(tens[n / 10]);
+                if (n % 10 > 0) parts.Add("و " + ones[n % 10]);
+            }
+            else if (n >= 10)
+            {
+                parts.Add(teens[n - 10]);
+            }
+            else if (n > 0)
+            {
+                parts.Add(ones[n]);
+            }
+            return string.Join(" و ", parts);
+        }
+
+        var groups = new List<string>();
+        var scale = 0;
+        while (rial > 0 && scale < scales.Length)
+        {
+            var chunk = (int)(rial % 1000);
+            if (chunk > 0)
+                groups.Add(ThreeDigits(chunk) + (scale > 0 ? " " + scales[scale] : ""));
+            rial /= 1000;
+            scale++;
+        }
+        groups.Reverse();
+        var text = string.Join(" و ", groups);
+        return (amount < 0 ? "منفی " : "") + text;
+    }
+
     public static FlowDocument InvoiceDocument(Invoice invoice, string? companyName = null,
         string? phone = null, string? economicCode = null, string? address = null,
         string? footerNote = null, System.Windows.Media.Imaging.BitmapSource? logo = null, bool compact = false)
     {
-        var doc = CreateBase(invoice.Type == InvoiceType.Sale ? "فاکتور فروش" : "فاکتور خرید",
+        var titlePrefix = invoice.Status == InvoiceStatus.Proforma ? "پیش‌فاکتور" : "فاکتور";
+        var doc = CreateBase($"{titlePrefix} {invoice.TypeName}",
             $"شماره {FaText.Digits(invoice.Number)}   ·   تاریخ {UiFormat.DateLong(invoice.InvoiceDate)}   ·   وضعیت {invoice.StatusName}");
 
         if (logo is not null && !compact)

@@ -234,6 +234,14 @@
                                            VerticalAlignment="Center"/>
                             </Border>
                         </Grid>
+                        <Button x:Name="UserButton" Style="{StaticResource SecondaryButton}" Height="38" Padding="11,0"
+                                Margin="0,0,10,0" Click="SwitchUser_Click" ToolTip="تغییر کاربر">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="👤" FontSize="13" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="UserNameText" Text="کاربر" Margin="6,0,0,0" FontSize="11.5"
+                                           VerticalAlignment="Center" MaxWidth="110" TextTrimming="CharacterEllipsis"/>
+                            </StackPanel>
+                        </Button>
                         <Border x:Name="DatePill" Background="{DynamicResource SurfaceAltBrush}" CornerRadius="10" Padding="12,8"
                                 BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Margin="0,0,10,0"
                                 Height="38">

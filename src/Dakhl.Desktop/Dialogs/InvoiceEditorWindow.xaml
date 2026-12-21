@@ -247,6 +247,7 @@
                                                             <Grid.RowDefinitions>
                                                                 <RowDefinition Height="Auto"/>
                                                                 <RowDefinition Height="Auto"/>
+                                                                <RowDefinition Height="Auto"/>
                                                             </Grid.RowDefinitions>
                                                             <StackPanel Grid.Row="0" Grid.Column="0">
                                                                 <TextBlock Text="شماره چک *" Style="{StaticResource FieldLabel}"/>
@@ -287,6 +288,11 @@
                                                                           ItemsSource="{Binding DataContext.BankOptions, RelativeSource={RelativeSource AncestorType=Window}}"
                                                                           ItemTemplate="{StaticResource TreasuryOptionTemplate}" SelectedValuePath="Key"
                                                                           SelectedValue="{Binding DepositKey, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                                                            </StackPanel>
+                                                            <StackPanel Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="3" Margin="0,8,0,0">
+                                                                <TextBlock Text="شناسه صیاد (۲۴ رقمی، اختیاری)" Style="{StaticResource FieldLabel}"/>
+                                                                <TextBox Height="35" Text="{Binding SayadId, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                                         FlowDirection="LeftToRight" MaxLength="24"/>
                                                             </StackPanel>
                                                         </Grid>
                                                     </Border>
@@ -590,6 +596,8 @@
                                 <TextBlock Text="پیوست‌ها" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
+                        <Button x:Name="ConvertProformaButton" Style="{StaticResource PrimaryButton}" Width="150" Visibility="Collapsed"
+                                Click="ConvertProforma_Click" Margin="0,0,8,0" Content="تبدیل به فاکتور"/>
                         <Button x:Name="CancelInvoiceButton" Style="{StaticResource DangerButton}" Width="122" Visibility="Collapsed"
                                 Click="CancelInvoice_Click" Margin="0,0,8,0" Content="لغو فاکتور"/>
                         <Button x:Name="CloseButton" Style="{StaticResource SecondaryButton}" Content="بستن" Width="90"

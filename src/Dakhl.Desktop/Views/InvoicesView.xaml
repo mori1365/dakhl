@@ -25,6 +25,10 @@
                         <TextBlock Text="فاکتور خرید" Margin="7,0,0,0" VerticalAlignment="Center"/>
                     </StackPanel>
                 </Button>
+                <Button Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Padding="10,0" Click="NewProforma_Click"
+                        ToolTip="صدور پیش‌فاکتور (بدون سند حسابداری)">
+                    <TextBlock Text="پیش‌فاکتور" VerticalAlignment="Center"/>
+                </Button>
                 <Button Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Padding="10,0" Click="NewSaleReturn_Click"
                         ToolTip="ثبت برگشت از فروش">
                     <TextBlock Text="برگشت فروش" VerticalAlignment="Center"/>
@@ -32,6 +36,13 @@
                 <Button Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Padding="10,0" Click="NewPurchaseReturn_Click"
                         ToolTip="ثبت برگشت از خرید">
                     <TextBlock Text="برگشت خرید" VerticalAlignment="Center"/>
+                </Button>
+                <Button Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Padding="10,0" Click="Recurring_Click"
+                        ToolTip="مدیریت فاکتورهای تکرارشونده">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="↻" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                        <TextBlock Text="تکرارشونده‌ها" VerticalAlignment="Center"/>
+                    </StackPanel>
                 </Button>
             </StackPanel>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
@@ -48,6 +59,8 @@
                     <ComboBoxItem Content="همه وضعیت‌ها" Tag="-1" IsSelected="True"/>
                     <ComboBoxItem Content="ثبت شده" Tag="1"/>
                     <ComboBoxItem Content="لغو شده" Tag="2"/>
+                    <ComboBoxItem Content="پیش‌فاکتور" Tag="3"/>
+                    <ComboBoxItem Content="تبدیل‌شده" Tag="4"/>
                 </ComboBox>
             </StackPanel>
         </Grid>
@@ -165,7 +178,7 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn Header="عملیات" Width="420">
+                        <DataGridTemplateColumn Header="عملیات" Width="470">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <StackPanel Orientation="Horizontal">
@@ -177,6 +190,8 @@
                                                 Click="Edit_Click" Margin="0,0,2,0"/>
                                         <Button Style="{StaticResource GhostButton}" Content="چاپ" Tag="{Binding Id}"
                                                 Click="Print_Click" Margin="0,0,2,0"/>
+                                        <Button Style="{StaticResource GhostButton}" Content="تکرار" Tag="{Binding Id}"
+                                                Click="Recur_Click" Margin="0,0,2,0" ToolTip="ساخت الگوی تکرارشونده از این فاکتور"/>
                                         <Button Style="{StaticResource GhostButton}" Content="صورت‌حساب" Tag="{Binding Id}"
                                                 Click="Related_Click" Margin="0,0,2,0"/>
                                         <Button Style="{StaticResource GhostButton}" Content="حذف" Tag="{Binding Id}"

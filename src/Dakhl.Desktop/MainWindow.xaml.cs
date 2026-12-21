@@ -35,6 +35,9 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer _bannerTimer = new() { Interval = TimeSpan.FromSeconds(12) };
     private TrayNotifier? _tray;
     private readonly DispatcherTimer _reminderPollTimer = new() { Interval = TimeSpan.FromMinutes(30) };
+    private readonly DispatcherTimer _maintenanceTimer = new() { Interval = TimeSpan.FromMinutes(60) };
+    private IReadOnlyList<NavGroup> _groups = NavigationCatalog.Groups;
+    private string? _companyName;
 
     public MainWindow()
     {
@@ -52,6 +55,7 @@ public partial class MainWindow : Window
         {
             _bannerTimer.Stop();
             _reminderPollTimer.Stop();
+            _maintenanceTimer.Stop();
             _tray?.Dispose();
             AppServices.NavigationRequested -= OnNavigationRequested;
             ThemeManager.ThemeChanged -= OnThemeChanged;
@@ -65,7 +69,25 @@ public partial class MainWindow : Window
         UpdateResponsiveChrome();
         if (Content is FrameworkElement content) ThemeManager.FadeIn(content, 240);
         InitializeTray();
+        // Keeps the daily automatic backup/pruning working even when the app
+        // stays open across midnight without being restarted.
+        _maintenanceTimer.Tick += async (_, _) => await RunPeriodicMaintenanceAsync();
+        _maintenanceTimer.Start();
         _ = LoadAsync();
+    }
+
+    private async Task RunPeriodicMaintenanceAsync()
+    {
+        try
+        {
+            var result = await AppServices.Maintenance.RunStartupMaintenanceAsync();
+            if (result.AutoBackupCreated)
+                _tray?.ShowBalloon("پشتیبان‌گیری خودکار", "نسخه پشتیبان روزانه ساخته شد.");
+        }
+        catch
+        {
+            // Periodic maintenance must never interrupt the user's work.
+        }
     }
 
     /// <summary>
@@ -195,15 +217,56 @@ public partial class MainWindow : Window
         try
         {
             var settings = await AppServices.Maintenance.GetSettingsAsync();
-            if (settings.TryGetValue("company_name", out var name)) ApplyBusinessIdentity(name);
+            if (settings.TryGetValue("company_name", out var name))
+            {
+                _companyName = name;
+                ApplyBusinessIdentity(name);
+            }
         }
         catch
         {
-            // A missing settings table must not block the main window.
+            // A missing settings block must not block the main window.
         }
+        RefreshCurrentUserUi();
         SyncNavigation("welcome");
         await NavigateAsync("welcome");
         await LoadRemindersAsync();
+    }
+
+    private void RefreshCurrentUserUi()
+    {
+        if (UserNameText is not null)
+            UserNameText.Text = FaText.Digits(AccessControl.CurrentUser?.DisplayName ?? "کاربر");
+        var tooltip = AccessControl.CurrentUser is { } u
+            ? $"{u.DisplayName} — {u.RoleName} (برای تغییر کاربر کلیک کنید)"
+            : "تغییر کاربر";
+        if (UserButton is not null) UserButton.ToolTip = FaText.Digits(tooltip);
+    }
+
+    private async void SwitchUser_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var activeUsers = await AppServices.Users.GetActiveAsync();
+            if (activeUsers.Count == 0)
+            {
+                UiMessage.Error("کاربر فعالی برای ورود وجود ندارد.");
+                return;
+            }
+            var dialog = new LoginWindow(activeUsers, _companyName, allowAppExit: false) { Owner = this };
+            if (dialog.ShowDialog() != true || dialog.AuthenticatedUser is null) return;
+            AccessControl.SetUser(dialog.AuthenticatedUser);
+            BuildNavigation();
+            RefreshCurrentUserUi();
+            _ready = true;
+            SyncNavigation("welcome");
+            await NavigateAsync("welcome");
+            await LoadRemindersAsync();
+        }
+        catch (Exception ex)
+        {
+            UiMessage.Error("تغییر کاربر ناموفق بود:\n" + ex.Message);
+        }
     }
 
     private void OnThemeChanged() => WindowEffects.ApplyChrome(this);
@@ -212,8 +275,15 @@ public partial class MainWindow : Window
 
     private void BuildNavigation()
     {
-        RailList.ItemsSource = NavigationCatalog.Groups;
-        PrimaryNavList.ItemsSource = NavigationCatalog.Groups;
+        _groups = NavigationCatalog.Groups
+            .Select(group => group with
+            {
+                Items = group.Items.Where(item => AccessControl.CanAccessPage(item.Key)).ToList()
+            })
+            .Where(group => group.Items.Count > 0)
+            .ToList();
+        RailList.ItemsSource = _groups;
+        PrimaryNavList.ItemsSource = _groups;
         MenuList.ItemsSource = Array.Empty<NavItem>();
         SecondaryNavList.ItemsSource = Array.Empty<NavItem>();
     }
@@ -283,7 +353,7 @@ public partial class MainWindow : Window
     /// <summary>Keeps every menu surface (rail, submenu, horizontal bars) on the same page.</summary>
     private void SyncNavigation(string key)
     {
-        var group = NavigationCatalog.FindGroupFor(key);
+        var group = _groups.FirstOrDefault(g => g.Items.Any(item => item.Key == key));
         if (group is null) return;
 
         var item = group.Items.FirstOrDefault(entry => entry.Key == key);
@@ -345,6 +415,11 @@ public partial class MainWindow : Window
 
     private async Task NavigateToAsync(string key, bool refreshExisting = false)
     {
+        if (!AccessControl.CanAccessPage(key))
+        {
+            UiMessage.Error(Dakhl.Application.AccessSession.DeniedMessage, "عدم دسترسی");
+            return;
+        }
         await NavigateAsync(key, refreshExisting);
     }
 

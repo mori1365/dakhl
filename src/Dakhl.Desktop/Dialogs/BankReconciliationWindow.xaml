@@ -58,7 +58,11 @@
                     </StackPanel>
                     <TextBlock Grid.Column="4" x:Name="HintText" Style="{StaticResource MutedText}" VerticalAlignment="Bottom" Margin="0,0,0,8" TextWrapping="Wrap"
                                Text="مانده صورت‌حساب را وارد کنید تا اختلاف با مانده سیستم نمایش داده شود."/>
-                    <Button Grid.Column="5" Style="{StaticResource GhostButton}" Content="تازه‌سازی" VerticalAlignment="Bottom" Click="Refresh_Click"/>
+                    <StackPanel Grid.Column="5" Orientation="Horizontal" VerticalAlignment="Bottom">
+                        <Button Style="{StaticResource GhostButton}" Content="ورود صورت‌حساب (CSV)" Click="ImportStatement_Click" Margin="0,0,6,0"
+                                ToolTip="فایل CSV با ستون‌های تاریخ، مبلغ (مثبت = واریز، منفی = برداشت) و اختیاری شرح/مرجع"/>
+                        <Button Style="{StaticResource GhostButton}" Content="تازه‌سازی" Click="Refresh_Click"/>
+                    </StackPanel>
                 </Grid>
             </Border>
 

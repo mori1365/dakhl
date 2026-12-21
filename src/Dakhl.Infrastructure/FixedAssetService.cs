@@ -53,6 +53,7 @@ public sealed class FixedAssetService : IFixedAssetService
 
     public async Task<ServiceResult<int>> SaveAsync(FixedAsset asset)
     {
+        if (!AccessSession.Can(Permission.ManageAssets)) return ServiceResult<int>.Fail(AccessSession.DeniedMessage);
         asset.Code = asset.Code?.Trim() ?? "";
         asset.Name = asset.Name?.Trim() ?? "";
         asset.Category = string.IsNullOrWhiteSpace(asset.Category) ? null : asset.Category.Trim();
@@ -112,6 +113,7 @@ public sealed class FixedAssetService : IFixedAssetService
 
     public async Task<ServiceResult> DeleteAsync(int id)
     {
+        if (!AccessSession.Can(Permission.ManageAssets)) return ServiceResult.Fail(AccessSession.DeniedMessage);
         var asset = await GetByIdAsync(id);
         if (asset is null) return ServiceResult.Fail("دارایی یافت نشد.");
         if (asset.AccumulatedDepreciation > 0.009m)
@@ -133,6 +135,7 @@ public sealed class FixedAssetService : IFixedAssetService
     /// </summary>
     public async Task<ServiceResult<decimal>> RunDepreciationAsync(DateTime periodDate)
     {
+        if (!AccessSession.Can(Permission.ManageAssets)) return ServiceResult<decimal>.Fail(AccessSession.DeniedMessage);
         await using var c = await _database.OpenAsync();
         await using var tx = (SqliteTransaction)await c.BeginTransactionAsync();
 

@@ -57,12 +57,14 @@ public partial class ProductsView : UserControl, IRefreshablePage
 
     private async void Add_Click(object sender, RoutedEventArgs e)
     {
+        if (!AccessControl.Require(Permission.ManageProducts)) return;
         var dialog = new ProductEditorWindow { Owner = Window.GetWindow(this) };
         if (dialog.ShowDialog() == true) await RefreshAsync();
     }
 
     private async void Edit_Click(object sender, RoutedEventArgs e)
     {
+        if (!AccessControl.Require(Permission.ManageProducts)) return;
         if (sender is not Button { Tag: int id }) return;
         var dialog = new ProductEditorWindow(id) { Owner = Window.GetWindow(this) };
         if (dialog.ShowDialog() == true) await RefreshAsync();
@@ -70,6 +72,7 @@ public partial class ProductsView : UserControl, IRefreshablePage
 
     private async void Delete_Click(object sender, RoutedEventArgs e)
     {
+        if (!AccessControl.Require(Permission.ManageProducts)) return;
         if (sender is not Button { Tag: int id }) return;
         var product = _all.FirstOrDefault(x => x.Id == id);
         if (product is null || !UiMessage.Confirm($"کالا/خدمت «{product.Name}» حذف شود؟")) return;
@@ -85,6 +88,7 @@ public partial class ProductsView : UserControl, IRefreshablePage
 
     private async void Import_Click(object sender, RoutedEventArgs e)
     {
+        if (!AccessControl.Require(Permission.ManageProducts)) return;
         var dialog = new OpenFileDialog
         {
             Filter = "فایل CSV (*.csv)|*.csv",
@@ -170,13 +174,43 @@ public partial class ProductsView : UserControl, IRefreshablePage
         }
     }
 
-    private void Statement_Click(object sender, RoutedEventArgs e)    {
+    private void Statement_Click(object sender, RoutedEventArgs e)
+    {
         if (sender is not Button { Tag: int id }) return;
         new ProductStatementWindow(id) { Owner = Window.GetWindow(this) }.ShowDialog();
     }
 
+    private async void Barcode_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: int id }) return;
+        var product = _all.FirstOrDefault(x => x.Id == id);
+        if (product is not null) await PrintBarcodeAsync(product);
+    }
+
+    private async void ContextBarcode_Click(object sender, RoutedEventArgs e)
+    {
+        if (SelectedProduct is not { } product) return;
+        await PrintBarcodeAsync(product);
+    }
+
+    private async Task PrintBarcodeAsync(Product product)
+    {
+        try
+        {
+            var settings = await AppServices.Maintenance.GetSettingsAsync();
+            var doc = ReportDocumentBuilder.BarcodeLabels(product, 12,
+                companyName: settings.GetValueOrDefault("company_name"));
+            new PrintPreviewWindow(doc, FaText.Digits("برچسب بارکد " + product.Name)) { Owner = Window.GetWindow(this) }.ShowDialog();
+        }
+        catch (Exception ex)
+        {
+            UiMessage.Error("ساخت برچسب بارکد ناموفق بود:\n" + ex.Message);
+        }
+    }
+
     private async void Toggle_Click(object sender, RoutedEventArgs e)
     {
+        if (!AccessControl.Require(Permission.ManageProducts)) return;
         if (sender is not Button { Tag: int id }) return;
         var product = _all.FirstOrDefault(x => x.Id == id);
         if (product is null) return;
@@ -202,6 +236,7 @@ public partial class ProductsView : UserControl, IRefreshablePage
     private Product? SelectedProduct => ProductsGrid.SelectedItem as Product;
     private async void ContextEdit_Click(object sender, RoutedEventArgs e)
     {
+        if (!AccessControl.Require(Permission.ManageProducts)) return;
         if (SelectedProduct is not { } p) return;
         var dialog = new ProductEditorWindow(p.Id) { Owner = Window.GetWindow(this) };
         if (dialog.ShowDialog() == true) await RefreshAsync();
@@ -213,6 +248,7 @@ public partial class ProductsView : UserControl, IRefreshablePage
     }
     private async void ContextDelete_Click(object sender, RoutedEventArgs e)
     {
+        if (!AccessControl.Require(Permission.ManageProducts)) return;
         if (SelectedProduct is not { } p) return;
         if (!UiMessage.Confirm($"کالای «{p.Name}» حذف شود؟")) return;
         var result = await AppServices.Products.DeleteAsync(p.Id);

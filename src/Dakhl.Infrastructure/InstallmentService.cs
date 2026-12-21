@@ -94,6 +94,7 @@ public sealed class InstallmentService : IInstallmentService
     public async Task<ServiceResult> PayAsync(int installmentId, PaymentMethod method, int? cashboxId,
         int? bankAccountId, DateTime date, string? chequeNumber = null, string? chequeBank = null, string? chequeSerial = null)
     {
+        if (!AccessSession.Can(Permission.ManageInstallments)) return ServiceResult.Fail(AccessSession.DeniedMessage);
         await using var c = await _database.OpenAsync();
         await using var tx = (SqliteTransaction)await c.BeginTransactionAsync();
 
@@ -213,6 +214,7 @@ public sealed class InstallmentService : IInstallmentService
 
     public async Task<ServiceResult> RescheduleAsync(int planId, DateTime startDate, int count)
     {
+        if (!AccessSession.Can(Permission.ManageInstallments)) return ServiceResult.Fail(AccessSession.DeniedMessage);
         if (count is < 1 or > 120) return ServiceResult.Fail("تعداد اقساط باید بین ۱ تا ۱۲۰ باشد.");
         await using var c = await _database.OpenAsync();
         await using var tx = (SqliteTransaction)await c.BeginTransactionAsync();
@@ -286,6 +288,7 @@ public sealed class InstallmentService : IInstallmentService
 
     public async Task<ServiceResult> CancelPlanAsync(int planId)
     {
+        if (!AccessSession.Can(Permission.ManageInstallments)) return ServiceResult.Fail(AccessSession.DeniedMessage);
         await using var c = await _database.OpenAsync();
         var paid = c.CreateCommand();
         paid.CommandText = "SELECT COALESCE(SUM(paid_amount),0) FROM installments WHERE plan_id=$id";
@@ -301,6 +304,7 @@ public sealed class InstallmentService : IInstallmentService
 
     public async Task<ServiceResult> DeletePlanAsync(int planId)
     {
+        if (!AccessSession.Can(Permission.ManageInstallments)) return ServiceResult.Fail(AccessSession.DeniedMessage);
         await using var c = await _database.OpenAsync();
         var plan = c.CreateCommand();
         plan.CommandText = "SELECT down_payment FROM installment_plans WHERE id=$id";
@@ -329,6 +333,7 @@ public sealed class InstallmentService : IInstallmentService
     public async Task<ServiceResult<int>> CreateManualAsync(int partyId, ChequeDirection direction, decimal totalAmount, decimal downPayment,
         int installmentCount, DateTime startDate, string? description = null)
     {
+        if (!AccessSession.Can(Permission.ManageInstallments)) return ServiceResult<int>.Fail(AccessSession.DeniedMessage);
         if (partyId <= 0) return ServiceResult<int>.Fail("طرف حساب را انتخاب کنید.");
         if (installmentCount is < 1 or > 120) return ServiceResult<int>.Fail("تعداد اقساط باید بین ۱ تا ۱۲۰ باشد.");
         totalAmount = Math.Round(totalAmount, 2);

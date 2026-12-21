@@ -69,9 +69,13 @@ public partial class SettingsView : UserControl, IRefreshablePage
             AppearanceHint.Text = string.Empty;
             _appearanceLoading = false;
 
-            PinStatusText.Text = string.IsNullOrWhiteSpace(Get(settings, "security_pin"))
-                ? "قفل برنامه فعال نیست."
-                : "قفل برنامه فعال است؛ هنگام اجرای بعدی رمز عبور خواسته می‌شود.";
+            PinStatusText.Text = AccessControl.CurrentUser is { HasPin: true }
+                ? "این حساب کاربری رمز عبور دارد؛ هنگام ورود به برنامه رمز خواسته می‌شود."
+                : "این حساب کاربری رمز عبور ندارد؛ برای ورود رمزی خواسته نمی‌شود.";
+            CurrentUserStatusText.Text = AccessControl.CurrentUser is { } current
+                ? Dakhl.Domain.FaText.Digits($"کاربر فعلی: {current.DisplayName} ({current.RoleName})")
+                : "";
+            ManageUsersButtonVisibility();
 
             if (App.StartupMaintenance is { } startup)
                 SetIntegrityState(startup.IntegrityOk, startup.IntegrityMessage);
@@ -265,15 +269,22 @@ public partial class SettingsView : UserControl, IRefreshablePage
         SavePinButton.IsEnabled = false;
         try
         {
-            await AppServices.Maintenance.SaveSettingsAsync(
-                new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-                {
-                    ["security_pin"] = PinHasher.Hash(pin)
-                });
+            if (AccessControl.CurrentUser is not { } current)
+            {
+                UiMessage.Error("کاربر فعالی مشخص نیست.");
+                return;
+            }
+            var result = await AppServices.Users.SetPinAsync(current.Id, pin);
+            if (!result.Success)
+            {
+                UiMessage.Error(result.Error ?? "ذخیره رمز عبور ناموفق بود.");
+                return;
+            }
+            current.PinHash = "updated";
             NewPinBox.Clear();
             ConfirmPinBox.Clear();
-            PinStatusText.Text = "قفل برنامه فعال شد؛ از اجرای بعدی رمز عبور خواسته می‌شود.";
-            UiMessage.Info("رمز عبور برنامه ذخیره شد.", "امنیت");
+            PinStatusText.Text = "رمز عبور این حساب کاربری ذخیره شد.";
+            UiMessage.Info("رمز عبور کاربر ذخیره شد.", "امنیت");
         }
         catch (Exception ex)
         {
@@ -287,23 +298,38 @@ public partial class SettingsView : UserControl, IRefreshablePage
 
     private async void RemovePin_Click(object sender, RoutedEventArgs e)
     {
-        if (!UiMessage.Confirm("قفل برنامه حذف شود؟ از این پس برنامه بدون رمز باز می‌شود.")) return;
+        if (!UiMessage.Confirm("رمز عبور کاربر فعلی حذف شود؟ از این پس این کاربر بدون رمز وارد می‌شود.")) return;
         try
         {
-            await AppServices.Maintenance.SaveSettingsAsync(
-                new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-                {
-                    ["security_pin"] = ""
-                });
+            if (AccessControl.CurrentUser is not { } current) return;
+            var result = await AppServices.Users.SetPinAsync(current.Id, null);
+            if (!result.Success)
+            {
+                UiMessage.Error(result.Error ?? "حذف رمز عبور ناموفق بود.");
+                return;
+            }
+            current.PinHash = null;
             NewPinBox.Clear();
             ConfirmPinBox.Clear();
-            PinStatusText.Text = "قفل برنامه فعال نیست.";
-            UiMessage.Info("قفل برنامه حذف شد.", "امنیت");
+            PinStatusText.Text = "این حساب کاربری رمز عبور ندارد.";
+            UiMessage.Info("رمز عبور حذف شد.", "امنیت");
         }
         catch (Exception ex)
         {
-            UiMessage.Error("حذف قفل برنامه ناموفق بود:\n" + ex.Message);
+            UiMessage.Error("حذف رمز عبور ناموفق بود:\n" + ex.Message);
         }
+    }
+
+    private void ManageUsersButtonVisibility()
+    {
+        if (ManageUsersButton is not null)
+            ManageUsersButton.Visibility = AccessControl.Can(Permission.ManageUsers) ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void ManageUsers_Click(object sender, RoutedEventArgs e)
+    {
+        if (!AccessControl.Require(Permission.ManageUsers)) return;
+        new Dialogs.UsersWindow { Owner = Window.GetWindow(this) }.ShowDialog();
     }
 
     private void UpdateCompanyLogoPreview()
@@ -499,6 +525,7 @@ public partial class SettingsView : UserControl, IRefreshablePage
 
     private async void Backup_Click(object sender, RoutedEventArgs e)
     {
+        if (!AccessControl.Require(Permission.ManageSettings)) return;
         IsEnabled = false;
         try
         {
@@ -516,6 +543,7 @@ public partial class SettingsView : UserControl, IRefreshablePage
 
     private async void ExportBackup_Click(object sender, RoutedEventArgs e)
     {
+        if (!AccessControl.Require(Permission.ManageSettings)) return;
         var dialog = new SaveFileDialog
         {
             Title = "ذخیره نسخه پشتیبان در محل دلخواه",
@@ -546,6 +574,7 @@ public partial class SettingsView : UserControl, IRefreshablePage
 
     private async void RestoreFile_Click(object sender, RoutedEventArgs e)
     {
+        if (!AccessControl.Require(Permission.BackupRestore)) return;
         var dialog = new OpenFileDialog
         {
             Title = "انتخاب فایل پشتیبان برای بازیابی",
@@ -559,6 +588,7 @@ public partial class SettingsView : UserControl, IRefreshablePage
 
     private async void RestoreSelected_Click(object sender, RoutedEventArgs e)
     {
+        if (!AccessControl.Require(Permission.BackupRestore)) return;
         if (sender is not Button { Tag: string path }) return;
         await RestoreAsync(path);
     }
@@ -598,6 +628,7 @@ public partial class SettingsView : UserControl, IRefreshablePage
 
     private async void DeleteBackup_Click(object sender, RoutedEventArgs e)
     {
+        if (!AccessControl.Require(Permission.BackupRestore)) return;
         if (sender is not Button { Tag: string path }) return;
         if (!UiMessage.Confirm("این نسخه پشتیبان برای همیشه حذف شود؟\n" + Path.GetFileName(path), "حذف پشتیبان"))
             return;
@@ -614,6 +645,7 @@ public partial class SettingsView : UserControl, IRefreshablePage
 
     private async void Reset_Click(object sender, RoutedEventArgs e)
     {
+        if (!AccessControl.Require(Permission.BackupRestore)) return;
         if (!UiMessage.Confirm(
                 "هشدار: تمام فاکتورها، اسناد حسابداری، تراکنش‌ها، چک‌ها، اقساط، طرف‌حساب‌ها و اطلاعات کسب‌وکار پاک می‌شوند.\n\n" +
                 "فقط حساب‌های پایه، بانک/صندوق پیش‌فرض و کالاهای نمونه بازسازی می‌شوند.\n" +

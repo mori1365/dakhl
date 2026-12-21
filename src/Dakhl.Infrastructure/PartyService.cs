@@ -44,6 +44,7 @@ public sealed class PartyService : IPartyService
 
     public async Task<ServiceResult<int>> SaveAsync(Party party)
     {
+        if (!AccessSession.Can(Permission.ManageParties)) return ServiceResult<int>.Fail(AccessSession.DeniedMessage);
         if (string.IsNullOrWhiteSpace(party.Name)) return ServiceResult<int>.Fail("نام شخص الزامی است.");
         party.Name = party.Name.Trim();
         if (string.IsNullOrWhiteSpace(party.Code))
@@ -114,6 +115,7 @@ public sealed class PartyService : IPartyService
 
     public async Task<ServiceResult> DeleteAsync(int id)
     {
+        if (!AccessSession.Can(Permission.ManageParties)) return ServiceResult.Fail(AccessSession.DeniedMessage);
         await using var c = await _database.OpenAsync();
         var used = c.CreateCommand();
         used.CommandText = """

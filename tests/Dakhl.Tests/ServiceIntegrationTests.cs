@@ -1293,6 +1293,474 @@ public sealed class ServiceIntegrationTests
         Assert.Equal(trial.Sum(x => x.Debit), trial.Sum(x => x.Credit));
     }
 
+    [Fact]
+    public async Task CreditLimit_BlocksCreditSalesAboveLimit_ButAllowsCashAndInLimitSales()
+    {
+        using var temp = new TempDatabase();
+        var database = new SqliteDatabase(temp.Path);
+        await new DatabaseInitializer(database, seedDemoData: false).InitializeAsync();
+
+        var parties = new PartyService(database);
+        var invoices = new InvoiceService(database);
+        var treasury = new TreasuryService(database);
+        var revenueId = await AccountIdAsync(database, "4101");
+
+        var saved = await parties.SaveAsync(new Party
+        {
+            Code = "LIMIT-CUSTOMER",
+            Name = "Credit Limit Customer",
+            Type = PartyType.Customer,
+            CreditLimit = 1_000_000m
+        });
+        Assert.True(saved.Success, saved.Error);
+
+        Invoice CreditInvoice(decimal price) => new()
+        {
+            Type = InvoiceType.Sale,
+            InvoiceDate = DateTime.Today,
+            PartyId = saved.Value,
+            PaymentType = PaymentType.Credit,
+            Lines =
+            {
+                new InvoiceLine
+                {
+                    Description = "Service", Quantity = 1, UnitPrice = price,
+                    TaxRate = 0, AccountId = revenueId
+                }
+            }
+        };
+
+        var blocked = await invoices.CreateAsync(CreditInvoice(1_200_000m));
+        Assert.False(blocked.Success);
+        Assert.Contains("سقف اعتبار", blocked.Error);
+        Assert.Empty(await invoices.GetAllAsync());
+        Assert.Equal(0L, Convert.ToInt64(await ScalarAsync(database, "SELECT COUNT(*) FROM invoices WHERE id<>$id", -1)));
+
+        var allowed = await invoices.CreateAsync(CreditInvoice(800_000m));
+        Assert.True(allowed.Success, allowed.Error);
+
+        var overLimit = await invoices.CreateAsync(CreditInvoice(500_000m));
+        Assert.False(overLimit.Success);
+        Assert.Contains("سقف اعتبار", overLimit.Error);
+
+        var cashbox = Assert.Single(await treasury.GetCashboxesAsync());
+        var cashInvoice = CreditInvoice(2_000_000m);
+        cashInvoice.PaymentType = PaymentType.Cash;
+        cashInvoice.CashboxId = cashbox.Id;
+        var cashResult = await invoices.CreateAsync(cashInvoice);
+        Assert.True(cashResult.Success, cashResult.Error);
+
+        var stored = await parties.GetByIdAsync(saved.Value);
+        Assert.Equal(800_000m, stored!.Receivable);
+    }
+
+    [Fact]
+    public async Task SayadId_IsStored_ForManualAndInvoiceCheques()
+    {
+        using var temp = new TempDatabase();
+        var database = new SqliteDatabase(temp.Path);
+        await new DatabaseInitializer(database, seedDemoData: false).InitializeAsync();
+
+        var parties = new PartyService(database);
+        var cheques = new ChequeService(database);
+        var invoices = new InvoiceService(database);
+        var revenueId = await AccountIdAsync(database, "4101");
+
+        var saved = await parties.SaveAsync(new Party
+        {
+            Code = "SAYAD-CUSTOMER", Name = "Sayad Customer", Type = PartyType.Customer
+        });
+        Assert.True(saved.Success, saved.Error);
+
+        var manual = await cheques.SaveManualAsync(new Cheque
+        {
+            Number = "123456", SayadId = "123456789012345678901234",
+            Direction = ChequeDirection.Received, PartyId = saved.Value,
+            BankName = "Test Bank", Amount = 250_000m,
+            IssueDate = DateTime.Today, DueDate = DateTime.Today.AddMonths(1)
+        });
+        Assert.True(manual.Success, manual.Error);
+        var storedCheque = Assert.Single(await cheques.GetAllAsync(), x => x.Id == manual.Value);
+        Assert.Equal("123456789012345678901234", storedCheque.SayadId);
+        Assert.Single(await cheques.GetAllAsync(search: "123456789012345678901234"));
+
+        var invoice = new Invoice
+        {
+            Type = InvoiceType.Sale,
+            InvoiceDate = DateTime.Today,
+            PartyId = saved.Value,
+            PaymentType = PaymentType.Cheque,
+            ChequePayments =
+            {
+                new InvoiceChequePayment
+                {
+                    Number = "INV-CHQ", Serial = "SER-1", SayadId = "99887766554433221100",
+                    BankName = "Test Bank", Amount = 100_000m, DueDate = DateTime.Today.AddDays(10)
+                }
+            },
+            Lines =
+            {
+                new InvoiceLine
+                {
+                    Description = "Service", Quantity = 1, UnitPrice = 100_000m,
+                    TaxRate = 0, AccountId = revenueId
+                }
+            }
+        };
+        var created = await invoices.CreateAsync(invoice);
+        Assert.True(created.Success, created.Error);
+        var storedInvoice = await invoices.GetByIdAsync(invoice.Id);
+        var payment = Assert.Single(storedInvoice!.ChequePayments);
+        Assert.Equal("99887766554433221100", payment.SayadId);
+    }
+
+    [Fact]
+    public async Task RecurringInvoice_GeneratesDueInvoices_AndAdvancesNextDate()
+    {
+        using var temp = new TempDatabase();
+        var database = new SqliteDatabase(temp.Path);
+        await new DatabaseInitializer(database, seedDemoData: false).InitializeAsync();
+
+        var parties = new PartyService(database);
+        var invoices = new InvoiceService(database);
+        var revenueId = await AccountIdAsync(database, "4101");
+        var saved = await parties.SaveAsync(new Party
+        {
+            Code = "RECUR-CUSTOMER", Name = "Recurring Customer", Type = PartyType.Customer
+        });
+        Assert.True(saved.Success, saved.Error);
+
+        var source = new Invoice
+        {
+            Type = InvoiceType.Sale,
+            InvoiceDate = DateTime.Today,
+            PartyId = saved.Value,
+            PaymentType = PaymentType.Credit,
+            Description = "Monthly retainer",
+            Lines =
+            {
+                new InvoiceLine
+                {
+                    Description = "Monthly support", Quantity = 1, UnitPrice = 300_000m,
+                    TaxRate = 0, AccountId = revenueId
+                }
+            }
+        };
+        var created = await invoices.CreateAsync(source);
+        Assert.True(created.Success, created.Error);
+
+        var recurring = new RecurringInvoiceService(database, invoices);
+        var templateResult = await recurring.CreateFromInvoiceAsync(source.Id, 1, DateTime.Today);
+        Assert.True(templateResult.Success, templateResult.Error);
+
+        var firstRun = await recurring.RunDueAsync(DateTime.Today);
+        Assert.True(firstRun.Success, firstRun.Error);
+        Assert.Equal(1, firstRun.Value);
+
+        var sales = await invoices.GetAllAsync(InvoiceType.Sale);
+        Assert.Equal(2, sales.Count);
+        var generated = sales.Single(x => x.Id != source.Id);
+        Assert.Equal(300_000m, generated.Total);
+        Assert.Equal(PaymentType.Credit, generated.PaymentType);
+        Assert.Equal("Monthly retainer", generated.Description);
+
+        var template = await recurring.GetByIdAsync(templateResult.Value);
+        Assert.Equal(PersianDateUtil.AddMonths(DateTime.Today, 1).Date, template!.NextDate.Date);
+        Assert.NotNull(template.LastGeneratedAt);
+
+        var sameDay = await recurring.RunDueAsync(DateTime.Today);
+        Assert.Equal(0, sameDay.Value);
+        var invoicesAfter = await invoices.GetAllAsync(InvoiceType.Sale);
+        Assert.Equal(2, invoicesAfter.Count);
+
+        var nextRun = await recurring.RunDueAsync(PersianDateUtil.AddMonths(DateTime.Today, 1));
+        Assert.Equal(1, nextRun.Value);
+        Assert.Equal(3, (await invoices.GetAllAsync(InvoiceType.Sale)).Count);
+    }
+
+    [Fact]
+    public async Task BankStatementImport_ReconcilesMatchingTransaction_AndLeavesUnmatchedLines()
+    {
+        using var temp = new TempDatabase();
+        var database = new SqliteDatabase(temp.Path);
+        await new DatabaseInitializer(database, seedDemoData: false).InitializeAsync();
+
+        var treasury = new TreasuryService(database);
+        var parties = new PartyService(database);
+        var bank = await treasury.SaveBankAsync(new BankAccount { Name = "Main", BankName = "Test Bank" });
+        Assert.True(bank.Success, bank.Error);
+        var party = await parties.SaveAsync(new Party
+        {
+            Code = "BANK-CUSTOMER", Name = "Bank Customer", Type = PartyType.Customer
+        });
+        Assert.True(party.Success, party.Error);
+
+        var receipt = await treasury.CreateManualAsync(new CashTransaction
+        {
+            Type = CashTransactionType.Receipt,
+            Method = PaymentMethod.Bank,
+            PartyId = party.Value,
+            BankAccountId = bank.Value,
+            Amount = 450_000m,
+            TransactionDate = DateTime.Today,
+            Description = "حساب مشتری"
+        });
+        Assert.True(receipt.Success, receipt.Error);
+
+        var result = await treasury.ImportStatementAsync(bank.Value, new[]
+        {
+            new BankStatementLine { Date = DateTime.Today, Amount = 450_000m, Description = "واریز مشتری" },
+            new BankStatementLine { Date = DateTime.Today.AddDays(-1), Amount = 999_000m, Description = "نامشخص" }
+        });
+        Assert.True(result.Success, result.Error);
+        Assert.Equal(2, result.Value!.TotalLines);
+        Assert.Equal(1, result.Value.MatchedCount);
+        Assert.Equal(1, result.Value.UnmatchedCount);
+        Assert.Contains(receipt.Value, result.Value.MatchedTransactionIds);
+
+        var stored = Assert.Single(await treasury.GetTransactionsAsync(), x => x.Id == receipt.Value);
+        Assert.True(stored.IsReconciled);
+        Assert.NotNull(stored.ReconciledAt);
+    }
+
+    [Fact]
+    public async Task Proforma_CreatesNoLedgerOrStock_AndConvertsToPostedCreditInvoice()
+    {
+        using var temp = new TempDatabase();
+        var database = new SqliteDatabase(temp.Path);
+        await new DatabaseInitializer(database, seedDemoData: false).InitializeAsync();
+
+        var parties = new PartyService(database);
+        var accounts = new AccountService(database);
+        var invoices = new InvoiceService(database);
+        var products = new ProductService(database);
+        var revenueId = await AccountIdAsync(database, "4101");
+        var salesAccount = revenueId;
+
+        var customer = await parties.SaveAsync(new Party
+        {
+            Code = "PRO-CUSTOMER", Name = "Proforma Customer", Type = PartyType.Customer
+        });
+        Assert.True(customer.Success, customer.Error);
+        var product = await products.SaveAsync(new Product
+        {
+            Code = "PRO-P1", Name = "Tracked Product", Unit = "عدد",
+            SalePrice = 500_000m, PurchasePrice = 300_000m, TaxRate = 0,
+            IsService = false, TrackInventory = true, SalesAccountId = salesAccount
+        });
+        Assert.True(product.Success, product.Error);
+
+        var proforma = new Invoice
+        {
+            Type = InvoiceType.Sale,
+            Status = InvoiceStatus.Proforma,
+            InvoiceDate = DateTime.Today,
+            PartyId = customer.Value,
+            Description = "Offer for customer",
+            Lines =
+            {
+                new InvoiceLine
+                {
+                    ProductId = product.Value, Description = "Tracked Product",
+                    Quantity = 1, UnitPrice = 500_000m, TaxRate = 0, AccountId = salesAccount
+                }
+            }
+        };
+        var created = await invoices.CreateAsync(proforma);
+        Assert.True(created.Success, created.Error);
+
+        var stored = await invoices.GetByIdAsync(proforma.Id);
+        Assert.NotNull(stored);
+        Assert.Equal(InvoiceStatus.Proforma, stored!.Status);
+        Assert.Null(stored.JournalEntryId);
+        Assert.StartsWith("PRO-", stored.Number);
+        Assert.Equal(0m, await accounts.GetBalanceAsync(revenueId));
+        Assert.Equal(0m, await accounts.GetBalanceAsync(await AccountIdAsync(database, "1103")));
+
+        var stock = await products.GetByIdAsync(product.Value);
+        Assert.Equal(0m, stock!.StockQuantity);
+        Assert.Equal(0L, Convert.ToInt64(await ScalarAsync(database, "SELECT COUNT(*) FROM journal_entries WHERE id<>$id", -1)));
+
+        var converted = await invoices.ConvertProformaAsync(proforma.Id);
+        Assert.True(converted.Success, converted.Error);
+
+        var finalInvoice = await invoices.GetByIdAsync(converted.Value);
+        Assert.NotNull(finalInvoice);
+        Assert.Equal(InvoiceStatus.Posted, finalInvoice!.Status);
+        Assert.Equal(PaymentType.Credit, finalInvoice.PaymentType);
+        Assert.Equal(500_000m, finalInvoice.Total);
+        Assert.Equal(0m, finalInvoice.PaidAmount);
+        Assert.NotNull(finalInvoice.JournalEntryId);
+        Assert.Equal(500_000m, await accounts.GetBalanceAsync(await AccountIdAsync(database, "1103")));
+        Assert.Equal(-500_000m, await accounts.GetBalanceAsync(revenueId));
+
+        var old = await invoices.GetByIdAsync(proforma.Id);
+        Assert.Equal(InvoiceStatus.Converted, old!.Status);
+        Assert.Equal(finalInvoice.Id, old.ConvertedInvoiceId);
+
+        var again = await invoices.ConvertProformaAsync(proforma.Id);
+        Assert.False(again.Success);
+    }
+
+    [Fact]
+    public async Task UserService_SeedsAdmin_ManagesRoles_AndVerifiesPins()
+    {
+        using var temp = new TempDatabase();
+        var database = new SqliteDatabase(temp.Path);
+        await new DatabaseInitializer(database, seedDemoData: false).InitializeAsync();
+
+        var users = new UserService(database);
+        var admin = await users.EnsureDefaultAdminAsync();
+        Assert.Equal("admin", admin.Username);
+        Assert.Equal(UserRole.Admin, admin.Role);
+        Assert.False(admin.HasPin);
+
+        var accountant = await users.SaveAsync(new AppUser
+        {
+            Username = "accountant", DisplayName = "حسابدار اصلی", Role = UserRole.Accountant, IsActive = true
+        }, "1234");
+        Assert.True(accountant.Success, accountant.Error);
+
+        var wrongPin = await users.AuthenticateAsync(accountant.Value, "0000");
+        Assert.False(wrongPin.Success);
+        var rightPin = await users.AuthenticateAsync(accountant.Value, "1234");
+        Assert.True(rightPin.Success, rightPin.Error);
+        Assert.Equal(UserRole.Accountant, rightPin.Value!.Role);
+
+        var viewer = await users.SaveAsync(new AppUser
+        {
+            Username = "viewer", DisplayName = "ناظر", Role = UserRole.Viewer, IsActive = true
+        });
+        Assert.True(viewer.Success, viewer.Error);
+        var noPinLogin = await users.AuthenticateAsync(viewer.Value, null);
+        Assert.True(noPinLogin.Success, noPinLogin.Error);
+
+        var duplicate = await users.SaveAsync(new AppUser
+        {
+            Username = "ACCOUNTANT", DisplayName = "تکراری", Role = UserRole.Seller, IsActive = true
+        });
+        Assert.False(duplicate.Success);
+
+        var deleteLastAdmin = await users.DeleteAsync(admin.Id);
+        Assert.False(deleteLastAdmin.Success);
+        Assert.Contains("مدیر فعال", deleteLastAdmin.Error);
+
+        var deactivateLastAdmin = await users.SetActiveAsync(admin.Id, false);
+        Assert.False(deactivateLastAdmin.Success);
+
+        var demoteLastAdmin = await users.SaveAsync(new AppUser
+        {
+            Id = admin.Id, Username = admin.Username, DisplayName = admin.DisplayName,
+            Role = UserRole.Accountant, IsActive = true
+        });
+        Assert.False(demoteLastAdmin.Success);
+
+        var changedPin = await users.SetPinAsync(accountant.Value, "5678");
+        Assert.True(changedPin.Success, changedPin.Error);
+        Assert.False((await users.AuthenticateAsync(accountant.Value, "1234")).Success);
+        Assert.True((await users.AuthenticateAsync(accountant.Value, "5678")).Success);
+
+        Assert.Contains("ManageUsers", RolePermissions.For(UserRole.Admin).ToString());
+        Assert.True((RolePermissions.For(UserRole.Admin) & Permission.BackupRestore) == Permission.BackupRestore);
+        Assert.False((RolePermissions.For(UserRole.Accountant) & Permission.ManageUsers) == Permission.ManageUsers);
+        Assert.False((RolePermissions.For(UserRole.Seller) & Permission.ManageTreasury) == Permission.ManageTreasury);
+        var viewerPermissions = RolePermissions.For(UserRole.Viewer);
+        Assert.True((viewerPermissions & Permission.View) == Permission.View);
+        Assert.False((viewerPermissions & Permission.ManageInvoices) == Permission.ManageInvoices);
+    }
+
+    [Fact]
+    public async Task InvoiceProfitReport_ComputesRevenueAndCogsPerInvoice_WithReturns()
+    {
+        using var temp = new TempDatabase();
+        var database = new SqliteDatabase(temp.Path);
+        await new DatabaseInitializer(database, seedDemoData: false).InitializeAsync();
+
+        var parties = new PartyService(database);
+        var products = new ProductService(database);
+        var invoices = new InvoiceService(database);
+        var accounts = new AccountService(database);
+
+        var supplier = await parties.SaveAsync(new Party
+        { Code = "PROF-SUP", Name = "Profit Supplier", Type = PartyType.Supplier });
+        var customer = await parties.SaveAsync(new Party
+        { Code = "PROF-CUS", Name = "Profit Customer", Type = PartyType.Customer });
+        Assert.True(supplier.Success, supplier.Error);
+        Assert.True(customer.Success, customer.Error);
+
+        var product = await products.SaveAsync(new Product
+        {
+            Code = "PROF-P1", Name = "Profit Product", SalePrice = 200_000m,
+            PurchasePrice = 100_000m, TrackInventory = true
+        });
+        Assert.True(product.Success, product.Error);
+        var purchaseAccount = await AccountIdAsync(database, "5102");
+        var revenueAccount = await AccountIdAsync(database, "4101");
+
+        var purchase = await invoices.CreateAsync(new Invoice
+        {
+            Type = InvoiceType.Purchase, InvoiceDate = DateTime.Today, PartyId = supplier.Value,
+            PaymentType = PaymentType.Credit,
+            Lines =
+            {
+                new InvoiceLine
+                {
+                    ProductId = product.Value, Description = "Buy", Quantity = 10,
+                    UnitPrice = 100_000m, TaxRate = 0, AccountId = purchaseAccount
+                }
+            }
+        });
+        Assert.True(purchase.Success, purchase.Error);
+
+        var sale = await invoices.CreateAsync(new Invoice
+        {
+            Type = InvoiceType.Sale, InvoiceDate = DateTime.Today, PartyId = customer.Value,
+            PaymentType = PaymentType.Credit,
+            Lines =
+            {
+                new InvoiceLine
+                {
+                    ProductId = product.Value, Description = "Sell", Quantity = 2,
+                    UnitPrice = 200_000m, TaxRate = 0, AccountId = revenueAccount
+                }
+            }
+        });
+        Assert.True(sale.Success, sale.Error);
+
+        var saleReturn = await invoices.CreateAsync(new Invoice
+        {
+            Type = InvoiceType.SaleReturn, InvoiceDate = DateTime.Today, PartyId = customer.Value,
+            Lines =
+            {
+                new InvoiceLine
+                {
+                    ProductId = product.Value, Description = "Return", Quantity = 1,
+                    UnitPrice = 200_000m, TaxRate = 0, AccountId = revenueAccount
+                }
+            }
+        });
+        Assert.True(saleReturn.Success, saleReturn.Error);
+
+        var report = await accounts.GetInvoiceProfitReportAsync(DateTime.Today.AddDays(-1), DateTime.Today.AddDays(1));
+        Assert.Equal(2, report.Rows.Count);
+
+        var saleRow = Assert.Single(report.Rows, x => x.InvoiceId == sale.Value);
+        Assert.Equal(400_000m, saleRow.Revenue);
+        Assert.Equal(200_000m, saleRow.Cogs);
+        Assert.Equal(200_000m, saleRow.GrossProfit);
+        Assert.Equal(50m, saleRow.MarginPercent);
+
+        var returnRow = Assert.Single(report.Rows, x => x.InvoiceId == saleReturn.Value);
+        Assert.Equal(-200_000m, returnRow.Revenue);
+        Assert.Equal(-100_000m, returnRow.Cogs);
+        Assert.Equal(-100_000m, returnRow.GrossProfit);
+        Assert.Equal("برگشت از فروش", returnRow.TypeName);
+
+        Assert.Equal(200_000m, report.TotalRevenue);
+        Assert.Equal(100_000m, report.TotalCogs);
+        Assert.Equal(100_000m, report.TotalProfit);
+    }
+
     private static async Task<long> PartyLineCountAsync(SqliteDatabase database, string entryNumber, string accountCode)
     {
         await using var connection = await database.OpenAsync();

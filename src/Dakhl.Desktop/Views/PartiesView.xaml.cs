@@ -50,6 +50,7 @@ public partial class PartiesView : UserControl, IRefreshablePage
 
     private async void Import_Click(object sender, RoutedEventArgs e)
     {
+        if (!AccessControl.Require(Permission.ManageParties)) return;
         var dialog = new OpenFileDialog
         {
             Filter = "فایل CSV (*.csv)|*.csv",
@@ -150,12 +151,14 @@ public partial class PartiesView : UserControl, IRefreshablePage
 
     private async void Add_Click(object sender, RoutedEventArgs e)
     {
+        if (!AccessControl.Require(Permission.ManageParties)) return;
         var dialog = new PartyEditorWindow { Owner = Window.GetWindow(this) };
         if (dialog.ShowDialog() == true) await RefreshAsync();
     }
 
     private async void Edit_Click(object sender, RoutedEventArgs e)
     {
+        if (!AccessControl.Require(Permission.ManageParties)) return;
         if (sender is not Button { Tag: int id }) return;
         var dialog = new PartyEditorWindow(id) { Owner = Window.GetWindow(this) };
         if (dialog.ShowDialog() == true) await RefreshAsync();
@@ -163,6 +166,7 @@ public partial class PartiesView : UserControl, IRefreshablePage
 
     private async void Delete_Click(object sender, RoutedEventArgs e)
     {
+        if (!AccessControl.Require(Permission.ManageParties)) return;
         if (sender is not Button { Tag: int id }) return;
         var party = _all.FirstOrDefault(x => x.Id == id);
         if (party is null || !UiMessage.Confirm($"شخص «{party.Name}» حذف شود؟")) return;
@@ -195,6 +199,7 @@ public partial class PartiesView : UserControl, IRefreshablePage
     private Party? SelectedParty => PartiesGrid.SelectedItem as Party;
     private async void ContextEdit_Click(object sender, RoutedEventArgs e)
     {
+        if (!AccessControl.Require(Permission.ManageParties)) return;
         if (SelectedParty is not { } p) return;
         var dialog = new PartyEditorWindow(p.Id) { Owner = Window.GetWindow(this) };
         if (dialog.ShowDialog() == true) await RefreshAsync();
@@ -206,6 +211,7 @@ public partial class PartiesView : UserControl, IRefreshablePage
     }
     private async void ContextDelete_Click(object sender, RoutedEventArgs e)
     {
+        if (!AccessControl.Require(Permission.ManageParties)) return;
         if (SelectedParty is not { } p) return;
         if (!UiMessage.Confirm($"طرف حساب «{p.Name}» حذف شود؟")) return;
         var result = await AppServices.Parties.DeleteAsync(p.Id);

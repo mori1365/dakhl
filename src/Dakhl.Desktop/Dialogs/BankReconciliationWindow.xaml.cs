@@ -121,6 +121,128 @@ public partial class BankReconciliationWindow : Window
     private async void ReconcileSelected_Click(object sender, RoutedEventArgs e) => await SetSelectedAsync(true);
     private async void UnreconcileSelected_Click(object sender, RoutedEventArgs e) => await SetSelectedAsync(false);
 
+    private async void ImportStatement_Click(object sender, RoutedEventArgs e)
+    {
+        if (BankCombo.SelectedItem is not BankAccount bank)
+        {
+            UiMessage.Info("ابتدا یک حساب بانکی انتخاب کنید.");
+            return;
+        }
+
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "انتخاب فایل صورت‌حساب بانکی (CSV)",
+            Filter = "فایل CSV (*.csv)|*.csv|همه فایل‌ها (*.*)|*.*",
+            CheckFileExists = true
+        };
+        if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
+
+        try
+        {
+            var (headers, rows) = CsvImport.Read(dialog.FileName);
+            if (rows.Count == 0)
+            {
+                UiMessage.Error("فایل CSV خالی است یا ردیف داده ندارد.");
+                return;
+            }
+
+            var dateIndex = CsvImport.IndexOf(headers, "date", "تاریخ", "تاریخ تراکنش", "tx_date", "transaction_date");
+            var amountIndex = CsvImport.IndexOf(headers, "amount", "مبلغ", "مبلغ (ریال)", "value");
+            var debitIndex = CsvImport.IndexOf(headers, "debit", "بدهکار", "برداشت", "withdrawal");
+            var creditIndex = CsvImport.IndexOf(headers, "credit", "بستانکار", "واریز", "deposit");
+            var descIndex = CsvImport.IndexOf(headers, "description", "شرح", "توضیحات", "شرح تراکنش", "details");
+            var refIndex = CsvImport.IndexOf(headers, "reference", "مرجع", "شماره پیگیری", "پیگیری", "tracking", "شناسه");
+
+            if (dateIndex < 0 || (amountIndex < 0 && debitIndex < 0 && creditIndex < 0))
+            {
+                UiMessage.Error("ستون‌های تاریخ و مبلغ در فایل پیدا نشد. سرستون‌های مجاز: date/تاریخ و amount/مبلغ (یا بدهکار/بستانکار).");
+                return;
+            }
+
+            var lines = new List<BankStatementLine>();
+            foreach (var row in rows)
+            {
+                if (!TryParseStatementDate(CsvImport.Text(row, dateIndex), out var date)) continue;
+                decimal amount;
+                if (amountIndex >= 0)
+                {
+                    amount = CsvImport.Amount(row, amountIndex);
+                }
+                else
+                {
+                    amount = CsvImport.Amount(row, creditIndex) - CsvImport.Amount(row, debitIndex);
+                }
+                if (amount == 0) continue;
+                lines.Add(new BankStatementLine
+                {
+                    Date = date,
+                    Amount = amount,
+                    Description = CsvImport.Text(row, descIndex),
+                    Reference = CsvImport.Text(row, refIndex)
+                });
+            }
+
+            if (lines.Count == 0)
+            {
+                UiMessage.Error("هیچ ردیف معتبری در فایل پیدا نشد (تاریخ‌ها یا مبالغ قابل خواندن نبودند).");
+                return;
+            }
+
+            var result = await AppServices.Treasury.ImportStatementAsync(bank.Id, lines);
+            if (!result.Success)
+            {
+                UiMessage.Error(result.Error ?? "ورود صورت‌حساب ناموفق بود.");
+                return;
+            }
+
+            var info = result.Value!;
+            await AppServices.Audit.LogAsync("تطبیق خودکار", "cash_transaction", null,
+                $"ورود صورت‌حساب {bank.Name}: {info.TotalLines} ردیف، {info.MatchedCount} تطبیق، {info.UnmatchedCount} بدون تطبیق.");
+            UiMessage.Info(
+                $"صورت‌حساب پردازش شد:\nردیف‌های فایل: {UiFormat.Number(info.TotalLines)}\n" +
+                $"تطبیق‌شده: {UiFormat.Number(info.MatchedCount)}\nبدون تطبیق: {UiFormat.Number(info.UnmatchedCount)}",
+                "ورود صورت‌حساب");
+            await LoadTransactionsAsync();
+        }
+        catch (Exception ex)
+        {
+            UiMessage.Error("خواندن فایل صورت‌حساب ناموفق بود:\n" + ex.Message);
+        }
+    }
+
+    private static bool TryParseStatementDate(string? text, out DateTime date)
+    {
+        date = default;
+        var raw = FaText.NormalizeDigits(text ?? "").Trim();
+        if (raw.Length == 0) return false;
+
+        // Persian (Jalali) dates such as 1405/09/13 or 1405-09-13.
+        var parts = raw.Split(new[] { '/', '-', '.', ' ' }, StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length >= 3 &&
+            int.TryParse(parts[0], out var year) && year is >= 1200 and < 1700 &&
+            int.TryParse(parts[1], out var month) && month is >= 1 and <= 12 &&
+            int.TryParse(parts[2], out var day) && day is >= 1 and <= 31)
+        {
+            try
+            {
+                date = new System.Globalization.PersianCalendar().ToDateTime(year, month, day, 0, 0, 0, 0);
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        if (DateTime.TryParse(raw, System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.None, out var parsed))
+        {
+            date = parsed.Date;
+            return true;
+        }
+        return false;
+    }
+
     private async Task SetSelectedAsync(bool reconciled)
     {
         if (TxGrid.SelectedItem is not CashTransaction tx)

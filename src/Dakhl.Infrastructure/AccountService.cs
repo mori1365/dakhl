@@ -46,6 +46,7 @@ public sealed class AccountService : IAccountService
 
     public async Task<ServiceResult<int>> SaveAsync(Account account)
     {
+        if (!AccessSession.Can(Permission.ManageAccounting)) return ServiceResult<int>.Fail(AccessSession.DeniedMessage);
         if (string.IsNullOrWhiteSpace(account.Code)) return ServiceResult<int>.Fail("کد حساب الزامی است.");
         if (string.IsNullOrWhiteSpace(account.Name)) return ServiceResult<int>.Fail("نام حساب الزامی است.");
         account.Code = account.Code.Trim();
@@ -131,6 +132,7 @@ public sealed class AccountService : IAccountService
 
     public async Task<ServiceResult> DeleteAsync(int id)
     {
+        if (!AccessSession.Can(Permission.ManageAccounting)) return ServiceResult.Fail(AccessSession.DeniedMessage);
         await using var c = await _database.OpenAsync();
         var used = c.CreateCommand();
         used.CommandText = """
@@ -617,7 +619,7 @@ public sealed class AccountService : IAccountService
         var cogs = c.CreateCommand();
         cogs.CommandText = """
             SELECT m.product_id,
-                   SUM(CASE WHEN m.movement_type = 2 THEN m.total_cost ELSE -m.total_cost END) AS cogs
+                   SUM(CASE WHEN m.type = 2 THEN m.total_cost ELSE -m.total_cost END) AS cogs
             FROM inventory_movements m
             JOIN invoices i ON i.id = m.source_id AND m.source_type = 2
             WHERE i.status = 1
@@ -639,6 +641,68 @@ public sealed class AccountService : IAccountService
         }
 
         report.Rows = rows.Values.OrderByDescending(x => x.GrossProfit).ThenBy(x => x.ProductName, StringComparer.CurrentCulture).ToList();
+        return report;
+    }
+
+    public async Task<InvoiceProfitReport> GetInvoiceProfitReportAsync(DateTime fromDate, DateTime toDate)
+    {
+        var report = new InvoiceProfitReport { FromDate = fromDate, ToDate = toDate };
+        await using var c = await _database.OpenAsync();
+
+        var cogsByInvoice = new Dictionary<int, decimal>();
+        var cogsCmd = c.CreateCommand();
+        cogsCmd.CommandText = """
+            SELECT m.source_id AS invoice_id,
+                   SUM(CASE WHEN m.type = 2 THEN m.total_cost ELSE -m.total_cost END) AS cogs
+            FROM inventory_movements m
+            JOIN invoices i ON i.id = m.source_id AND m.source_type IN ('sale', 'sale_return')
+            WHERE i.status = 1
+              AND i.invoice_type IN (1, 3)
+              AND date(i.invoice_date) BETWEEN date($from) AND date($to)
+            GROUP BY m.source_id;
+            """;
+        cogsCmd.Parameters.AddWithValue("$from", SqliteRead.IsoDate(fromDate));
+        cogsCmd.Parameters.AddWithValue("$to", SqliteRead.IsoDate(toDate));
+        await using (var r = await cogsCmd.ExecuteReaderAsync())
+        {
+            while (await r.ReadAsync())
+                cogsByInvoice[SqliteRead.Int(r, "invoice_id")] = Math.Round(SqliteRead.Money(r, "cogs"), 2);
+        }
+
+        var cmd = c.CreateCommand();
+        cmd.CommandText = """
+            SELECT i.id, i.number, i.invoice_date, i.invoice_type, p.name AS party_name,
+                   i.subtotal, i.discount_total, i.tax_amount
+            FROM invoices i
+            JOIN parties p ON p.id = i.party_id
+            WHERE i.status = 1
+              AND i.invoice_type IN (1, 3)
+              AND date(i.invoice_date) BETWEEN date($from) AND date($to)
+            ORDER BY i.invoice_date DESC, i.id DESC;
+            """;
+        cmd.Parameters.AddWithValue("$from", SqliteRead.IsoDate(fromDate));
+        cmd.Parameters.AddWithValue("$to", SqliteRead.IsoDate(toDate));
+        await using (var r = await cmd.ExecuteReaderAsync())
+        {
+            while (await r.ReadAsync())
+            {
+                var id = SqliteRead.Int(r, "id");
+                var type = (InvoiceType)SqliteRead.Int(r, "invoice_type");
+                var sign = type == InvoiceType.SaleReturn ? -1m : 1m;
+                var netRevenue = Math.Round(SqliteRead.Money(r, "subtotal") - SqliteRead.Money(r, "discount_total"), 2);
+                var cogs = cogsByInvoice.TryGetValue(id, out var value) ? value : 0m;
+                report.Rows.Add(new InvoiceProfitRow
+                {
+                    InvoiceId = id,
+                    Number = SqliteRead.Str(r, "number", ""),
+                    InvoiceDate = SqliteRead.Date(r, "invoice_date"),
+                    PartyName = SqliteRead.Str(r, "party_name", ""),
+                    Type = type,
+                    Revenue = Math.Round(sign * netRevenue, 2),
+                    Cogs = Math.Round(cogs, 2)
+                });
+            }
+        }
         return report;
     }
     public async Task<CashFlowReport> GetCashFlowReportAsync(DateTime fromDate, DateTime toDate)
@@ -693,6 +757,7 @@ public sealed class AccountService : IAccountService
     /// </summary>
     public async Task<ServiceResult<int>> CloseYearAsync(DateTime asOfDate)
     {
+        if (!AccessSession.Can(Permission.ManageAccounting)) return ServiceResult<int>.Fail(AccessSession.DeniedMessage);
         var yearStart = PersianDateUtil.StartOfYear(asOfDate);
         var yearEnd = PersianDateUtil.EndOfYear(asOfDate);
         var effectiveDate = asOfDate.Date > yearEnd ? yearEnd : asOfDate.Date;

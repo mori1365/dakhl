@@ -80,6 +80,7 @@ public sealed class JournalService : IJournalService
 
     public async Task<ServiceResult<int>> CreateAsync(JournalEntry entry)
     {
+        if (!AccessSession.Can(Permission.ManageAccounting)) return ServiceResult<int>.Fail(AccessSession.DeniedMessage);
         if (string.IsNullOrWhiteSpace(entry.Description))
             return ServiceResult<int>.Fail("شرح سند الزامی است.");
         var lines = entry.Lines.Where(x => x.AccountId > 0 && (x.Debit != 0 || x.Credit != 0)).ToList();
@@ -130,6 +131,7 @@ public sealed class JournalService : IJournalService
 
     public async Task<ServiceResult> DeleteAsync(int id)
     {
+        if (!AccessSession.Can(Permission.ManageAccounting)) return ServiceResult.Fail(AccessSession.DeniedMessage);
         var entry = await GetByIdAsync(id);
         if (entry is null) return ServiceResult.Fail("سند یافت نشد.");
         if (entry.Status != JournalStatus.Draft)
@@ -161,6 +163,7 @@ public sealed class JournalService : IJournalService
 
     public async Task<ServiceResult> ReverseAsync(int id, DateTime date)
     {
+        if (!AccessSession.Can(Permission.ManageAccounting)) return ServiceResult.Fail(AccessSession.DeniedMessage);
         var entry = await GetByIdAsync(id);
         if (entry is null) return ServiceResult.Fail("سند یافت نشد.");
         if (entry.Status != JournalStatus.Posted) return ServiceResult.Fail("تنها سند ثبت‌شده قابل برگشت است.");

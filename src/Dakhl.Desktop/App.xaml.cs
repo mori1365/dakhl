@@ -7,6 +7,7 @@ using System.Windows.Media.Animation;
 using Dakhl.Application;
 using Dakhl.Desktop.Dialogs;
 using Dakhl.Desktop.Infrastructure;
+using Dakhl.Domain;
 
 namespace Dakhl.Desktop;
 
@@ -54,17 +55,44 @@ public partial class App : System.Windows.Application
                 // A missing settings table must not block startup; the light theme is the default.
             }
 
-            if (settings.TryGetValue("security_pin", out var storedPin) &&
-                !string.IsNullOrWhiteSpace(storedPin))
+            // System housekeeping runs before user selection so recurring
+            // invoices are generated with full system permissions.
+            try
             {
-                var companyName = settings.TryGetValue("company_name", out var name) ? name : null;
-                var lockWindow = new PinWindow(storedPin, companyName);
-                if (lockWindow.ShowDialog() != true)
+                var due = await AppServices.Recurring.RunDueAsync();
+                if (due.Value > 0) await AppServices.Audit.LogAsync("ایجاد", "recurring_invoice", null,
+                    $"{due.Value} فاکتور تکرارشونده در زمان راه‌اندازی ثبت شد.");
+            }
+            catch
+            {
+                // see recurring invoice templates for the stored error
+            }
+
+            var activeUsers = await AppServices.Users.GetActiveAsync();
+            if (activeUsers.Count == 0)
+            {
+                await AppServices.Users.EnsureDefaultAdminAsync();
+                activeUsers = await AppServices.Users.GetActiveAsync();
+            }
+
+            AppUser? signedInUser;
+            var requiresLogin = activeUsers.Count > 1 || activeUsers.Any(u => u.HasPin);
+            if (requiresLogin)
+            {
+                var loginWindow = new LoginWindow(activeUsers,
+                    settings.TryGetValue("company_name", out var loginCompany) ? loginCompany : null);
+                if (loginWindow.ShowDialog() != true || loginWindow.AuthenticatedUser is null)
                 {
                     Shutdown(0);
                     return;
                 }
+                signedInUser = loginWindow.AuthenticatedUser;
             }
+            else
+            {
+                signedInUser = activeUsers[0];
+            }
+            AccessControl.SetUser(signedInUser);
 
             try
             {

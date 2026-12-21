@@ -190,6 +190,7 @@ public sealed class Invoice
     public decimal Remaining => Math.Max(0, Total - PaidAmount);
     public InvoiceStatus Status { get; set; } = InvoiceStatus.Posted;
     public int? JournalEntryId { get; set; }
+    public int? ConvertedInvoiceId { get; set; }
     public bool IsReconciled { get; set; }
     public DateTime? ReconciledAt { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.Now;
@@ -242,8 +243,11 @@ public sealed class Invoice
         InvoiceStatus.Draft => "پیش‌نویس",
         InvoiceStatus.Posted => "ثبت شده",
         InvoiceStatus.Cancelled => "لغو شده",
+        InvoiceStatus.Proforma => "پیش‌فاکتور",
+        InvoiceStatus.Converted => "تبدیل به فاکتور",
         _ => "-"
     };
+    public bool IsProforma => Status == InvoiceStatus.Proforma;
     public string PartyNameOrWalkIn => string.IsNullOrWhiteSpace(PartyName) ? "مشتری متفرقه" : PartyName;
 }
 
@@ -262,6 +266,7 @@ public sealed class InvoiceChequePayment
     public int Id { get; set; }
     public string Number { get; set; } = string.Empty;
     public string? Serial { get; set; }
+    public string? SayadId { get; set; }
     public string BankName { get; set; } = string.Empty;
     public string? AccountNumber { get; set; }
     public decimal Amount { get; set; }
@@ -299,6 +304,7 @@ public sealed class Cheque
     public int Id { get; set; }
     public string Number { get; set; } = string.Empty;
     public string? Serial { get; set; }
+    public string? SayadId { get; set; }
     public ChequeDirection Direction { get; set; }
     public ChequeStatus Status { get; set; } = ChequeStatus.Pending;
     public int? PartyId { get; set; }
@@ -512,6 +518,8 @@ public sealed class AuditEntry
         "year" => "سال مالی",
         "asset" => "دارایی ثابت",
         "payroll" => "حقوق و دستمزد",
+        "recurring_invoice" => "فاکتور تکرارشونده",
+        "user" => "کاربر",
         _ => EntityType
     };
 }
@@ -538,6 +546,72 @@ public sealed class FixedAsset
     public decimal BookValue => Math.Max(0m, Cost - AccumulatedDepreciation);
     public decimal RemainingDepreciation => Math.Max(0m, DepreciableBase - AccumulatedDepreciation);
     public string StatusName => IsActive ? "فعال" : "غیرفعال";
+}
+
+public sealed class RecurringInvoice
+{
+    public int Id { get; set; }
+    public string Title { get; set; } = string.Empty;
+    public int? SourceInvoiceId { get; set; }
+    public int PartyId { get; set; }
+    public string PartyName { get; set; } = string.Empty;
+    public InvoiceType Type { get; set; } = InvoiceType.Sale;
+    public string? Description { get; set; }
+    public int IntervalMonths { get; set; } = 1;
+    public DateTime NextDate { get; set; } = DateTime.Today;
+    public bool IsActive { get; set; } = true;
+    public DateTime? LastGeneratedAt { get; set; }
+    public string? LastError { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.Now;
+    public List<RecurringInvoiceLine> Lines { get; set; } = new();
+
+    public string TypeName => Type switch
+    {
+        InvoiceType.Purchase => "خرید",
+        InvoiceType.SaleReturn => "برگشت از فروش",
+        InvoiceType.PurchaseReturn => "برگشت از خرید",
+        _ => "فروش"
+    };
+    public string IntervalText => IntervalMonths <= 1 ? "ماهانه" :
+        IntervalMonths == 12 ? "سالانه" : $"{FaText.Number(IntervalMonths)} ماهه";
+    public string NextDateText => FaText.Date(NextDate);
+    public string StatusName => !IsActive ? "متوقف" : string.IsNullOrWhiteSpace(LastError) ? "فعال" : "خطا";
+    public string LastGeneratedText => LastGeneratedAt is null ? "—" : FaText.Date(LastGeneratedAt.Value, "yyyy/MM/dd HH:mm");
+    public decimal Total => Lines.Sum(x => x.LineTotal);
+    public string Summary => $"{PartyName} — {FaText.Number(Lines.Count)} ردیف — {FaText.Number(Total)} ریال";
+}
+
+public sealed class RecurringInvoiceLine
+{
+    public int Id { get; set; }
+    public int RecurringId { get; set; }
+    public int? ProductId { get; set; }
+    public string Description { get; set; } = string.Empty;
+    public decimal Quantity { get; set; } = 1;
+    public decimal UnitPrice { get; set; }
+    public decimal Discount { get; set; }
+    public decimal TaxRate { get; set; }
+    public int AccountId { get; set; }
+    public decimal NetAmount => Math.Round((Quantity * UnitPrice) - Discount, 2);
+    public decimal TaxAmount => Math.Round(NetAmount * TaxRate / 100m, 2);
+    public decimal LineTotal => NetAmount + TaxAmount;
+}
+
+public sealed class AppUser
+{
+    public int Id { get; set; }
+    public string Username { get; set; } = string.Empty;
+    public string DisplayName { get; set; } = string.Empty;
+    public UserRole Role { get; set; } = UserRole.Viewer;
+    public string? PinHash { get; set; }
+    public bool IsActive { get; set; } = true;
+    public DateTime CreatedAt { get; set; } = DateTime.Now;
+
+    public string RoleName => RolePermissions.DisplayName(Role);
+    public bool HasPin => !string.IsNullOrWhiteSpace(PinHash);
+    public string PinStatus => HasPin ? "دارد" : "بدون رمز";
+    public string StatusName => IsActive ? "فعال" : "غیرفعال";
+    public string Display => $"{DisplayName} — {RoleName}";
 }
 
 public sealed class PayrollEntry

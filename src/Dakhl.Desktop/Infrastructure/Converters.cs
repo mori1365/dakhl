@@ -101,9 +101,9 @@ public sealed class StatusBrushConverter : IValueConverter
         var key = value?.ToString() ?? "";
         return key switch
         {
-            "Posted" or "Cleared" or "Paid" or "Completed" or "Receipt" =>
+            "Posted" or "Cleared" or "Paid" or "Completed" or "Receipt" or "Converted" =>
                 ThemeBrushes.Get(UseBackground ? "SuccessSoftBrush" : "SuccessBrush", UseBackground ? "#ECFDF5" : "#059669"),
-            "Pending" or "ChequePending" or "Active" or "Draft" or "Transfer" =>
+            "Pending" or "ChequePending" or "Active" or "Draft" or "Transfer" or "Proforma" =>
                 ThemeBrushes.Get(UseBackground ? "WarningSoftBrush" : "WarningBrush", UseBackground ? "#FFF7ED" : "#D97706"),
             "Overdue" or "Bounced" or "Cancelled" or "Reversed" or "Payment" =>
                 ThemeBrushes.Get(UseBackground ? "DangerSoftBrush" : "DangerBrush", UseBackground ? "#FEF2F2" : "#DC2626"),

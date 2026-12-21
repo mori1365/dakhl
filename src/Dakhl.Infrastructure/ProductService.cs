@@ -65,6 +65,7 @@ public sealed class ProductService : IProductService
 
     public async Task<ServiceResult<int>> SaveAsync(Product product)
     {
+        if (!AccessSession.Can(Permission.ManageProducts)) return ServiceResult<int>.Fail(AccessSession.DeniedMessage);
         product.Code = product.Code?.Trim() ?? "";
         product.Name = product.Name?.Trim() ?? "";
         product.Unit = string.IsNullOrWhiteSpace(product.Unit) ? null : product.Unit.Trim();
@@ -192,6 +193,7 @@ public sealed class ProductService : IProductService
 
     public async Task<ServiceResult> DeleteAsync(int id)
     {
+        if (!AccessSession.Can(Permission.ManageProducts)) return ServiceResult.Fail(AccessSession.DeniedMessage);
         await using var c = await _database.OpenAsync();
         var used = c.CreateCommand();
         used.CommandText = "SELECT COUNT(*) FROM invoice_lines WHERE product_id=$id";
@@ -215,6 +217,7 @@ public sealed class ProductService : IProductService
 
     public async Task<ServiceResult> SetActiveAsync(int id, bool active)
     {
+        if (!AccessSession.Can(Permission.ManageProducts)) return ServiceResult.Fail(AccessSession.DeniedMessage);
         await using var c = await _database.OpenAsync();
         var cmd = c.CreateCommand();
         cmd.CommandText = "UPDATE products SET is_active=$active WHERE id=$id";

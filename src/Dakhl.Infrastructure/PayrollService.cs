@@ -34,6 +34,7 @@ public sealed class PayrollService : IPayrollService
 
     public async Task<ServiceResult<int>> SaveAsync(PayrollEntry entry)
     {
+        if (!AccessSession.Can(Permission.ManagePayroll)) return ServiceResult<int>.Fail(AccessSession.DeniedMessage);
         if (entry.Id != 0)
             return ServiceResult<int>.Fail("برای اصلاح حقوق، رکورد قبلی را حذف و رکورد جدید ثبت کنید.");
         if (entry.PartyId <= 0) return ServiceResult<int>.Fail("کارمند را انتخاب کنید.");
@@ -110,6 +111,7 @@ public sealed class PayrollService : IPayrollService
 
     public async Task<ServiceResult> DeleteAsync(int id)
     {
+        if (!AccessSession.Can(Permission.ManagePayroll)) return ServiceResult.Fail(AccessSession.DeniedMessage);
         await using var c = await _database.OpenAsync();
         var find = c.CreateCommand();
         find.CommandText = "SELECT journal_entry_id FROM payroll_entries WHERE id=$id";

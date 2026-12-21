@@ -40,7 +40,9 @@ public enum InvoiceStatus
 {
     Draft = 0,
     Posted = 1,
-    Cancelled = 2
+    Cancelled = 2,
+    Proforma = 3,
+    Converted = 4
 }
 
 public enum JournalStatus
@@ -116,3 +118,74 @@ public enum InventoryMovementType
     In = 1,
     Out = 2
 }
+
+public enum UserRole
+{
+    Admin = 1,
+    Accountant = 2,
+    Seller = 3,
+    Viewer = 4
+}
+
+[Flags]
+public enum Permission
+{
+    None = 0,
+    View = 1,
+    ManageInvoices = 2,
+    ManageParties = 4,
+    ManageProducts = 8,
+    ManageCheques = 16,
+    ManageInstallments = 32,
+    ManageTreasury = 64,
+    ManageAccounting = 128,
+    ViewReports = 256,
+    ManageInventory = 512,
+    ManageAssets = 1024,
+    ManagePayroll = 2048,
+    ManageSettings = 4096,
+    ManageUsers = 8192,
+    BackupRestore = 16384
+}
+
+public static class RolePermissions
+{
+    public const Permission All = Permission.View | Permission.ManageInvoices | Permission.ManageParties |
+        Permission.ManageProducts | Permission.ManageCheques | Permission.ManageInstallments |
+        Permission.ManageTreasury | Permission.ManageAccounting | Permission.ViewReports |
+        Permission.ManageInventory | Permission.ManageAssets | Permission.ManagePayroll |
+        Permission.ManageSettings | Permission.ManageUsers | Permission.BackupRestore;
+
+    public static Permission For(UserRole role) => role switch
+    {
+        UserRole.Admin => All,
+        UserRole.Accountant => Permission.View | Permission.ManageInvoices | Permission.ManageParties |
+            Permission.ManageProducts | Permission.ManageCheques | Permission.ManageInstallments |
+            Permission.ManageTreasury | Permission.ManageAccounting | Permission.ViewReports |
+            Permission.ManageInventory | Permission.ManageAssets | Permission.ManagePayroll |
+            Permission.ManageSettings,
+        UserRole.Seller => Permission.View | Permission.ManageInvoices | Permission.ManageParties |
+            Permission.ManageProducts | Permission.ManageCheques,
+        UserRole.Viewer => Permission.View | Permission.ViewReports,
+        _ => Permission.View
+    };
+
+    public static string DisplayName(UserRole role) => role switch
+    {
+        UserRole.Admin => "مدیر سیستم",
+        UserRole.Accountant => "حسابدار",
+        UserRole.Seller => "فروشنده",
+        UserRole.Viewer => "فقط مشاهده",
+        _ => role.ToString()
+    };
+
+    public static string Description(UserRole role) => role switch
+    {
+        UserRole.Admin => "دسترسی کامل به همه بخش‌ها، کاربران، پشتیبان‌گیری و بازیابی",
+        UserRole.Accountant => "عملیات حسابداری، فاکتور، خزانه، انبار، حقوق و گزارش‌ها؛ بدون مدیریت کاربران و بازیابی",
+        UserRole.Seller => "ثبت و پیگیری فاکتور فروش، اشخاص، کالاها و چک‌ها",
+        UserRole.Viewer => "مشاهده اطلاعات و گزارش‌ها بدون امکان تغییر",
+        _ => ""
+    };
+}
+

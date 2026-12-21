@@ -58,12 +58,14 @@ public partial class ChequesView : UserControl, IRefreshablePage
     private Cheque? SelectedCheque => ChequesGrid.SelectedItem as Cheque;
     private async void ContextSettle_Click(object sender, RoutedEventArgs e)
     {
+        if (!AccessControl.Require(Permission.ManageCheques)) return;
         if (SelectedCheque is not { } cheque) return;
         var dialog = new ChequeSettlementWindow(cheque) { Owner = Window.GetWindow(this) };
         if (dialog.ShowDialog() == true) await RefreshAsync();
     }
     private async void ContextBounce_Click(object sender, RoutedEventArgs e)
     {
+        if (!AccessControl.Require(Permission.ManageCheques)) return;
         if (SelectedCheque is not { } cheque) return;
         var prompt = new TextPromptWindow("علت برگشت چک", "علت برگشت را برای پیگیری وارد کنید.", "علت برگشت") { Owner = Window.GetWindow(this) };
         if (prompt.ShowDialog() != true) return;
@@ -75,6 +77,7 @@ public partial class ChequesView : UserControl, IRefreshablePage
     }
     private async void ContextDelete_Click(object sender, RoutedEventArgs e)
     {
+        if (!AccessControl.Require(Permission.ManageCheques)) return;
         if (SelectedCheque is not { } cheque) return;
         if (!UiMessage.Confirm($"چک {cheque.Number} حذف شود؟")) return;
         var result = await AppServices.Cheques.DeleteAsync(cheque.Id);
@@ -82,18 +85,51 @@ public partial class ChequesView : UserControl, IRefreshablePage
         UiMessage.Info("چک حذف شد.");
         await RefreshAsync();
     }
-    private async void ContextRefresh_Click(object sender, RoutedEventArgs e) => await RefreshAsync();    private void Filter_Changed(object sender, SelectionChangedEventArgs e) => ApplyFilter();
+    private async void ContextRefresh_Click(object sender, RoutedEventArgs e) => await RefreshAsync();
+    private void ContextPrint_Click(object sender, RoutedEventArgs e) => PrintSelected();
+    private void Print_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: int id }) return;
+        var cheque = _all.FirstOrDefault(c => c.Id == id);
+        if (cheque is not null) PrintCheque(cheque);
+    }
+    private void PrintSelected()
+    {
+        if (SelectedCheque is not { } cheque) return;
+        PrintCheque(cheque);
+    }
+    private async void PrintCheque(Cheque cheque)
+    {
+        try
+        {
+            var settings = await AppServices.Maintenance.GetSettingsAsync();
+            var doc = ReportDocumentBuilder.ChequeDocument(cheque,
+                companyName: settings.GetValueOrDefault("company_name"),
+                phone: settings.GetValueOrDefault("company_phone"),
+                address: settings.GetValueOrDefault("company_address"),
+                logo: BrandingStore.Load(settings.GetValueOrDefault("company_logo")));
+            new PrintPreviewWindow(doc, FaText.Digits("برگه چک " + cheque.Number)) { Owner = Window.GetWindow(this) }.ShowDialog();
+        }
+        catch (Exception ex)
+        {
+            UiMessage.Error("ساخت برگه چاپ چک ناموفق بود:\n" + ex.Message);
+        }
+    }
+
+    private void Filter_Changed(object sender, SelectionChangedEventArgs e) => ApplyFilter();
 
     private async void Refresh_Click(object sender, RoutedEventArgs e) => await RefreshAsync();
 
     private async void NewManual_Click(object sender, RoutedEventArgs e)
     {
+        if (!AccessControl.Require(Permission.ManageCheques)) return;
         var dialog = new ChequeEditorWindow { Owner = Window.GetWindow(this) };
         if (dialog.ShowDialog() == true) await RefreshAsync();
     }
 
     private async void Clear_Click(object sender, RoutedEventArgs e)
     {
+        if (!AccessControl.Require(Permission.ManageCheques)) return;
         if (sender is not Button { Tag: int id }) return;
         var cheque = _all.FirstOrDefault(c => c.Id == id);
         if (cheque is null) return;
@@ -103,6 +139,7 @@ public partial class ChequesView : UserControl, IRefreshablePage
 
     private async void Bounce_Click(object sender, RoutedEventArgs e)
     {
+        if (!AccessControl.Require(Permission.ManageCheques)) return;
         if (sender is not Button { Tag: int id }) return;
         var cheque = _all.FirstOrDefault(c => c.Id == id);
         if (cheque is null) return;
@@ -124,6 +161,7 @@ public partial class ChequesView : UserControl, IRefreshablePage
 
     private async void Edit_Click(object sender, RoutedEventArgs e)
     {
+        if (!AccessControl.Require(Permission.ManageCheques)) return;
         if (sender is not Button { Tag: int id }) return;
         var dialog = new ChequeEditorWindow(id) { Owner = Window.GetWindow(this) };
         if (dialog.ShowDialog() == true) await RefreshAsync();
@@ -137,6 +175,7 @@ public partial class ChequesView : UserControl, IRefreshablePage
 
     private async void Delete_Click(object sender, RoutedEventArgs e)
     {
+        if (!AccessControl.Require(Permission.ManageCheques)) return;
         if (sender is not Button { Tag: int id }) return;
         var cheque = _all.FirstOrDefault(c => c.Id == id);
         if (cheque is null || !UiMessage.Confirm($"چک {cheque.Number} حذف شود؟")) return;
@@ -152,6 +191,7 @@ public partial class ChequesView : UserControl, IRefreshablePage
 
     private async void Cancel_Click(object sender, RoutedEventArgs e)
     {
+        if (!AccessControl.Require(Permission.ManageCheques)) return;
         if (sender is not Button { Tag: int id }) return;
         var cheque = _all.FirstOrDefault(c => c.Id == id);
         if (cheque is null) return;

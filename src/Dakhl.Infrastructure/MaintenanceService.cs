@@ -8,6 +8,7 @@ public sealed class MaintenanceService : IMaintenanceService
 {
     private static readonly string[] BusinessTables =
     {
+        "recurring_invoice_lines", "recurring_invoices",
         "installments", "installment_plans", "cash_transactions", "invoice_cash_payments",
         "invoice_lines", "cheques", "invoices", "journal_lines", "journal_entries",
         "products", "parties", "banks", "cashboxes", "accounts",
@@ -226,6 +227,7 @@ public sealed class MaintenanceService : IMaintenanceService
 
     public async Task<ServiceResult<string>> RestoreAsync(string backupPath)
     {
+        if (!AccessSession.Can(Permission.BackupRestore)) return ServiceResult<string>.Fail(AccessSession.DeniedMessage);
         if (string.IsNullOrWhiteSpace(backupPath) || !File.Exists(backupPath))
             return ServiceResult<string>.Fail("فایل پشتیبان پیدا نشد.");
         if (string.Equals(Path.GetFullPath(backupPath), Path.GetFullPath(_database.DatabasePath),
@@ -280,6 +282,7 @@ public sealed class MaintenanceService : IMaintenanceService
 
     public async Task<ServiceResult<string>> ResetAllAsync()
     {
+        if (!AccessSession.Can(Permission.BackupRestore)) return ServiceResult<string>.Fail(AccessSession.DeniedMessage);
         string autoBackup;
         try
         {

@@ -20,7 +20,8 @@ public sealed class ChequeService : IChequeService
             WHERE ($direction IS NULL OR ch.direction = $direction)
               AND ($status IS NULL OR ch.status = $status)
               AND ($search = '' OR ch.number LIKE '%' || $search || '%' OR ch.bank_name LIKE '%' || $search || '%'
-                   OR p.name LIKE '%' || $search || '%')
+                   OR p.name LIKE '%' || $search || '%' OR COALESCE(ch.serial,'') LIKE '%' || $search || '%'
+                   OR COALESCE(ch.sayad_id,'') LIKE '%' || $search || '%')
             ORDER BY ch.due_date, ch.id DESC;
             """;
         cmd.Parameters.AddWithValue("$direction", direction is null ? DBNull.Value : (int)direction.Value);
@@ -61,6 +62,7 @@ public sealed class ChequeService : IChequeService
 
     public async Task<ServiceResult<int>> SaveManualAsync(Cheque cheque)
     {
+        if (!AccessSession.Can(Permission.ManageCheques)) return ServiceResult<int>.Fail(AccessSession.DeniedMessage);
         if (string.IsNullOrWhiteSpace(cheque.Number)) return ServiceResult<int>.Fail("شماره چک الزامی است.");
         if (string.IsNullOrWhiteSpace(cheque.BankName)) return ServiceResult<int>.Fail("نام بانک الزامی است.");
         if (cheque.Amount <= 0) return ServiceResult<int>.Fail("مبلغ چک باید بزرگ‌تر از صفر باشد.");
@@ -71,15 +73,16 @@ public sealed class ChequeService : IChequeService
         var cmd = c.CreateCommand();
         cmd.Transaction = tx;
         cmd.CommandText = """
-            INSERT INTO cheques(number, serial, direction, status, party_id, bank_name, account_number,
+            INSERT INTO cheques(number, serial, sayad_id, direction, status, party_id, bank_name, account_number,
                 amount, issue_date, due_date, invoice_id, installment_id, bank_account_id, description,
                 journal_entry_id, settlement_journal_id, created_at, settled_at)
-            VALUES($number, $serial, $direction, 1, $party, $bank, $account, $amount, $issue, $due,
+            VALUES($number, $serial, $sayad, $direction, 1, $party, $bank, $account, $amount, $issue, $due,
                 $invoice, $installment, $bankAccount, $desc, NULL, NULL, $created, NULL);
             SELECT last_insert_rowid();
             """;
         cmd.Parameters.AddWithValue("$number", cheque.Number.Trim());
         cmd.Parameters.AddWithValue("$serial", (object?)cheque.Serial ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("$sayad", string.IsNullOrWhiteSpace(cheque.SayadId) ? DBNull.Value : cheque.SayadId.Trim());
         cmd.Parameters.AddWithValue("$direction", (int)cheque.Direction);
         cmd.Parameters.AddWithValue("$party", cheque.PartyId);
         cmd.Parameters.AddWithValue("$bank", cheque.BankName.Trim());
@@ -110,6 +113,7 @@ public sealed class ChequeService : IChequeService
 
     public async Task<ServiceResult> ClearAsync(int chequeId, int bankAccountId, DateTime date)
     {
+        if (!AccessSession.Can(Permission.ManageCheques)) return ServiceResult.Fail(AccessSession.DeniedMessage);
         await using var c = await _database.OpenAsync();
         await using var tx = (SqliteTransaction)await c.BeginTransactionAsync();
 
@@ -196,6 +200,7 @@ public sealed class ChequeService : IChequeService
 
     public async Task<ServiceResult> BounceAsync(int chequeId, string? reason = null)
     {
+        if (!AccessSession.Can(Permission.ManageCheques)) return ServiceResult.Fail(AccessSession.DeniedMessage);
         await using var c = await _database.OpenAsync();
         await using var tx = (SqliteTransaction)await c.BeginTransactionAsync();
         var cmd = c.CreateCommand();
@@ -220,6 +225,7 @@ public sealed class ChequeService : IChequeService
 
     public async Task<ServiceResult<int>> UpdateManualAsync(Cheque cheque)
     {
+        if (!AccessSession.Can(Permission.ManageCheques)) return ServiceResult<int>.Fail(AccessSession.DeniedMessage);
         if (cheque.Id <= 0) return ServiceResult<int>.Fail("چک یافت نشد.");
         if (string.IsNullOrWhiteSpace(cheque.Number)) return ServiceResult<int>.Fail("شماره چک الزامی است.");
         if (string.IsNullOrWhiteSpace(cheque.BankName)) return ServiceResult<int>.Fail("نام بانک الزامی است.");
@@ -247,12 +253,13 @@ public sealed class ChequeService : IChequeService
         var cmd = c.CreateCommand();
         cmd.Transaction = tx;
         cmd.CommandText = """
-            UPDATE cheques SET number=$number, serial=$serial, direction=$direction, party_id=$party,
+            UPDATE cheques SET number=$number, serial=$serial, sayad_id=$sayad, direction=$direction, party_id=$party,
                 bank_name=$bank, account_number=$account, amount=$amount, issue_date=$issue, due_date=$due,
                 bank_account_id=$bankAccount, description=$desc WHERE id=$id;
             """;
         cmd.Parameters.AddWithValue("$number", cheque.Number.Trim());
         cmd.Parameters.AddWithValue("$serial", (object?)cheque.Serial ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("$sayad", string.IsNullOrWhiteSpace(cheque.SayadId) ? DBNull.Value : cheque.SayadId.Trim());
         cmd.Parameters.AddWithValue("$direction", (int)cheque.Direction);
         cmd.Parameters.AddWithValue("$party", cheque.PartyId);
         cmd.Parameters.AddWithValue("$bank", cheque.BankName.Trim());
@@ -270,6 +277,7 @@ public sealed class ChequeService : IChequeService
 
     public async Task<ServiceResult> DeleteAsync(int chequeId)
     {
+        if (!AccessSession.Can(Permission.ManageCheques)) return ServiceResult.Fail(AccessSession.DeniedMessage);
         await using var c = await _database.OpenAsync();
         var cmd = c.CreateCommand();
         cmd.CommandText = """
@@ -284,6 +292,7 @@ public sealed class ChequeService : IChequeService
 
     public async Task<ServiceResult> CancelAsync(int chequeId)
     {
+        if (!AccessSession.Can(Permission.ManageCheques)) return ServiceResult.Fail(AccessSession.DeniedMessage);
         await using var c = await _database.OpenAsync();
         await using var tx = (SqliteTransaction)await c.BeginTransactionAsync();
         var cmd = c.CreateCommand();

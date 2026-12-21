@@ -3,6 +3,22 @@ using Dakhl.Domain;
 
 namespace Dakhl.Application;
 
+public sealed class BankStatementLine
+{
+    public DateTime Date { get; set; }
+    public decimal Amount { get; set; }
+    public string Description { get; set; } = string.Empty;
+    public string Reference { get; set; } = string.Empty;
+}
+
+public sealed class BankReconcileImportResult
+{
+    public int TotalLines { get; set; }
+    public int MatchedCount { get; set; }
+    public int UnmatchedCount => Math.Max(0, TotalLines - MatchedCount);
+    public List<int> MatchedTransactionIds { get; set; } = new();
+}
+
 public sealed class DashboardData
 {
     public decimal TodaySales { get; set; }
@@ -405,4 +421,30 @@ public sealed class GrossProfitRow
     public decimal Cogs { get; set; }
     public decimal GrossProfit => Revenue - Cogs;
     public decimal MarginPercent => Revenue == 0 ? 0 : Math.Round(GrossProfit * 100m / Revenue, 1);
+}
+
+public sealed class InvoiceProfitReport
+{
+    public DateTime FromDate { get; set; }
+    public DateTime ToDate { get; set; }
+    public List<InvoiceProfitRow> Rows { get; set; } = new();
+    public decimal TotalRevenue => Rows.Sum(x => x.Revenue);
+    public decimal TotalCogs => Rows.Sum(x => x.Cogs);
+    public decimal TotalProfit => Rows.Sum(x => x.GrossProfit);
+    public decimal MarginPercent => TotalRevenue == 0 ? 0 : Math.Round(TotalProfit * 100m / TotalRevenue, 1);
+}
+
+public sealed class InvoiceProfitRow
+{
+    public int InvoiceId { get; set; }
+    public string Number { get; set; } = "";
+    public DateTime InvoiceDate { get; set; }
+    public string PartyName { get; set; } = "";
+    public InvoiceType Type { get; set; }
+    public decimal Revenue { get; set; }
+    public decimal Cogs { get; set; }
+    public decimal GrossProfit => Revenue - Cogs;
+    public decimal MarginPercent => Revenue == 0 ? 0 : Math.Round(GrossProfit * 100m / Revenue, 1);
+    public string TypeName => Type == InvoiceType.SaleReturn ? "برگشت از فروش" : "فروش";
+    public string DateText => FaText.Date(InvoiceDate);
 }

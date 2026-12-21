@@ -25,6 +25,7 @@ public interface IAccountService
     Task<SalesReport> GetSalesReportAsync(DateTime fromDate, DateTime toDate);
     Task<CashFlowReport> GetCashFlowReportAsync(DateTime fromDate, DateTime toDate);
     Task<GrossProfitReport> GetGrossProfitReportAsync(DateTime fromDate, DateTime toDate);
+    Task<InvoiceProfitReport> GetInvoiceProfitReportAsync(DateTime fromDate, DateTime toDate);
     Task<ServiceResult<int>> CloseYearAsync(DateTime asOfDate);
 }
 
@@ -61,9 +62,10 @@ public interface IInvoiceService
 {
     Task<List<Invoice>> GetAllAsync(InvoiceType? type = null, string? search = null);
     Task<Invoice?> GetByIdAsync(int id);
-    Task<string> GetNextNumberAsync(InvoiceType type);
+    Task<string> GetNextNumberAsync(InvoiceType type, bool proforma = false);
     Task<ServiceResult<int>> CreateAsync(Invoice invoice);
     Task<ServiceResult> UpdateAsync(Invoice invoice);
+    Task<ServiceResult<int>> ConvertProformaAsync(int id);
     Task<ServiceResult> CancelAsync(int id);
     Task<ServiceResult> DeleteAsync(int id);
     Task<ServiceResult> UpdateHeaderAsync(int id, DateTime? dueDate, string? description);
@@ -108,8 +110,33 @@ public interface ITreasuryService
     Task<ServiceResult<int>> UpdateManualAsync(CashTransaction transaction);
     Task<ServiceResult> DeleteTransactionAsync(int id);
     Task<ServiceResult> SetTransactionReconciledAsync(int transactionId, bool reconciled);
+    Task<ServiceResult<BankReconcileImportResult>> ImportStatementAsync(int bankId, IReadOnlyList<BankStatementLine> lines);
     Task<ServiceResult> DeleteBankAsync(int id);
     Task<ServiceResult> DeleteCashboxAsync(int id);
+}
+
+public interface IRecurringInvoiceService
+{
+    Task<List<RecurringInvoice>> GetAllAsync();
+    Task<RecurringInvoice?> GetByIdAsync(int id);
+    Task<ServiceResult<int>> CreateFromInvoiceAsync(int invoiceId, int intervalMonths = 1, DateTime? firstDate = null);
+    Task<ServiceResult> SaveAsync(RecurringInvoice template);
+    Task<ServiceResult> SetActiveAsync(int id, bool active);
+    Task<ServiceResult> DeleteAsync(int id);
+    Task<ServiceResult<int>> RunDueAsync(DateTime? asOf = null);
+}
+
+public interface IUserService
+{
+    Task<List<AppUser>> GetAllAsync();
+    Task<List<AppUser>> GetActiveAsync();
+    Task<AppUser?> GetByIdAsync(int id);
+    Task<ServiceResult<int>> SaveAsync(AppUser user, string? newPin = null);
+    Task<ServiceResult> SetPinAsync(int userId, string? newPin);
+    Task<ServiceResult> DeleteAsync(int id);
+    Task<ServiceResult> SetActiveAsync(int id, bool active);
+    Task<ServiceResult<AppUser>> AuthenticateAsync(int userId, string? pin);
+    Task<AppUser> EnsureDefaultAdminAsync();
 }
 
 public interface IDashboardService

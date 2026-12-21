@@ -59,6 +59,7 @@ public sealed class TreasuryService : ITreasuryService
 
     public async Task<ServiceResult<int>> SaveBankAsync(BankAccount bank)
     {
+        if (!AccessSession.Can(Permission.ManageTreasury)) return ServiceResult<int>.Fail(AccessSession.DeniedMessage);
         if (string.IsNullOrWhiteSpace(bank.Name)) return ServiceResult<int>.Fail("عنوان حساب الزامی است.");
         if (string.IsNullOrWhiteSpace(bank.BankName)) return ServiceResult<int>.Fail("نام بانک الزامی است.");
         if (bank.OpeningBalance < 0) return ServiceResult<int>.Fail("مانده اولیه نمی‌تواند منفی باشد.");
@@ -118,6 +119,7 @@ public sealed class TreasuryService : ITreasuryService
 
     public async Task<ServiceResult<int>> SaveCashboxAsync(Cashbox cashbox)
     {
+        if (!AccessSession.Can(Permission.ManageTreasury)) return ServiceResult<int>.Fail(AccessSession.DeniedMessage);
         if (string.IsNullOrWhiteSpace(cashbox.Name)) return ServiceResult<int>.Fail("نام صندوق الزامی است.");
         if (cashbox.OpeningBalance < 0) return ServiceResult<int>.Fail("مانده اولیه نمی‌تواند منفی باشد.");
 
@@ -269,6 +271,7 @@ public sealed class TreasuryService : ITreasuryService
 
     public async Task<ServiceResult<int>> CreateManualAsync(CashTransaction transaction)
     {
+        if (!AccessSession.Can(Permission.ManageTreasury)) return ServiceResult<int>.Fail(AccessSession.DeniedMessage);
         if (transaction.Type is not (CashTransactionType.Receipt or CashTransactionType.Payment))
             return ServiceResult<int>.Fail("نوع تراکنش دستی باید دریافت یا پرداخت باشد.");
         if (transaction.Amount <= 0) return ServiceResult<int>.Fail("مبلغ باید بزرگ‌تر از صفر باشد.");
@@ -367,6 +370,7 @@ public sealed class TreasuryService : ITreasuryService
     public async Task<ServiceResult> CreateTransferAsync(int? fromCashboxId, int? fromBankId,
         int? toCashboxId, int? toBankId, decimal amount, DateTime date, string? description)
     {
+        if (!AccessSession.Can(Permission.ManageTreasury)) return ServiceResult.Fail(AccessSession.DeniedMessage);
         if (amount <= 0) return ServiceResult.Fail("مبلغ انتقال باید بزرگ‌تر از صفر باشد.");
         if (fromCashboxId is null && fromBankId is null) return ServiceResult.Fail("حساب مبدأ را انتخاب کنید.");
         if (toCashboxId is null && toBankId is null) return ServiceResult.Fail("حساب مقصد را انتخاب کنید.");
@@ -403,6 +407,7 @@ public sealed class TreasuryService : ITreasuryService
 
     public async Task<ServiceResult<int>> UpdateManualAsync(CashTransaction transaction)
     {
+        if (!AccessSession.Can(Permission.ManageTreasury)) return ServiceResult<int>.Fail(AccessSession.DeniedMessage);
         if (transaction.Id <= 0) return ServiceResult<int>.Fail("تراکنش یافت نشد.");
         if (transaction.Type is not (CashTransactionType.Receipt or CashTransactionType.Payment))
             return ServiceResult<int>.Fail("فقط دریافت یا پرداخت دستی قابل ویرایش است.");
@@ -500,6 +505,7 @@ public sealed class TreasuryService : ITreasuryService
 
     public async Task<ServiceResult> DeleteTransactionAsync(int id)
     {
+        if (!AccessSession.Can(Permission.ManageTreasury)) return ServiceResult.Fail(AccessSession.DeniedMessage);
         await using var c = await _database.OpenAsync();
         await using var tx = (SqliteTransaction)await c.BeginTransactionAsync();
         var q = c.CreateCommand();
@@ -589,8 +595,100 @@ public sealed class TreasuryService : ITreasuryService
         return ServiceResult.Ok();
     }
 
+    public async Task<ServiceResult<BankReconcileImportResult>> ImportStatementAsync(
+        int bankId, IReadOnlyList<BankStatementLine> lines)
+    {
+        if (!AccessSession.Can(Permission.ManageTreasury))
+            return ServiceResult<BankReconcileImportResult>.Fail(AccessSession.DeniedMessage);
+        if (lines.Count == 0) return ServiceResult<BankReconcileImportResult>.Fail("فایل صورت‌حساب هیچ ردیفی ندارد.");
+
+        await using var c = await _database.OpenAsync();
+        var bankCheck = c.CreateCommand();
+        bankCheck.CommandText = "SELECT COUNT(*) FROM banks WHERE id=$id";
+        bankCheck.Parameters.AddWithValue("$id", bankId);
+        if (Convert.ToInt32(await bankCheck.ExecuteScalarAsync()) == 0)
+            return ServiceResult<BankReconcileImportResult>.Fail("حساب بانکی یافت نشد.");
+
+        var txCmd = c.CreateCommand();
+        txCmd.CommandText = """
+            SELECT id, number, tx_date, type, amount, description, reconciled,
+                   CASE WHEN bank_id = $bank THEN 1 ELSE 0 END AS is_source,
+                   CASE WHEN counter_bank_id = $bank THEN 1 ELSE 0 END AS is_destination
+            FROM cash_transactions
+            WHERE bank_id = $bank OR counter_bank_id = $bank
+            ORDER BY tx_date, id;
+            """;
+        txCmd.Parameters.AddWithValue("$bank", bankId);
+        var candidates = new List<(int Id, DateTime Date, decimal Signed, bool Reconciled, string Description)>();
+        await using (var r = await txCmd.ExecuteReaderAsync())
+        {
+            while (await r.ReadAsync())
+            {
+                var amount = SqliteRead.Money(r, "amount");
+                var type = (CashTransactionType)SqliteRead.Int(r, "type");
+                var isSource = SqliteRead.Int(r, "is_source") == 1;
+                var isDestination = SqliteRead.Int(r, "is_destination") == 1;
+                decimal signed;
+                if (isSource)
+                {
+                    signed = type switch
+                    {
+                        CashTransactionType.Receipt or CashTransactionType.Deposit => amount,
+                        _ => -amount
+                    };
+                }
+                else
+                {
+                    signed = isDestination && type == CashTransactionType.Transfer ? amount : 0m;
+                }
+                candidates.Add((SqliteRead.Int(r, "id"), SqliteRead.Date(r, "tx_date"), signed,
+                    SqliteRead.Int(r, "reconciled") == 1, SqliteRead.Str(r, "description", "")));
+            }
+        }
+
+        var result = new BankReconcileImportResult { TotalLines = lines.Count };
+        var used = new HashSet<int>();
+        var now = SqliteRead.Iso(DateTime.Now);
+        await using var tx = (SqliteTransaction)await c.BeginTransactionAsync();
+        foreach (var line in lines)
+        {
+            var match = candidates
+                .Where(x => !x.Reconciled && !used.Contains(x.Id) &&
+                            Math.Abs(x.Signed - line.Amount) < 0.01m &&
+                            Math.Abs((x.Date.Date - line.Date.Date).TotalDays) <= 3)
+                .OrderBy(x => Math.Abs((x.Date.Date - line.Date.Date).TotalDays))
+                .ThenByDescending(x => ScoreDescription(x.Description, line.Description + " " + line.Reference))
+                .FirstOrDefault();
+            if (match.Id == 0) continue;
+
+            var upd = c.CreateCommand();
+            upd.Transaction = tx;
+            upd.CommandText = "UPDATE cash_transactions SET reconciled=1, reconciled_at=$at WHERE id=$id;";
+            upd.Parameters.AddWithValue("$at", now);
+            upd.Parameters.AddWithValue("$id", match.Id);
+            await upd.ExecuteNonQueryAsync();
+            used.Add(match.Id);
+            result.MatchedTransactionIds.Add(match.Id);
+            result.MatchedCount++;
+        }
+        await tx.CommitAsync();
+        return ServiceResult<BankReconcileImportResult>.Ok(result);
+    }
+
+    private static int ScoreDescription(string transactionDescription, string statementText)
+    {
+        if (string.IsNullOrWhiteSpace(statementText)) return 0;
+        var text = FaText.NormalizeDigits(statementText).ToLowerInvariant();
+        var desc = FaText.NormalizeDigits(transactionDescription).ToLowerInvariant();
+        if (desc.Length == 0) return 0;
+        if (text.Contains(desc)) return 3;
+        var words = desc.Split(' ', StringSplitOptions.RemoveEmptyEntries).Where(w => w.Length >= 3).Take(4);
+        return words.Count(w => text.Contains(w));
+    }
+
     public async Task<ServiceResult> SetTransactionReconciledAsync(int transactionId, bool reconciled)
     {
+        if (!AccessSession.Can(Permission.ManageTreasury)) return ServiceResult.Fail(AccessSession.DeniedMessage);
         await using var c = await _database.OpenAsync();
         var cmd = c.CreateCommand();
         cmd.CommandText = "UPDATE cash_transactions SET reconciled=$r, reconciled_at=$at WHERE id=$id;";
@@ -603,6 +701,7 @@ public sealed class TreasuryService : ITreasuryService
     }
     public async Task<ServiceResult> DeleteBankAsync(int id)
     {
+        if (!AccessSession.Can(Permission.ManageTreasury)) return ServiceResult.Fail(AccessSession.DeniedMessage);
         await using var c = await _database.OpenAsync();
         var cmd = c.CreateCommand();
         cmd.CommandText = """
@@ -641,6 +740,7 @@ public sealed class TreasuryService : ITreasuryService
 
     public async Task<ServiceResult> DeleteCashboxAsync(int id)
     {
+        if (!AccessSession.Can(Permission.ManageTreasury)) return ServiceResult.Fail(AccessSession.DeniedMessage);
         await using var c = await _database.OpenAsync();
         var cmd = c.CreateCommand();
         cmd.CommandText = "SELECT gl_account_id FROM cashboxes WHERE id=$id";
@@ -677,6 +777,7 @@ public sealed class TreasuryService : ITreasuryService
     public async Task<ServiceResult> CreateExpenseAsync(int expenseAccountId, int? cashboxId, int? bankId,
         decimal amount, DateTime date, string description)
     {
+        if (!AccessSession.Can(Permission.ManageTreasury)) return ServiceResult.Fail(AccessSession.DeniedMessage);
         if (amount <= 0) return ServiceResult.Fail("مبلغ هزینه باید بزرگ‌تر از صفر باشد.");
         if (expenseAccountId <= 0) return ServiceResult.Fail("حساب هزینه را انتخاب کنید.");
         if (string.IsNullOrWhiteSpace(description)) return ServiceResult.Fail("شرح هزینه الزامی است.");

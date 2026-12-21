@@ -53,6 +53,7 @@ public partial class ChequeEditorWindow : Window
                 DirectionCombo.SelectedIndex = cheque.Direction == ChequeDirection.Received ? 0 : 1;
                 NumberBox.Text = FaText.Digits(cheque.Number);
                 SerialBox.Text = FaText.Digits(cheque.Serial ?? "");
+                SayadIdBox.Text = FaText.Digits(cheque.SayadId ?? "");
                 PartyCombo.SelectedValue = cheque.PartyId;
                 BankNameBox.Text = FaText.Digits(cheque.BankName);
                 AccountNumberBox.Text = FaText.Digits(cheque.AccountNumber ?? "");
@@ -106,6 +107,7 @@ public partial class ChequeEditorWindow : Window
                 Id = _chequeId,
                 Number = FaText.NormalizeDigits(NumberBox.Text).Trim(),
                 Serial = string.IsNullOrWhiteSpace(SerialBox.Text) ? null : FaText.NormalizeDigits(SerialBox.Text).Trim(),
+                SayadId = string.IsNullOrWhiteSpace(SayadIdBox.Text) ? null : FaText.NormalizeDigits(SayadIdBox.Text).Trim(),
                 Direction = ReadDirection(),
                 Status = ChequeStatus.Pending,
                 PartyId = partyId,

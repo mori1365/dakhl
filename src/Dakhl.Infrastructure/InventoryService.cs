@@ -108,6 +108,7 @@ public sealed class InventoryService : IInventoryService
     public async Task<ServiceResult> AdjustAsync(int productId, decimal countedQuantity,
         DateTime date, string? reason)
     {
+        if (!AccessSession.Can(Permission.ManageInventory)) return ServiceResult.Fail(AccessSession.DeniedMessage);
         if (productId <= 0) return ServiceResult.Fail("کالا را انتخاب کنید.");
         if (countedQuantity < 0) return ServiceResult.Fail("موجودی شمارش‌شده نمی‌تواند منفی باشد.");
 

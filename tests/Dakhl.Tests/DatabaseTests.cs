@@ -30,7 +30,7 @@ public sealed class DatabaseTests
         Assert.Equal(1, await CountAsync(connection, "cashboxes"));
         Assert.Equal(0m, Money.FromScalar(await ScalarAsync(connection, "SELECT opening_balance FROM cashboxes LIMIT 1")));
 
-        Assert.Equal(9, await MigrationCountAsync(connection));
+        Assert.Equal(11, await MigrationCountAsync(connection));
         Assert.Equal("TEXT", await ColumnTypeAsync(connection, "banks", "bank_code"));
         Assert.Equal("REAL", await ColumnTypeAsync(connection, "products", "stock_quantity"));
         Assert.Equal("INTEGER", await ColumnTypeAsync(connection, "products", "average_cost"));

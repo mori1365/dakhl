@@ -33,6 +33,8 @@ public static class AppServices
     public static IFixedAssetService FixedAssets => _services.Get<IFixedAssetService>();
     public static IPayrollService Payroll => _services.Get<IPayrollService>();
     public static IInventoryService Inventory => _services.Get<IInventoryService>();
+    public static IRecurringInvoiceService Recurring => _services.Get<IRecurringInvoiceService>();
+    public static IUserService Users => _services.Get<IUserService>();
     public static ISyncService Sync => _services.Get<ISyncService>();
 
     public static string DatabasePath => Database.DatabasePath;
@@ -65,6 +67,8 @@ public static class AppServices
         services.AddSingleton<IFixedAssetService, FixedAssetService>();
         services.AddSingleton<IPayrollService, PayrollService>();
         services.AddSingleton<IInventoryService, InventoryService>();
+        services.AddSingleton<IRecurringInvoiceService, RecurringInvoiceService>();
+        services.AddSingleton<IUserService, UserService>();
         services.AddSingleton<ISyncSecretStore>(new FileSyncSecretStore());
         services.AddSingleton<ISyncService, GitHubSyncService>();
         services.AddSingleton<DemoDataSeeder>();

@@ -18,6 +18,7 @@ public partial class InvoiceEditorWindow : Window
     private readonly int _invoiceId;
     private readonly InvoiceType _initialType = InvoiceType.Sale;
     private readonly bool _editMode;
+    private readonly bool _proforma;
     private Invoice? _existing;
     private InvoiceType _invoiceType = InvoiceType.Sale;
 
@@ -30,7 +31,7 @@ public partial class InvoiceEditorWindow : Window
     public ObservableCollection<ChequePaymentDraft> ChequePayments { get; } = new();
     public ObservableCollection<InstallmentPaymentDraft> InstallmentPayments { get; } = new();
 
-    public InvoiceEditorWindow(int invoiceId = 0, InvoiceType initialType = InvoiceType.Sale, bool editMode = false)
+    public InvoiceEditorWindow(int invoiceId = 0, InvoiceType initialType = InvoiceType.Sale, bool editMode = false, bool proforma = false)
     {
         InitializeComponent();
         // Keep the dialog inside the visible work area on smaller / scaled screens.
@@ -40,6 +41,7 @@ public partial class InvoiceEditorWindow : Window
         _invoiceId = invoiceId;
         _initialType = initialType;
         _editMode = editMode && invoiceId > 0;
+        _proforma = proforma && invoiceId == 0;
         DataContext = this;
         LinesList.ItemsSource = Lines;
         CashPaymentsList.ItemsSource = CashPayments;
@@ -96,6 +98,24 @@ public partial class InvoiceEditorWindow : Window
 
     private async Task PrepareNewAsync()
     {
+        if (_proforma)
+        {
+            _invoiceType = InvoiceType.Sale;
+            SelectComboByTag(TypeCombo, (int)InvoiceType.Sale);
+            TypeCombo.IsEnabled = false;
+            SelectComboByTag(PaymentCombo, (int)PaymentType.Credit);
+            PaymentCombo.IsEnabled = false;
+            HeaderTitle.Text = "صدور پیش‌فاکتور";
+            HeaderSubtitle.Text = "پیش‌فاکتور سند حسابداری و خروج انبار ایجاد نمی‌کند و بعداً به فاکتور قطعی تبدیل می‌شود";
+            NumberBox.Text = FaText.Digits(await AppServices.Invoices.GetNextNumberAsync(_invoiceType, proforma: true));
+            await LoadPartiesAsync();
+            await LoadAccountsAsync();
+            AddLine();
+            RecalcTotals();
+            UpdatePanels();
+            return;
+        }
+
         _invoiceType = _initialType;
         SelectComboByTag(TypeCombo, (int)_invoiceType);
         HeaderTitle.Text = InvoiceTitle(_invoiceType);
@@ -160,6 +180,7 @@ public partial class InvoiceEditorWindow : Window
                 Id = row.Id,
                 Number = FaText.Digits(row.Number),
                 Serial = FaText.Digits(row.Serial ?? ""),
+                SayadId = FaText.Digits(row.SayadId ?? ""),
                 BankName = FaText.Digits(row.BankName),
                 AccountNumber = FaText.Digits(row.AccountNumber ?? ""),
                 AmountText = UiFormat.Money(row.Amount),
@@ -197,7 +218,7 @@ public partial class InvoiceEditorWindow : Window
         }
         if (Lines.Count == 0) AddLine();
 
-        HeaderTitle.Text = FaText.Digits($"فاکتور {invoice.TypeName} — {invoice.Number}");
+        HeaderTitle.Text = FaText.Digits($"{(invoice.Status == InvoiceStatus.Proforma ? "پیش‌فاکتور" : "فاکتور")} {invoice.TypeName} — {invoice.Number}");
         HeaderSubtitle.Text = FaText.Digits($"{invoice.PartyNameOrWalkIn} · {UiFormat.DateLong(invoice.InvoiceDate)} · {invoice.PaymentTypeName}");
         ModeBadge.Visibility = Visibility.Visible;
         PrintButton.Visibility = Visibility.Visible;
@@ -226,10 +247,26 @@ public partial class InvoiceEditorWindow : Window
             CloseButton.Visibility = Visibility.Visible;
             if (invoice.Status != InvoiceStatus.Cancelled && invoice.PaidAmount <= 0.009m)
                 CancelInvoiceButton.Visibility = Visibility.Visible;
-            if (invoice.Status == InvoiceStatus.Cancelled)
+            if (invoice.Status == InvoiceStatus.Proforma)
+            {
+                ConvertProformaButton.Visibility = Visibility.Visible;
+                ModeBadge.Background = (System.Windows.Media.Brush)FindResource("InfoSoftBrush");
+                ModeBadge.Child = new TextBlock { Text = "پیش‌فاکتور", FontSize = 9.5, Foreground = (System.Windows.Media.Brush)FindResource("InfoBrush") };
+            }
+            else if (invoice.Status == InvoiceStatus.Converted)
+            {
+                ModeBadge.Background = (System.Windows.Media.Brush)FindResource("SuccessSoftBrush");
+                ModeBadge.Child = new TextBlock { Text = "تبدیل به فاکتور", FontSize = 9.5, Foreground = (System.Windows.Media.Brush)FindResource("SuccessBrush") };
+            }
+            else if (invoice.Status == InvoiceStatus.Cancelled)
             {
                 ModeBadge.Background = (System.Windows.Media.Brush)FindResource("DangerSoftBrush");
                 ModeBadge.Child = new TextBlock { Text = "لغو شده", FontSize = 9.5, Foreground = (System.Windows.Media.Brush)FindResource("DangerBrush") };
+            }
+            else
+            {
+                ModeBadge.Background = (System.Windows.Media.Brush)FindResource("WarningSoftBrush");
+                ModeBadge.Child = new TextBlock { Text = "قابل مشاهده — ثبت شده", FontSize = 9.5, Foreground = (System.Windows.Media.Brush)FindResource("WarningBrush") };
             }
         }
         RecalcTotals();
@@ -276,7 +313,9 @@ public partial class InvoiceEditorWindow : Window
 
         DownPaymentField.Visibility = payment == PaymentType.Installment ? Visibility.Visible : Visibility.Collapsed;
         DownPaymentAccountField.Visibility = payment == PaymentType.Installment ? Visibility.Visible : Visibility.Collapsed;
-        PaymentHintText.Text = payment switch
+        PaymentHintText.Text = _proforma
+            ? "پیش‌فاکتور سند حسابداری، پرداخت یا خروج انبار ایجاد نمی‌کند؛ بعداً می‌توانید آن را به فاکتور قطعی تبدیل کنید"
+            : payment switch
         {
             PaymentType.Cash => "مبلغ فاکتور می‌تواند از چند کارت یا چند صندوق/حساب به‌صورت ردیف‌های مستقل پرداخت شود",
             PaymentType.Cheque => "برای هر چک یک ردیف مستقل با شماره، بانک، مبلغ و سررسید ثبت کنید",
@@ -285,13 +324,14 @@ public partial class InvoiceEditorWindow : Window
             PaymentType.Credit => "کل مبلغ به‌صورت نسیه ثبت می‌شود و بعداً از خزانه تسویه می‌شود",
             _ => ""
         };
-        if (_invoiceId == 0 && !credit) EnsurePaymentRows(payment);
+        if (_invoiceId == 0 && !credit && !_proforma) EnsurePaymentRows(payment);
         RecalcTotals();
     }
 
     private async void TypeCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (!IsLoaded) return;
+        if (_proforma && _invoiceId == 0) { _invoiceType = InvoiceType.Sale; return; }
         _invoiceType = TypeCombo.SelectedItem is ComboBoxItem { Tag: string tag } && int.TryParse(tag, out var t)
             ? (InvoiceType)t : InvoiceType.Sale;
         await LoadAccountsAsync();
@@ -664,7 +704,8 @@ public partial class InvoiceEditorWindow : Window
                 PartyId = partyId,
                 Description = string.IsNullOrWhiteSpace(DescriptionBox.Text) ? null : FaText.NormalizeDigits(DescriptionBox.Text).Trim(),
                 PaymentType = PaymentCombo.SelectedItem is ComboBoxItem { Tag: string tag } && int.TryParse(tag, out var p)
-                    ? (PaymentType)p : PaymentType.Cash
+                    ? (PaymentType)p : PaymentType.Cash,
+                Status = _proforma ? InvoiceStatus.Proforma : InvoiceStatus.Posted
             };
 
             foreach (var draft in Lines)
@@ -710,6 +751,7 @@ public partial class InvoiceEditorWindow : Window
                 {
                     Number = FaText.NormalizeDigits(row.Number).Trim(),
                     Serial = string.IsNullOrWhiteSpace(row.Serial) ? null : FaText.NormalizeDigits(row.Serial).Trim(),
+                    SayadId = string.IsNullOrWhiteSpace(row.SayadId) ? null : FaText.NormalizeDigits(row.SayadId).Trim(),
                     BankName = FaText.NormalizeDigits(row.BankName).Trim(),
                     AccountNumber = string.IsNullOrWhiteSpace(row.AccountNumber) ? null : FaText.NormalizeDigits(row.AccountNumber).Trim(),
                     Amount = amount,
@@ -779,6 +821,15 @@ public partial class InvoiceEditorWindow : Window
     private async void CancelInvoice_Click(object sender, RoutedEventArgs e)
     {
         if (_existing is null) return;
+        if (_existing.Status == InvoiceStatus.Proforma)
+        {
+            if (!UiMessage.Confirm($"پیش‌فاکتور {_existing.Number} لغو شود؟")) return;
+            var cancel = await AppServices.Invoices.CancelAsync(_existing.Id);
+            if (!cancel.Success) { UiMessage.Error(cancel.Error ?? "لغو پیش‌فاکتور انجام نشد."); return; }
+            UiMessage.Info("پیش‌فاکتور لغو شد.");
+            DialogResult = true;
+            return;
+        }
         if (!UiMessage.Confirm($"فاکتور {_existing.Number} لغو شود؟ سند برگشتی به‌صورت خودکار ثبت می‌شود.")) return;
         var result = await AppServices.Invoices.CancelAsync(_existing.Id);
         if (!result.Success)
@@ -787,6 +838,23 @@ public partial class InvoiceEditorWindow : Window
             return;
         }
         UiMessage.Info("فاکتور با موفقیت لغو شد.");
+        DialogResult = true;
+    }
+
+    private async void ConvertProforma_Click(object sender, RoutedEventArgs e)
+    {
+        if (_existing is null || _existing.Status != InvoiceStatus.Proforma) return;
+        if (!UiMessage.Confirm($"پیش‌فاکتور {_existing.Number} به فاکتور فروش قطعی (نسیه) تبدیل شود؟\nسند حسابداری، موجودی و مطالبات به‌صورت خودکار ثبت می‌شوند.")) return;
+        var result = await AppServices.Invoices.ConvertProformaAsync(_existing.Id);
+        if (!result.Success)
+        {
+            UiMessage.Error(result.Error ?? "تبدیل پیش‌فاکتور ناموفق بود.");
+            return;
+        }
+        var created = await AppServices.Invoices.GetByIdAsync(result.Value);
+        UiMessage.Info($"پیش‌فاکتور به فاکتور شماره {created?.Number ?? result.Value.ToString()} تبدیل شد.");
+        await AppServices.Audit.LogAsync("تبدیل", "invoice", result.Value,
+            $"تبدیل پیش‌فاکتور {_existing.Number} به فاکتور {created?.Number}");
         DialogResult = true;
     }
 
@@ -905,6 +973,7 @@ public sealed class ChequePaymentDraft : INotifyPropertyChanged
 {
     private string _number = "";
     private string _serial = "";
+    private string _sayadId = "";
     private string _bankName = "";
     private string _accountNumber = "";
     private string _amountText = "۰";
@@ -914,6 +983,7 @@ public sealed class ChequePaymentDraft : INotifyPropertyChanged
     public int? Id { get; set; }
     public string Number { get => _number; set { _number = value; OnPropertyChanged(); } }
     public string Serial { get => _serial; set { _serial = value; OnPropertyChanged(); } }
+    public string SayadId { get => _sayadId; set { _sayadId = value; OnPropertyChanged(); } }
     public string BankName { get => _bankName; set { _bankName = value; OnPropertyChanged(); } }
     public string AccountNumber { get => _accountNumber; set { _accountNumber = value; OnPropertyChanged(); } }
     public string AmountText { get => _amountText; set { _amountText = value; OnPropertyChanged(); } }
