@@ -21,11 +21,16 @@
             <Border Grid.Row="0" Background="{DynamicResource SurfaceBrush}" CornerRadius="16,16,0,0" Padding="24,17"
                     MouseLeftButtonDown="Header_MouseLeftButtonDown">
                 <Grid>
-                    <StackPanel HorizontalAlignment="Right">
-                        <TextBlock x:Name="HeaderTitle" Text="صورت‌حساب شخص" FontSize="18" FontWeight="Bold"/>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" HorizontalAlignment="Right">
+                        <TextBlock x:Name="HeaderTitle" Text="صورت‌حساب شخص" FontSize="18" FontWeight="Bold"
+                                   TextTrimming="CharacterEllipsis"/>
                         <TextBlock x:Name="HeaderSubtitle" Style="{StaticResource MutedText}" Margin="0,4,0,0"/>
                     </StackPanel>
-                    <Button Style="{StaticResource WindowCloseButton}" Content="✕" HorizontalAlignment="Left"
+                    <Button Grid.Column="1" Style="{StaticResource WindowCloseButton}" Content="✕" HorizontalAlignment="Left"
                             Click="Close_Click"/>
                 </Grid>
             </Border>
@@ -156,9 +161,14 @@
             <Border Grid.Row="3" Background="{DynamicResource SurfaceBrush}" CornerRadius="0,0,16,16" Padding="24,13"
                     BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0">
                 <Grid>
-                    <TextBlock Text="مانده مثبت به معنای بدهکار بودن شخص به شماست" Style="{StaticResource MutedText}"
-                               VerticalAlignment="Center"/>
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="مانده مثبت به معنای بدهکار بودن شخص به شماست"
+                               Style="{StaticResource MutedText}" VerticalAlignment="Center"
+                               TextWrapping="Wrap" Margin="0,0,12,0"/>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                         <Button Style="{StaticResource SecondaryButton}" Content="بستن" Width="94" Click="Close_Click"
                                 Margin="0,0,8,0"/>
                         <Button Style="{StaticResource PrimaryButton}" Width="124" Click="Print_Click">

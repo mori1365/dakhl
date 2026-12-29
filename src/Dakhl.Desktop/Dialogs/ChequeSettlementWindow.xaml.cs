@@ -22,6 +22,8 @@ public partial class ChequeSettlementWindow : Window
         BankText.Text = FaText.Digits(cheque.BankName);
         DueDateText.Text = UiFormat.Date(cheque.DueDate);
         DatePicker.SelectedDate = DateTime.Today;
+        SettleAmountBox.Text = UiFormat.Money(cheque.RemainingAmount > 0 ? cheque.RemainingAmount : cheque.Amount);
+        RemainingHintText.Text = $"مانده قابل وصول: {UiFormat.MoneyWithUnit(cheque.RemainingAmount > 0 ? cheque.RemainingAmount : cheque.Amount)}";
         WarningText.Text = cheque.Direction == ChequeDirection.Received
             ? "با تایید وصول، مبلغ چک به حساب بانکی انتخاب‌شده بستانکار و حساب چک‌های دریافتنی تسویه می‌شود."
             : "با تایید وصول، مبلغ چک از حساب بانکی انتخاب‌شده پرداخت و حساب چک‌های پرداختنی تسویه می‌شود.";
@@ -77,7 +79,8 @@ public partial class ChequeSettlementWindow : Window
         try
         {
             var bankId = int.Parse(key[5..], CultureInfo.InvariantCulture);
-            var result = await AppServices.Cheques.ClearAsync(_cheque.Id, bankId, date);
+            var amount = UiFormat.ParseAmount(SettleAmountBox.Text);
+            var result = await AppServices.Cheques.ClearAsync(_cheque.Id, bankId, date, amount);
             if (!result.Success)
             {
                 UiMessage.Error(result.Error ?? "ثبت وصول چک انجام نشد.");

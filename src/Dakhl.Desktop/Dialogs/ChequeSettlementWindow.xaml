@@ -19,11 +19,16 @@
             <Border Grid.Row="0" Background="{DynamicResource SurfaceBrush}" CornerRadius="16,16,0,0" Padding="22,15"
                     MouseLeftButtonDown="Header_MouseLeftButtonDown">
                 <Grid>
-                    <StackPanel>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
                         <TextBlock Text="وصول چک" FontSize="17" FontWeight="Bold"/>
-                        <TextBlock x:Name="HeaderSubtitle" Text="" Style="{StaticResource MutedText}" Margin="0,4,0,0"/>
+                        <TextBlock x:Name="HeaderSubtitle" Text="" Style="{StaticResource MutedText}" Margin="0,4,0,0"
+                                   TextTrimming="CharacterEllipsis"/>
                     </StackPanel>
-                    <Button Style="{StaticResource WindowCloseButton}" Content="✕" HorizontalAlignment="Left"
+                    <Button Grid.Column="1" Style="{StaticResource WindowCloseButton}" Content="✕" HorizontalAlignment="Left"
                             Click="Close_Click"/>
                 </Grid>
             </Border>
@@ -82,6 +87,11 @@
                             <StackPanel Margin="0,13,0,0">
                                 <TextBlock Text="تاریخ وصول *" Style="{StaticResource FieldLabel}"/>
                                 <controls:PersianDatePicker x:Name="DatePicker"/>
+                            </StackPanel>
+                            <StackPanel Margin="0,13,0,0">
+                                <TextBlock Text="مبلغ وصول (ریال) *" Style="{StaticResource FieldLabel}"/>
+                                <TextBox x:Name="SettleAmountBox" Height="40" Style="{StaticResource InputBox}"/>
+                                <TextBlock x:Name="RemainingHintText" Style="{StaticResource MutedText}" Margin="0,4,0,0"/>
                             </StackPanel>
                             <Border x:Name="WarningPanel" Background="{DynamicResource WarningSoftBrush}" CornerRadius="9"
                                     Padding="12,8" Margin="0,14,0,0">

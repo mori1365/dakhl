@@ -70,6 +70,32 @@ public partial class PayrollView : UserControl, IRefreshablePage
 
     private async void Refresh_Click(object sender, RoutedEventArgs e) => await RefreshAsync();
 
+    private void PrintSlip_Click(object sender, RoutedEventArgs e)
+    {
+        var entry = SelectedPayroll ?? PayrollGrid.SelectedItem as PayrollEntry;
+        if (entry is null)
+        {
+            UiMessage.Info("یک ردیف حقوق را انتخاب کنید.");
+            return;
+        }
+        var doc = ReportDocumentBuilder.PayrollSlip(entry);
+        new PrintPreviewWindow(doc, $"فیش حقوقی {entry.PartyName}").ShowDialog();
+    }
+
+    private void InsuranceReport_Click(object sender, RoutedEventArgs e)
+    {
+        var items = (PayrollGrid.ItemsSource as IEnumerable<PayrollEntry>)?.ToList() ?? _all;
+        if (items.Count == 0)
+        {
+            UiMessage.Info("داده‌ای برای گزارش وجود ندارد.");
+            return;
+        }
+        var from = FromPicker.SelectedDate;
+        var to = ToPicker.SelectedDate;
+        var doc = ReportDocumentBuilder.PayrollInsuranceReport(items, from, to);
+        new PrintPreviewWindow(doc, "گزارش بیمه حقوق و دستمزد").ShowDialog();
+    }
+
     private async void New_Click(object sender, RoutedEventArgs e)
     {
         var dialog = new PayrollEditorWindow { Owner = Window.GetWindow(this) };

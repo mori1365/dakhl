@@ -22,17 +22,18 @@
                     <TextBlock Text="کالا / خدمت جدید" Margin="7,0,0,0" VerticalAlignment="Center"/>
                 </StackPanel>
             </Button>
-            <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,0,12,0">
-                <controls:SearchBox x:Name="Search" Width="270" Placeholder="جستجوی نام، کد، دسته یا بارکد..." Margin="0,0,8,0"
+            <WrapPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Left" Margin="12,0,12,0"
+                       VerticalAlignment="Center">
+                <controls:SearchBox x:Name="Search" Width="270" Placeholder="جستجوی نام، کد، دسته یا بارکد..." Margin="0,0,8,4"
                                     TextChanged="Search_TextChanged"/>
-                <ComboBox x:Name="TypeFilter" Width="155" SelectionChanged="Filter_Changed">
+                <ComboBox x:Name="TypeFilter" Width="155" Margin="0,0,0,4" SelectionChanged="Filter_Changed">
                     <ComboBoxItem Content="فعال‌ها" Tag="all" IsSelected="True"/>
                     <ComboBoxItem Content="کالاها" Tag="goods"/>
                     <ComboBoxItem Content="خدمات" Tag="services"/>
                     <ComboBoxItem Content="غیرفعال‌ها" Tag="inactive"/>
                     <ComboBoxItem Content="همه" Tag="everything"/>
                 </ComboBox>
-            </StackPanel>
+            </WrapPanel>
             <Button Grid.Column="2" Style="{StaticResource GhostButton}" VerticalAlignment="Center"
                     Click="Import_Click" Content="ورود CSV" ToolTip="ورود گروهی کالاها از فایل CSV"/>
         </Grid>

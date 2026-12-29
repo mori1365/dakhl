@@ -4,7 +4,7 @@ namespace Dakhl.Infrastructure;
 
 public sealed class DatabaseInitializer : IDatabaseInitializer
 {
-    private const int CurrentSchemaVersion = 11;
+    private const int CurrentSchemaVersion = 14;
 
     private static readonly Dictionary<string, string[]> MoneyColumns = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -24,8 +24,8 @@ public sealed class DatabaseInitializer : IDatabaseInitializer
         ["installment_plans"] = ["total_amount", "down_payment", "financed_amount"],
         ["installments"] = ["amount", "paid_amount"],
         ["cash_transactions"] = ["amount"],
-        ["fixed_assets"] = ["cost", "salvage_value", "accumulated_depreciation"],
-        ["payroll_entries"] = ["base_salary", "allowances", "deductions"],
+        ["fixed_assets"] = ["cost", "salvage_value", "accumulated_depreciation", "disposal_amount"],
+        ["payroll_entries"] = ["base_salary", "allowances", "overtime", "insurance", "tax", "deductions"],
         ["inventory_movements"] = ["unit_cost", "total_cost"]
     };
 
@@ -98,6 +98,8 @@ public sealed class DatabaseInitializer : IDatabaseInitializer
         await EnsureColumnAsync(connection, "invoices", "installment_amount", "INTEGER NOT NULL DEFAULT 0");
         await EnsureColumnAsync(connection, "cheques", "deposit_bank_account_id", "INTEGER NULL");
         await EnsureColumnAsync(connection, "cheques", "settlement_journal_id", "INTEGER NULL");
+        await EnsureColumnAsync(connection, "cheques", "is_guarantee", "INTEGER NOT NULL DEFAULT 0");
+        await EnsureColumnAsync(connection, "cheques", "settled_amount", "INTEGER NOT NULL DEFAULT 0");
         await EnsureColumnAsync(connection, "cheques", "sayad_id", "TEXT NULL");
         await EnsureColumnAsync(connection, "invoices", "converted_invoice_id", "INTEGER NULL");
         await EnsureColumnAsync(connection, "invoices", "deposit_bank_account_id", "INTEGER NULL");
@@ -108,14 +110,50 @@ public sealed class DatabaseInitializer : IDatabaseInitializer
         await EnsureColumnAsync(connection, "banks", "bank_code", "TEXT NULL");
         await EnsureColumnAsync(connection, "cash_transactions", "reconciled", "INTEGER NOT NULL DEFAULT 0");
         await EnsureColumnAsync(connection, "cash_transactions", "reconciled_at", "TEXT NULL");
+        await EnsureColumnAsync(connection, "inventory_movements", "warehouse_id", "INTEGER NULL");
+        await EnsureColumnAsync(connection, "inventory_movements", "serial_number", "TEXT NULL");
+        await EnsureColumnAsync(connection, "inventory_movements", "expiry_date", "TEXT NULL");
+        await EnsureColumnAsync(connection, "inventory_movements", "remaining_quantity", "REAL NOT NULL DEFAULT 0");
+        await EnsureColumnAsync(connection, "fixed_assets", "depreciation_method", "INTEGER NOT NULL DEFAULT 0");
+        await EnsureColumnAsync(connection, "fixed_assets", "disposal_date", "TEXT NULL");
+        await EnsureColumnAsync(connection, "fixed_assets", "disposal_amount", "INTEGER NOT NULL DEFAULT 0");
+        await EnsureColumnAsync(connection, "fixed_assets", "disposal_journal_id", "INTEGER NULL");
+        await EnsureColumnAsync(connection, "payroll_entries", "overtime", "INTEGER NOT NULL DEFAULT 0");
+        await EnsureColumnAsync(connection, "payroll_entries", "insurance", "INTEGER NOT NULL DEFAULT 0");
+        await EnsureColumnAsync(connection, "payroll_entries", "tax", "INTEGER NOT NULL DEFAULT 0");
+        await EnsureColumnAsync(connection, "payroll_entries", "leave_days", "REAL NOT NULL DEFAULT 0");
         await ExecuteAsync(connection, "CREATE INDEX IF NOT EXISTS ix_cash_tx_reconciled ON cash_transactions(reconciled, tx_date);");
         await ExecuteAsync(connection, "UPDATE products SET track_inventory=0 WHERE is_service=1;");
+
+        await ExecuteAsync(connection, """
+            CREATE TABLE IF NOT EXISTS purchase_orders(
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                number TEXT NOT NULL UNIQUE,
+                order_date TEXT NOT NULL,
+                expected_date TEXT NULL,
+                party_id INTEGER NULL REFERENCES parties(id),
+                status INTEGER NOT NULL DEFAULT 0,
+                description TEXT NULL,
+                created_at TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS purchase_order_lines(
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                purchase_order_id INTEGER NOT NULL REFERENCES purchase_orders(id) ON DELETE CASCADE,
+                product_id INTEGER NULL REFERENCES products(id),
+                description TEXT NOT NULL DEFAULT '',
+                quantity REAL NOT NULL DEFAULT 1,
+                unit_price INTEGER NOT NULL DEFAULT 0
+            );
+            CREATE INDEX IF NOT EXISTS ix_po_lines_po ON purchase_order_lines(purchase_order_id);
+            """);
         await BackfillBankCodesAsync(connection);
         await MakeInstallmentPlanInvoiceNullableAsync(connection);
 
         // Version 2: monetary columns moved from REAL (Rial) to INTEGER (Rial x 100).
         if (await NeedsMoneyMigrationAsync(connection))
             await MigrateMoneyToIntegerAsync(connection);
+
+        await EnsureWarehousesAsync(connection);
 
         // Version 3: generated entries keep party links only on control accounts,
         // so customer/supplier statements and balances are not inflated by the
@@ -126,6 +164,76 @@ public sealed class DatabaseInitializer : IDatabaseInitializer
         for (var version = 1; version <= CurrentSchemaVersion; version++)
             await RecordMigrationAsync(connection, version);
         await ExecuteAsync(connection, $"PRAGMA user_version = {CurrentSchemaVersion};");
+    }
+
+    private static async Task EnsureWarehousesAsync(SqliteConnection connection)
+    {
+        await ExecuteAsync(connection, """
+            CREATE TABLE IF NOT EXISTS warehouses(
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL UNIQUE,
+                is_default INTEGER NOT NULL DEFAULT 0,
+                is_active INTEGER NOT NULL DEFAULT 1,
+                created_at TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS warehouse_stock(
+                warehouse_id INTEGER NOT NULL REFERENCES warehouses(id),
+                product_id INTEGER NOT NULL REFERENCES products(id),
+                quantity REAL NOT NULL DEFAULT 0,
+                PRIMARY KEY(warehouse_id, product_id)
+            );
+            CREATE INDEX IF NOT EXISTS ix_warehouse_stock_product ON warehouse_stock(product_id);
+            """);
+
+        var count = Convert.ToInt32(await ScalarAsync(connection, "SELECT COUNT(*) FROM warehouses"));
+        int defaultId;
+        if (count == 0)
+        {
+            var insert = connection.CreateCommand();
+            insert.CommandText = """
+                INSERT INTO warehouses(name, is_default, is_active, created_at)
+                VALUES('انبار اصلی', 1, 1, $created);
+                SELECT last_insert_rowid();
+                """;
+            insert.Parameters.AddWithValue("$created", SqliteRead.Iso(DateTime.Now));
+            defaultId = Convert.ToInt32(await insert.ExecuteScalarAsync());
+        }
+        else
+        {
+            var existing = await ScalarAsync(connection,
+                "SELECT id FROM warehouses WHERE is_default=1 ORDER BY id LIMIT 1");
+            if (existing is null)
+            {
+                await ExecuteAsync(connection, "UPDATE warehouses SET is_default=1 WHERE id=(SELECT MIN(id) FROM warehouses);");
+                defaultId = Convert.ToInt32(await ScalarAsync(connection, "SELECT MIN(id) FROM warehouses"));
+            }
+            else
+            {
+                defaultId = Convert.ToInt32(existing);
+            }
+        }
+
+        try
+        {
+            var backfillMovements = connection.CreateCommand();
+            backfillMovements.CommandText = "UPDATE inventory_movements SET warehouse_id=$w WHERE warehouse_id IS NULL;";
+            backfillMovements.Parameters.AddWithValue("$w", defaultId);
+            await backfillMovements.ExecuteNonQueryAsync();
+
+            var backfillStock = connection.CreateCommand();
+            backfillStock.CommandText = """
+                INSERT OR IGNORE INTO warehouse_stock(warehouse_id, product_id, quantity)
+                SELECT $w, p.id, IFNULL(p.stock_quantity, 0)
+                FROM products p
+                WHERE IFNULL(p.is_service, 0) = 0 AND IFNULL(p.track_inventory, 1) = 1;
+                """;
+            backfillStock.Parameters.AddWithValue("$w", defaultId);
+            await backfillStock.ExecuteNonQueryAsync();
+        }
+        catch (SqliteException)
+        {
+            // Best-effort backfill; ignore when legacy schemas are mid-migration.
+        }
     }
 
     private static async Task NormalizeGeneratedPartyLinksAsync(SqliteConnection connection)
@@ -168,19 +276,24 @@ public sealed class DatabaseInitializer : IDatabaseInitializer
             foreach (var table in tables)
                 await ExecuteTableAsync(connection, tx, $"ALTER TABLE \"{table}\" RENAME TO \"legacy_{table}\";");
 
-            // Named indexes stay attached to the renamed tables; drop them so the new
-            // schema can recreate indexes under their original names.
+            // Named indexes/triggers stay attached to renamed tables; drop them so the new
+            // schema can recreate them cleanly.
             var indexNames = new List<string>();
             var indexes = connection.CreateCommand();
             indexes.Transaction = tx;
             indexes.CommandText = """
-                SELECT name FROM sqlite_master
-                WHERE type='index' AND sql IS NOT NULL AND tbl_name LIKE 'legacy\_%' ESCAPE '\';
+                SELECT name, type FROM sqlite_master
+                WHERE type IN ('index','trigger') AND sql IS NOT NULL AND tbl_name LIKE 'legacy\_%' ESCAPE '\';
                 """;
             await using (var r = await indexes.ExecuteReaderAsync())
-                while (await r.ReadAsync()) indexNames.Add(r.GetString(0));
-            foreach (var name in indexNames)
-                await ExecuteTableAsync(connection, tx, $"DROP INDEX IF EXISTS \"{name}\";");
+                while (await r.ReadAsync()) indexNames.Add($"{r.GetString(1)}|{r.GetString(0)}");
+            foreach (var item in indexNames)
+            {
+                var parts = item.Split('|', 2);
+                var kind = parts[0].Equals("trigger", StringComparison.OrdinalIgnoreCase) ? "TRIGGER" : "INDEX";
+                var name = parts[1];
+                await ExecuteTableAsync(connection, tx, $"DROP {kind} IF EXISTS \"{name}\";");
+            }
 
             await ExecuteTableAsync(connection, tx, Schema);
 
@@ -881,6 +994,7 @@ public sealed class DatabaseInitializer : IDatabaseInitializer
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             movement_date TEXT NOT NULL,
             product_id INTEGER NOT NULL REFERENCES products(id),
+            warehouse_id INTEGER NULL,
             type INTEGER NOT NULL,
             quantity REAL NOT NULL,
             unit_cost INTEGER NOT NULL DEFAULT 0,
@@ -1048,7 +1162,7 @@ public sealed class DatabaseInitializer : IDatabaseInitializer
         CREATE TABLE IF NOT EXISTS installment_plans(
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             number TEXT NOT NULL UNIQUE,
-            invoice_id INTEGER NOT NULL REFERENCES invoices(id),
+            invoice_id INTEGER NULL REFERENCES invoices(id),
             party_id INTEGER NOT NULL REFERENCES parties(id),
             direction INTEGER NOT NULL,
             total_amount INTEGER NOT NULL,
@@ -1138,7 +1252,11 @@ public sealed class DatabaseInitializer : IDatabaseInitializer
             useful_life_months INTEGER NOT NULL DEFAULT 60,
             accumulated_depreciation INTEGER NOT NULL DEFAULT 0,
             last_depreciation_date TEXT NULL,
+            depreciation_method INTEGER NOT NULL DEFAULT 0,
             is_active INTEGER NOT NULL DEFAULT 1,
+            disposal_date TEXT NULL,
+            disposal_amount INTEGER NOT NULL DEFAULT 0,
+            disposal_journal_id INTEGER NULL,
             notes TEXT NULL,
             created_at TEXT NOT NULL
         );
@@ -1150,7 +1268,11 @@ public sealed class DatabaseInitializer : IDatabaseInitializer
             party_id INTEGER NOT NULL REFERENCES parties(id),
             base_salary INTEGER NOT NULL DEFAULT 0,
             allowances INTEGER NOT NULL DEFAULT 0,
+            overtime INTEGER NOT NULL DEFAULT 0,
+            insurance INTEGER NOT NULL DEFAULT 0,
+            tax INTEGER NOT NULL DEFAULT 0,
             deductions INTEGER NOT NULL DEFAULT 0,
+            leave_days REAL NOT NULL DEFAULT 0,
             description TEXT NULL,
             journal_entry_id INTEGER NULL,
             created_at TEXT NOT NULL

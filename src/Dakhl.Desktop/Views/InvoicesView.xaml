@@ -11,7 +11,11 @@
         </Grid.RowDefinitions>
 
         <Grid Grid.Row="0" Margin="0,0,0,14">
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0" Orientation="Horizontal" HorizontalAlignment="Right">
                 <Button Style="{StaticResource PrimaryButton}" Click="NewSale_Click">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="+" FontSize="17" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"/>
@@ -45,24 +49,25 @@
                     </StackPanel>
                 </Button>
             </StackPanel>
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
-                <controls:SearchBox x:Name="Search" Width="260" Placeholder="جستجوی شماره یا طرف حساب..." Margin="0,0,8,0"
+            <WrapPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center"
+                       Margin="12,0,0,0">
+                <controls:SearchBox x:Name="Search" Width="260" Placeholder="جستجوی شماره یا طرف حساب..." Margin="0,0,8,4"
                                     TextChanged="Search_TextChanged"/>
-                <ComboBox x:Name="TypeFilter" Width="135" SelectionChanged="Filter_Changed">
+                <ComboBox x:Name="TypeFilter" Width="135" Margin="0,0,0,4" SelectionChanged="Filter_Changed">
                     <ComboBoxItem Content="همه انواع" Tag="0" IsSelected="True"/>
                     <ComboBoxItem Content="فروش" Tag="1"/>
                     <ComboBoxItem Content="خرید" Tag="2"/>
                     <ComboBoxItem Content="برگشت از فروش" Tag="3"/>
                     <ComboBoxItem Content="برگشت از خرید" Tag="4"/>
                 </ComboBox>
-                <ComboBox x:Name="StatusFilter" Width="130" Margin="8,0,0,0" SelectionChanged="Filter_Changed">
+                <ComboBox x:Name="StatusFilter" Width="130" Margin="8,0,0,4" SelectionChanged="Filter_Changed">
                     <ComboBoxItem Content="همه وضعیت‌ها" Tag="-1" IsSelected="True"/>
                     <ComboBoxItem Content="ثبت شده" Tag="1"/>
                     <ComboBoxItem Content="لغو شده" Tag="2"/>
                     <ComboBoxItem Content="پیش‌فاکتور" Tag="3"/>
                     <ComboBoxItem Content="تبدیل‌شده" Tag="4"/>
                 </ComboBox>
-            </StackPanel>
+            </WrapPanel>
         </Grid>
 
         <UniformGrid Grid.Row="1" Columns="4" Margin="0,0,0,14">

@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
@@ -769,4 +769,69 @@ public static class ReportDocumentBuilder
         }
         return row;
     }
+
+    public static FlowDocument PayrollSlip(PayrollEntry entry)
+    {
+        var doc = CreateBase("فیش حقوقی", $"{entry.PartyName} — {UiFormat.DateLong(entry.PayDate)}");
+        var info = NewTable(new[] { 3.0, 7.0 });
+        var ig = new TableRowGroup(); info.RowGroups.Add(ig);
+        void Row(string k, string v) => ig.Rows.Add(NewRow(info, Brushes.White, k, v));
+        Row("نام پرسنل", entry.PartyName);
+        Row("تاریخ پرداخت", UiFormat.DateLong(entry.PayDate));
+        Row("شرح", string.IsNullOrWhiteSpace(entry.Description) ? "—" : entry.Description!);
+        doc.Blocks.Add(info);
+
+        doc.Blocks.Add(new Paragraph(new Run("جزئیات حقوق و مزایا")) { FontSize = 11, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 14, 0, 6) });
+        var t = NewTable(new[] { 6.0, 4.0 });
+        AddHeader(t, "عنوان", "مبلغ (ریال)");
+        var g = new TableRowGroup(); t.RowGroups.Add(g);
+        var i = 0;
+        void Amt(string name, decimal amount, bool bold = false, Brush? bg = null)
+        {
+            var row = NewRow(t, bg ?? (i++ % 2 == 0 ? Brushes.White : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FAFBFD"))), name, UiFormat.Money(amount));
+            if (bold) foreach (var cell in row.Cells) foreach (var b in cell.Blocks.OfType<Paragraph>()) b.FontWeight = FontWeights.SemiBold;
+            g.Rows.Add(row);
+        }
+        Amt("حقوق پایه", entry.BaseSalary);
+        Amt("مزایا", entry.Allowances);
+        Amt("اضافه‌کار", entry.Overtime);
+        Amt("جمع ناخالص", entry.Gross, true, Header);
+        Amt("بیمه", entry.Insurance);
+        Amt("مالیات", entry.Tax);
+        Amt("سایر کسورات", entry.Deductions);
+        Amt("جمع کسورات", entry.TotalDeductions, true, Header);
+        Amt("خالص پرداختی", entry.Net, true, new SolidColorBrush((Color)ColorConverter.ConvertFromString("#EEF7F1")));
+        doc.Blocks.Add(t);
+        doc.Blocks.Add(new Paragraph(new Run("این فیش توسط سیستم دخل تولید شده است.")) { FontSize = 9, Foreground = Muted, TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 18, 0, 0) });
+        return doc;
+    }
+
+    public static FlowDocument PayrollInsuranceReport(IEnumerable<PayrollEntry> entries, DateTime? from, DateTime? to)
+    {
+        var list = entries.OrderBy(x => x.PayDate).ThenBy(x => x.PartyName).ToList();
+        var period = (from.HasValue || to.HasValue)
+            ? $"از {UiFormat.DateLong(from ?? list.First().PayDate)} تا {UiFormat.DateLong(to ?? list.Last().PayDate)}"
+            : "همه دوره‌ها";
+        var doc = CreateBase("گزارش بیمه حقوق و دستمزد", period);
+        var table = NewTable(new[] { 1.8, 3.0, 2.0, 2.0, 2.0, 2.0 });
+        AddHeader(table, "تاریخ", "پرسنل", "حقوق پایه", "مزایا+اضافه‌کار", "بیمه", "خالص");
+        var g = new TableRowGroup(); table.RowGroups.Add(g);
+        var idx = 0;
+        foreach (var e in list)
+        {
+            var bg = idx++ % 2 == 0 ? Brushes.White : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FAFBFD"));
+            g.Rows.Add(NewRow(table, bg,
+                UiFormat.Date(e.PayDate), e.PartyName,
+                UiFormat.Money(e.BaseSalary), UiFormat.Money(e.Allowances + e.Overtime),
+                UiFormat.Money(e.Insurance), UiFormat.Money(e.Net)));
+        }
+        g.Rows.Add(NewRow(table, Header, "", "جمع",
+            UiFormat.Money(list.Sum(x => x.BaseSalary)),
+            UiFormat.Money(list.Sum(x => x.Allowances + x.Overtime)),
+            UiFormat.Money(list.Sum(x => x.Insurance)),
+            UiFormat.Money(list.Sum(x => x.Net))));
+        doc.Blocks.Add(table);
+        return doc;
+    }
 }
+

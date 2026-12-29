@@ -57,6 +57,7 @@ internal static class InventoryWriter
 
         var amounts = InvoiceMath.AllocateNetAmounts(invoice);
         var source = SourceType(invoice.Type);
+        var warehouseId = await DefaultWarehouseIdAsync(c, tx);
 
         for (var i = 0; i < invoice.Lines.Count; i++)
         {
@@ -74,7 +75,8 @@ internal static class InventoryWriter
                 {
                     var unitCost = Money.Round(netAmount / quantity);
                     await InsertMovementAsync(c, tx, invoice.InvoiceDate, productId, InventoryMovementType.In,
-                        quantity, unitCost, netAmount, source, invoice.Id, line.Description);
+                        quantity, unitCost, netAmount, source, invoice.Id, line.Description, warehouseId);
+                    await UpdateWarehouseStockAsync(c, tx, warehouseId, productId, quantity);
 
                     var oldQuantity = product.StockQuantity;
                     var newQuantity = oldQuantity + quantity;
@@ -91,7 +93,8 @@ internal static class InventoryWriter
                     var cost = Money.Round(quantity * product.AverageCost);
                     var unitCost = quantity > 0 ? Money.Round(cost / quantity) : product.AverageCost;
                     await InsertMovementAsync(c, tx, invoice.InvoiceDate, productId, InventoryMovementType.Out,
-                        quantity, unitCost, cost, source, invoice.Id, line.Description);
+                        quantity, unitCost, cost, source, invoice.Id, line.Description, warehouseId);
+                    await UpdateWarehouseStockAsync(c, tx, warehouseId, productId, -quantity);
                     product.StockQuantity -= quantity;
                     break;
                 }
@@ -100,7 +103,8 @@ internal static class InventoryWriter
                     var cost = Money.Round(quantity * product.AverageCost);
                     var unitCost = quantity > 0 ? Money.Round(cost / quantity) : product.AverageCost;
                     await InsertMovementAsync(c, tx, invoice.InvoiceDate, productId, InventoryMovementType.In,
-                        quantity, unitCost, cost, source, invoice.Id, line.Description);
+                        quantity, unitCost, cost, source, invoice.Id, line.Description, warehouseId);
+                    await UpdateWarehouseStockAsync(c, tx, warehouseId, productId, quantity);
 
                     var oldQuantity = product.StockQuantity;
                     var newQuantity = oldQuantity + quantity;
@@ -115,7 +119,8 @@ internal static class InventoryWriter
                     var cost = Money.Round(quantity * product.AverageCost);
                     var unitCost = quantity > 0 ? Money.Round(cost / quantity) : product.AverageCost;
                     await InsertMovementAsync(c, tx, invoice.InvoiceDate, productId, InventoryMovementType.Out,
-                        quantity, unitCost, cost, source, invoice.Id, line.Description);
+                        quantity, unitCost, cost, source, invoice.Id, line.Description, warehouseId);
+                    await UpdateWarehouseStockAsync(c, tx, warehouseId, productId, -quantity);
                     product.StockQuantity -= quantity;
                     break;
                 }
@@ -131,12 +136,12 @@ internal static class InventoryWriter
     public static async Task ReverseAsync(SqliteConnection c, SqliteTransaction tx,
         string sourceType, int sourceId)
     {
-        var movements = new List<(int Id, int ProductId, InventoryMovementType Type,
+        var movements = new List<(int Id, int ProductId, int? WarehouseId, InventoryMovementType Type,
             decimal Quantity, decimal TotalCost)>();
         var cmd = c.CreateCommand();
         cmd.Transaction = tx;
         cmd.CommandText = """
-            SELECT id, product_id, type, quantity, total_cost
+            SELECT id, product_id, warehouse_id, type, quantity, total_cost
             FROM inventory_movements
             WHERE source_type=$source AND source_id=$id
             ORDER BY id DESC;
@@ -147,11 +152,13 @@ internal static class InventoryWriter
         {
             while (await r.ReadAsync())
                 movements.Add((SqliteRead.Int(r, "id"), SqliteRead.Int(r, "product_id"),
+                    SqliteRead.IntNull(r, "warehouse_id"),
                     (InventoryMovementType)SqliteRead.Int(r, "type"), SqliteRead.Dec(r, "quantity"),
                     SqliteRead.Money(r, "total_cost")));
         }
         if (movements.Count == 0) return;
 
+        var defaultWarehouseId = await DefaultWarehouseIdAsync(c, tx);
         var products = new Dictionary<int, Product>();
         foreach (var movement in movements)
         {
@@ -162,8 +169,10 @@ internal static class InventoryWriter
                 products[movement.ProductId] = product;
             }
 
+            var warehouseId = movement.WarehouseId ?? defaultWarehouseId;
             if (movement.Type == InventoryMovementType.In)
             {
+                await UpdateWarehouseStockAsync(c, tx, warehouseId, movement.ProductId, -movement.Quantity);
                 var oldQuantity = product.StockQuantity;
                 var newQuantity = oldQuantity - movement.Quantity;
                 if (newQuantity > 0)
@@ -180,6 +189,7 @@ internal static class InventoryWriter
             }
             else
             {
+                await UpdateWarehouseStockAsync(c, tx, warehouseId, movement.ProductId, movement.Quantity);
                 var oldQuantity = product.StockQuantity;
                 var newQuantity = oldQuantity + movement.Quantity;
                 if (newQuantity > 0)
@@ -219,9 +229,98 @@ internal static class InventoryWriter
 
     public static async Task InsertAdjustmentAsync(SqliteConnection c, SqliteTransaction tx,
         DateTime date, int productId, InventoryMovementType type, decimal quantity,
-        decimal unitCost, decimal totalCost, string? description)
+        decimal unitCost, decimal totalCost, string? description, int? warehouseId = null,
+        string? serialNumber = null, DateTime? expiryDate = null)
         => await InsertMovementAsync(c, tx, date, productId, type, quantity, unitCost,
-            totalCost, "adjustment", null, description);
+            totalCost, "adjustment", null, description, warehouseId, serialNumber, expiryDate);
+
+    public static async Task InsertTransferAsync(SqliteConnection c, SqliteTransaction tx,
+        DateTime date, int productId, InventoryMovementType type, decimal quantity,
+        decimal unitCost, decimal totalCost, string sourceType, int? sourceId,
+        string? description, int warehouseId)
+        => await InsertMovementAsync(c, tx, date, productId, type, quantity, unitCost,
+            totalCost, sourceType, sourceId, description, warehouseId);
+
+    public static async Task<int> DefaultWarehouseIdAsync(SqliteConnection c, SqliteTransaction? tx)
+    {
+        var cmd = c.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = "SELECT id FROM warehouses WHERE is_default=1 ORDER BY id LIMIT 1;";
+        var value = await cmd.ExecuteScalarAsync();
+        if (value is not null and not DBNull) return Convert.ToInt32(value);
+
+        var fallback = c.CreateCommand();
+        fallback.Transaction = tx;
+        fallback.CommandText = "SELECT id FROM warehouses ORDER BY id LIMIT 1;";
+        value = await fallback.ExecuteScalarAsync();
+        if (value is not null and not DBNull) return Convert.ToInt32(value);
+
+        var insert = c.CreateCommand();
+        insert.Transaction = tx;
+        insert.CommandText = """
+            INSERT INTO warehouses(name, is_default, is_active, created_at)
+            VALUES('انبار اصلی', 1, 1, $created);
+            SELECT last_insert_rowid();
+            """;
+        insert.Parameters.AddWithValue("$created", SqliteRead.Iso(DateTime.Now));
+        return Convert.ToInt32(await insert.ExecuteScalarAsync());
+    }
+
+    public static async Task<decimal> GetWarehouseStockAsync(SqliteConnection c, SqliteTransaction? tx,
+        int warehouseId, int productId)
+    {
+        var cmd = c.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = """
+            SELECT IFNULL(quantity, 0) FROM warehouse_stock
+            WHERE warehouse_id=$w AND product_id=$p;
+            """;
+        cmd.Parameters.AddWithValue("$w", warehouseId);
+        cmd.Parameters.AddWithValue("$p", productId);
+        var value = await cmd.ExecuteScalarAsync();
+        return value switch
+        {
+            null or DBNull => 0m,
+            double d => (decimal)d,
+            long l => l,
+            int i => i,
+            decimal m => m,
+            _ => Convert.ToDecimal(value, System.Globalization.CultureInfo.InvariantCulture)
+        };
+    }
+
+    public static async Task UpdateWarehouseStockAsync(SqliteConnection c, SqliteTransaction tx,
+        int warehouseId, int productId, decimal delta)
+    {
+        var cmd = c.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = """
+            INSERT OR IGNORE INTO warehouse_stock(warehouse_id, product_id, quantity)
+            VALUES($w, $p, 0);
+            UPDATE warehouse_stock SET quantity = quantity + $delta
+            WHERE warehouse_id=$w AND product_id=$p;
+            """;
+        cmd.Parameters.AddWithValue("$w", warehouseId);
+        cmd.Parameters.AddWithValue("$p", productId);
+        cmd.Parameters.AddWithValue("$delta", (double)delta);
+        await cmd.ExecuteNonQueryAsync();
+    }
+
+    public static async Task SetWarehouseStockAsync(SqliteConnection c, SqliteTransaction tx,
+        int warehouseId, int productId, decimal quantity)
+    {
+        var cmd = c.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = """
+            INSERT INTO warehouse_stock(warehouse_id, product_id, quantity)
+            VALUES($w, $p, $qty)
+            ON CONFLICT(warehouse_id, product_id) DO UPDATE SET quantity = excluded.quantity;
+            """;
+        cmd.Parameters.AddWithValue("$w", warehouseId);
+        cmd.Parameters.AddWithValue("$p", productId);
+        cmd.Parameters.AddWithValue("$qty", (double)quantity);
+        await cmd.ExecuteNonQueryAsync();
+    }
 
     public static async Task UpdateProductAsync(SqliteConnection c, SqliteTransaction tx, Product product)
     {
@@ -254,25 +353,84 @@ internal static class InventoryWriter
 
     private static async Task InsertMovementAsync(SqliteConnection c, SqliteTransaction tx,
         DateTime date, int productId, InventoryMovementType type, decimal quantity,
-        decimal unitCost, decimal totalCost, string sourceType, int? sourceId, string? description)
+        decimal unitCost, decimal totalCost, string sourceType, int? sourceId, string? description,
+        int? warehouseId = null, string? serialNumber = null, DateTime? expiryDate = null)
     {
+        var resolvedWarehouse = warehouseId ?? await DefaultWarehouseIdAsync(c, tx);
+
+        var finalUnitCost = unitCost;
+        var finalTotalCost = totalCost;
+        var remaining = type == InventoryMovementType.In ? quantity : 0m;
+
+        if (type == InventoryMovementType.Out && quantity > 0)
+        {
+            // FIFO: consume oldest IN layers with remaining quantity.
+            var layers = c.CreateCommand();
+            layers.Transaction = tx;
+            layers.CommandText = """
+                SELECT id, remaining_quantity, unit_cost
+                FROM inventory_movements
+                WHERE product_id=$p AND warehouse_id=$w AND type=1 AND remaining_quantity > 0.0001
+                ORDER BY movement_date ASC, id ASC;
+                """;
+            layers.Parameters.AddWithValue("$p", productId);
+            layers.Parameters.AddWithValue("$w", resolvedWarehouse);
+            var fifoCost = 0m;
+            var need = quantity;
+            var toUpdate = new List<(long id, decimal take)>();
+            await using (var lr = await layers.ExecuteReaderAsync())
+            {
+                while (await lr.ReadAsync() && need > 0.0001m)
+                {
+                    var id = Convert.ToInt64(lr["id"]);
+                    var rem = SqliteRead.Dec(lr, "remaining_quantity");
+                    var layerUnit = SqliteRead.Money(lr, "unit_cost");
+                    var take = Math.Min(rem, need);
+                    if (take <= 0) continue;
+                    fifoCost += take * layerUnit;
+                    toUpdate.Add((id, take));
+                    need -= take;
+                }
+            }
+            // If layers didn't fully cover, fall back to provided unit cost for remainder.
+            if (need > 0.0001m) fifoCost += need * unitCost;
+            if (toUpdate.Count > 0 || need > 0.0001m)
+            {
+                finalTotalCost = Money.Round(fifoCost);
+                finalUnitCost = quantity == 0 ? 0m : Money.Round(finalTotalCost / quantity);
+            }
+            foreach (var (id, take) in toUpdate)
+            {
+                var up = c.CreateCommand();
+                up.Transaction = tx;
+                up.CommandText = "UPDATE inventory_movements SET remaining_quantity = MAX(0, remaining_quantity - $take) WHERE id=$id;";
+                up.Parameters.AddWithValue("$take", (double)take);
+                up.Parameters.AddWithValue("$id", id);
+                await up.ExecuteNonQueryAsync();
+            }
+        }
+
         var cmd = c.CreateCommand();
         cmd.Transaction = tx;
         cmd.CommandText = """
-            INSERT INTO inventory_movements(movement_date, product_id, type, quantity, unit_cost,
-                total_cost, source_type, source_id, description, created_at)
-            VALUES($date, $product, $type, $quantity, $unit, $total, $source, $sourceId, $desc, $created);
+            INSERT INTO inventory_movements(movement_date, product_id, warehouse_id, type, quantity, unit_cost,
+                total_cost, source_type, source_id, description, created_at, serial_number, expiry_date, remaining_quantity)
+            VALUES($date, $product, $warehouse, $type, $quantity, $unit, $total, $source, $sourceId, $desc, $created, $serial, $expiry, $remaining);
             """;
         cmd.Parameters.AddWithValue("$date", SqliteRead.IsoDate(date));
         cmd.Parameters.AddWithValue("$product", productId);
+        cmd.Parameters.AddWithValue("$warehouse", resolvedWarehouse);
         cmd.Parameters.AddWithValue("$type", (int)type);
         cmd.Parameters.AddWithValue("$quantity", (double)quantity);
-        cmd.Parameters.AddWithValue("$unit", Money.Param(unitCost));
-        cmd.Parameters.AddWithValue("$total", Money.Param(totalCost));
+        cmd.Parameters.AddWithValue("$unit", Money.Param(finalUnitCost));
+        cmd.Parameters.AddWithValue("$total", Money.Param(finalTotalCost));
         cmd.Parameters.AddWithValue("$source", sourceType);
         cmd.Parameters.AddWithValue("$sourceId", (object?)sourceId ?? DBNull.Value);
         cmd.Parameters.AddWithValue("$desc", (object?)description ?? DBNull.Value);
         cmd.Parameters.AddWithValue("$created", SqliteRead.Iso(DateTime.Now));
+        cmd.Parameters.AddWithValue("$serial", (object?)serialNumber ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("$expiry", expiryDate.HasValue ? SqliteRead.IsoDate(expiryDate.Value) : DBNull.Value);
+        cmd.Parameters.AddWithValue("$remaining", (double)remaining);
         await cmd.ExecuteNonQueryAsync();
     }
 }

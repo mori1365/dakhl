@@ -79,6 +79,20 @@ public partial class FixedAssetsView : UserControl, IRefreshablePage
         if (dialog.ShowDialog() == true) await RefreshAsync();
     }
 
+    private async void Dispose_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: int id }) return;
+        var asset = _all.FirstOrDefault(a => a.Id == id);
+        if (asset is null) return;
+        if (asset.IsDisposed)
+        {
+            UiMessage.Info("این دارایی قبلاً واگذار شده است.");
+            return;
+        }
+        var dialog = new FixedAssetDisposalWindow(asset) { Owner = Window.GetWindow(this) };
+        if (dialog.ShowDialog() == true) await RefreshAsync();
+    }
+
     private async void Delete_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not Button { Tag: int id }) return;

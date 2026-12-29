@@ -38,11 +38,12 @@ public sealed class PayrollService : IPayrollService
         if (entry.Id != 0)
             return ServiceResult<int>.Fail("برای اصلاح حقوق، رکورد قبلی را حذف و رکورد جدید ثبت کنید.");
         if (entry.PartyId <= 0) return ServiceResult<int>.Fail("کارمند را انتخاب کنید.");
-        if (entry.BaseSalary < 0 || entry.Allowances < 0 || entry.Deductions < 0)
-            return ServiceResult<int>.Fail("مبالغ حقوق نمی‌توانند منفی باشند.");
+        if (entry.BaseSalary < 0 || entry.Allowances < 0 || entry.Overtime < 0 || entry.Insurance < 0 ||
+            entry.Tax < 0 || entry.Deductions < 0 || entry.LeaveDays < 0)
+            return ServiceResult<int>.Fail("مبالغ حقوق و مرخصی نمی‌توانند منفی باشند.");
         if (entry.Gross <= 0) return ServiceResult<int>.Fail("جمع حقوق باید بیشتر از صفر باشد.");
-        if (entry.Deductions > entry.Gross)
-            return ServiceResult<int>.Fail("کسورات نمی‌تواند بیشتر از جمع حقوق باشد.");
+        if (entry.TotalDeductions > entry.Gross)
+            return ServiceResult<int>.Fail("جمع کسورات (کسورات، بیمه و مالیات) نمی‌تواند بیشتر از جمع حقوق باشد.");
         entry.Description = string.IsNullOrWhiteSpace(entry.Description) ? null : entry.Description.Trim();
 
         await using var c = await _database.OpenAsync();
@@ -65,16 +66,20 @@ public sealed class PayrollService : IPayrollService
         var insert = c.CreateCommand();
         insert.Transaction = tx;
         insert.CommandText = """
-            INSERT INTO payroll_entries(pay_date, party_id, base_salary, allowances, deductions,
-                description, journal_entry_id, created_at)
-            VALUES($date, $party, $base, $allow, $deduct, $desc, NULL, $created);
+            INSERT INTO payroll_entries(pay_date, party_id, base_salary, allowances, overtime, insurance,
+                tax, deductions, leave_days, description, journal_entry_id, created_at)
+            VALUES($date, $party, $base, $allow, $overtime, $insurance, $tax, $deduct, $leave, $desc, NULL, $created);
             SELECT last_insert_rowid();
             """;
         insert.Parameters.AddWithValue("$date", SqliteRead.IsoDate(entry.PayDate));
         insert.Parameters.AddWithValue("$party", entry.PartyId);
         insert.Parameters.AddWithValue("$base", Money.Param(entry.BaseSalary));
         insert.Parameters.AddWithValue("$allow", Money.Param(entry.Allowances));
+        insert.Parameters.AddWithValue("$overtime", Money.Param(entry.Overtime));
+        insert.Parameters.AddWithValue("$insurance", Money.Param(entry.Insurance));
+        insert.Parameters.AddWithValue("$tax", Money.Param(entry.Tax));
         insert.Parameters.AddWithValue("$deduct", Money.Param(entry.Deductions));
+        insert.Parameters.AddWithValue("$leave", (double)entry.LeaveDays);
         insert.Parameters.AddWithValue("$desc", (object?)entry.Description ?? DBNull.Value);
         insert.Parameters.AddWithValue("$created", SqliteRead.Iso(DateTime.Now));
         var id = Convert.ToInt32(await insert.ExecuteScalarAsync());
@@ -84,13 +89,13 @@ public sealed class PayrollService : IPayrollService
             new(salaryId.Value, entry.Gross, 0m, Description: $"حقوق و مزایای {partyName}"),
             new(payableId.Value, 0m, entry.Net, Description: $"حقوق قابل پرداخت {partyName}")
         };
-        if (entry.Deductions > 0.009m)
+        if (entry.TotalDeductions > 0.009m)
         {
             var deductionId = await AccountIdAsync(c, tx, "2105");
             if (deductionId is null)
                 return ServiceResult<int>.Fail("حساب کسورات حقوق در کدینگ یافت نشد.");
-            lines.Add(new LedgerLineData(deductionId.Value, 0m, entry.Deductions,
-                Description: $"کسورات حقوق {partyName}"));
+            lines.Add(new LedgerLineData(deductionId.Value, 0m, entry.TotalDeductions,
+                Description: $"کسورات، بیمه و مالیات حقوق {partyName}"));
         }
 
         var number = await NumberSequence.NextAsync(c, tx,
@@ -179,7 +184,11 @@ public sealed class PayrollService : IPayrollService
         PartyName = SqliteRead.Str(r, "party_name", ""),
         BaseSalary = SqliteRead.Money(r, "base_salary"),
         Allowances = SqliteRead.Money(r, "allowances"),
+        Overtime = SqliteRead.Money(r, "overtime"),
+        Insurance = SqliteRead.Money(r, "insurance"),
+        Tax = SqliteRead.Money(r, "tax"),
         Deductions = SqliteRead.Money(r, "deductions"),
+        LeaveDays = SqliteRead.Dec(r, "leave_days"),
         Description = SqliteRead.Str(r, "description"),
         JournalEntryId = SqliteRead.IntNull(r, "journal_entry_id")
     };

@@ -90,10 +90,15 @@
                         </Button>
 
                         <Grid Margin="0,12,0,0">
-                            <Button x:Name="ExitButton" Content="خروج از برنامه" Style="{StaticResource GhostButton}" Width="112"
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" x:Name="VersionText" Style="{StaticResource CaptionText}"
+                                       HorizontalAlignment="Right" VerticalAlignment="Center" FlowDirection="LeftToRight"
+                                       TextTrimming="CharacterEllipsis" Margin="0,0,12,0"/>
+                            <Button Grid.Column="1" x:Name="ExitButton" Content="خروج از برنامه" Style="{StaticResource GhostButton}" Width="112"
                                     HorizontalAlignment="Left" Click="Exit_Click"/>
-                            <TextBlock x:Name="VersionText" Style="{StaticResource CaptionText}"
-                                       HorizontalAlignment="Right" VerticalAlignment="Center" FlowDirection="LeftToRight"/>
                         </Grid>
                     </StackPanel>
                 </Grid>

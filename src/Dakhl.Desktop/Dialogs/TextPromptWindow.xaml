@@ -18,8 +18,12 @@
             <Border Grid.Row="0" Background="{DynamicResource SurfaceBrush}" CornerRadius="16,16,0,0" Padding="22,15"
                     MouseLeftButtonDown="Header_MouseLeftButtonDown">
                 <Grid>
-                    <TextBlock x:Name="TitleText" Text="ورود اطلاعات" FontSize="17" FontWeight="Bold"/>
-                    <Button Style="{StaticResource WindowCloseButton}" Content="✕" HorizontalAlignment="Left"
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" x:Name="TitleText" Text="ورود اطلاعات" FontSize="17" FontWeight="Bold"/>
+                    <Button Grid.Column="1" Style="{StaticResource WindowCloseButton}" Content="✕" HorizontalAlignment="Left"
                             Click="Close_Click"/>
                 </Grid>
             </Border>

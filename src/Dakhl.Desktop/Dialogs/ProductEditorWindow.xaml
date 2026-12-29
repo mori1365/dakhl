@@ -19,12 +19,17 @@
             <Border Grid.Row="0" Background="{DynamicResource SurfaceBrush}" CornerRadius="16,16,0,0" Padding="24,16"
                     MouseLeftButtonDown="Header_MouseLeftButtonDown">
                 <Grid>
-                    <StackPanel HorizontalAlignment="Right">
-                        <TextBlock x:Name="HeaderTitle" Text="کالا / خدمت جدید" FontSize="18" FontWeight="Bold"/>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" HorizontalAlignment="Right">
+                        <TextBlock x:Name="HeaderTitle" Text="کالا / خدمت جدید" FontSize="18" FontWeight="Bold"
+                                   TextTrimming="CharacterEllipsis"/>
                         <TextBlock Text="اطلاعات کالا را ثبت کنید تا در ردیف‌های فاکتور قابل انتخاب باشد"
                                    Style="{StaticResource MutedText}" Margin="0,4,0,0"/>
                     </StackPanel>
-                    <Button Style="{StaticResource WindowCloseButton}" Content="✕" HorizontalAlignment="Left"
+                    <Button Grid.Column="1" Style="{StaticResource WindowCloseButton}" Content="✕" HorizontalAlignment="Left"
                             Click="Cancel_Click"/>
                 </Grid>
             </Border>
@@ -130,9 +135,13 @@
             <Border Grid.Row="2" Background="{DynamicResource SurfaceBrush}" CornerRadius="0,0,16,16" Padding="24,15"
                     BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0">
                 <Grid>
-                    <TextBlock Text="فیلدهای ستاره‌دار الزامی هستند" Style="{StaticResource MutedText}"
-                               VerticalAlignment="Center" HorizontalAlignment="Right"/>
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="فیلدهای ستاره‌دار الزامی هستند" Style="{StaticResource MutedText}"
+                               VerticalAlignment="Center" HorizontalAlignment="Right" TextWrapping="Wrap" Margin="0,0,12,0"/>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
                         <Button Style="{StaticResource SecondaryButton}" Content="انصراف" Width="98"
                                 Click="Cancel_Click" Margin="0,0,8,0"/>
                         <Button x:Name="SaveButton" Style="{StaticResource PrimaryButton}" Content="ذخیره اطلاعات" Width="140"

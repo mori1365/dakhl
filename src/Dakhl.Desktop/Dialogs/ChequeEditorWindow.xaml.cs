@@ -62,6 +62,7 @@ public partial class ChequeEditorWindow : Window
                 DueDatePicker.SelectedDate = cheque.DueDate;
                 BankAccountCombo.SelectedValue = cheque.BankAccountId is int bankId ? "bank:" + bankId : null;
                 DescriptionBox.Text = FaText.Digits(cheque.Description ?? "");
+                GuaranteeCheck.IsChecked = cheque.IsGuarantee;
             }
         }
         catch (Exception ex)
@@ -118,7 +119,8 @@ public partial class ChequeEditorWindow : Window
                 DueDate = due,
                 BankAccountId = BankAccountCombo.SelectedValue is string key && key.StartsWith("bank:")
                     ? int.Parse(key[5..], CultureInfo.InvariantCulture) : null,
-                Description = string.IsNullOrWhiteSpace(DescriptionBox.Text) ? null : FaText.NormalizeDigits(DescriptionBox.Text).Trim()
+                Description = string.IsNullOrWhiteSpace(DescriptionBox.Text) ? null : FaText.NormalizeDigits(DescriptionBox.Text).Trim(),
+                IsGuarantee = GuaranteeCheck.IsChecked == true
             };
             var result = _chequeId > 0
                 ? await AppServices.Cheques.UpdateManualAsync(cheque)

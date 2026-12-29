@@ -5,6 +5,7 @@ using Dakhl.Application;
 using Dakhl.Desktop.Dialogs;
 using Dakhl.Desktop.Infrastructure;
 using Dakhl.Domain;
+using Dakhl.Infrastructure;
 
 namespace Dakhl.Desktop.Views;
 
@@ -15,6 +16,14 @@ public partial class TransactionsView : UserControl, IRefreshablePage
     public TransactionsView()
     {
         InitializeComponent();
+        ResetToCurrentMonth();
+    }
+
+    private void ResetToCurrentMonth()
+    {
+        var today = DateTime.Today;
+        FromDatePicker.SelectedDate = PersianDateUtil.StartOfMonth(today);
+        ToDatePicker.SelectedDate = today;
     }
 
     public async Task RefreshAsync()
@@ -76,8 +85,40 @@ public partial class TransactionsView : UserControl, IRefreshablePage
     {
         Search.Text = "";
         TypeFilter.SelectedIndex = 0;
-        FromDatePicker.SelectedDate = null;
-        ToDatePicker.SelectedDate = null;
+        ResetToCurrentMonth();
+        ApplyFilter();
+    }
+
+    private void RangePreset_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: string preset }) return;
+        var today = DateTime.Today;
+        switch (preset)
+        {
+            case "month":
+                FromDatePicker.SelectedDate = PersianDateUtil.StartOfMonth(today);
+                ToDatePicker.SelectedDate = today;
+                break;
+            case "prevMonth":
+                var previous = PersianDateUtil.AddMonths(today, -1);
+                FromDatePicker.SelectedDate = PersianDateUtil.StartOfMonth(previous);
+                ToDatePicker.SelectedDate = PersianDateUtil.EndOfMonth(previous);
+                break;
+            case "3months":
+                FromDatePicker.SelectedDate = PersianDateUtil.AddMonths(PersianDateUtil.StartOfMonth(today), -2);
+                ToDatePicker.SelectedDate = today;
+                break;
+            case "year":
+                FromDatePicker.SelectedDate = PersianDateUtil.StartOfYear(today);
+                ToDatePicker.SelectedDate = today;
+                break;
+            case "all":
+                FromDatePicker.SelectedDate = null;
+                ToDatePicker.SelectedDate = null;
+                break;
+            default:
+                return;
+        }
         ApplyFilter();
     }
 

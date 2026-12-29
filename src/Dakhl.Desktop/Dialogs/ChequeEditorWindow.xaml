@@ -19,12 +19,16 @@
             <Border Grid.Row="0" Background="{DynamicResource SurfaceBrush}" CornerRadius="16,16,0,0" Padding="22,15"
                     MouseLeftButtonDown="Header_MouseLeftButtonDown">
                 <Grid>
-                    <StackPanel>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
                         <TextBlock x:Name="HeaderTitle" Text="ثبت چک دستی" FontSize="17" FontWeight="Bold"/>
                         <TextBlock x:Name="HeaderSubtitle" Text="چک خارج از فاکتور را برای پیگیری در دفتر چک ثبت کنید"
                                    Style="{StaticResource MutedText}" Margin="0,4,0,0"/>
                     </StackPanel>
-                    <Button Style="{StaticResource WindowCloseButton}" Content="✕" HorizontalAlignment="Left"
+                    <Button Grid.Column="1" Style="{StaticResource WindowCloseButton}" Content="✕" HorizontalAlignment="Left"
                             Click="Close_Click"/>
                 </Grid>
             </Border>
@@ -110,6 +114,8 @@
                             <TextBlock Text="حساب بانکی مرتبط (اختیاری)" Style="{StaticResource FieldLabel}"/>
                             <ComboBox x:Name="BankAccountCombo" ItemTemplate="{StaticResource TreasuryOptionTemplate}" SelectedValuePath="Key"/>
                         </StackPanel>
+
+                        <CheckBox x:Name="GuaranteeCheck" Content="چک ضمانتی (غیرنقدی / فقط تعهد)" Margin="0,13,0,0" FontSize="11.5"/>
 
                         <StackPanel Margin="0,13,0,0">
                             <TextBlock Text="توضیحات" Style="{StaticResource FieldLabel}"/>

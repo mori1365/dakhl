@@ -39,8 +39,11 @@ public partial class PayrollEditorWindow : Window
     private void UpdateTotals()
     {
         if (GrossText is null || NetText is null) return;
-        var gross = UiFormat.ParseAmount(BaseBox.Text) + UiFormat.ParseAmount(AllowanceBox.Text);
-        var net = gross - UiFormat.ParseAmount(DeductionBox.Text);
+        var gross = UiFormat.ParseAmount(BaseBox.Text) + UiFormat.ParseAmount(AllowanceBox.Text) +
+                    UiFormat.ParseAmount(OvertimeBox.Text);
+        var deductions = UiFormat.ParseAmount(DeductionBox.Text) + UiFormat.ParseAmount(InsuranceBox.Text) +
+                         UiFormat.ParseAmount(TaxBox.Text);
+        var net = gross - deductions;
         GrossText.Text = "جمع حقوق: " + UiFormat.MoneyWithUnit(gross);
         NetText.Text = "خالص پرداختی: " + UiFormat.MoneyWithUnit(net);
     }
@@ -67,7 +70,11 @@ public partial class PayrollEditorWindow : Window
                 PayDate = payDate,
                 BaseSalary = UiFormat.ParseAmount(BaseBox.Text),
                 Allowances = UiFormat.ParseAmount(AllowanceBox.Text),
+                Overtime = UiFormat.ParseAmount(OvertimeBox.Text),
+                Insurance = UiFormat.ParseAmount(InsuranceBox.Text),
+                Tax = UiFormat.ParseAmount(TaxBox.Text),
                 Deductions = UiFormat.ParseAmount(DeductionBox.Text),
+                LeaveDays = UiFormat.ParseAmount(LeaveBox.Text),
                 Description = string.IsNullOrWhiteSpace(DescriptionBox.Text) ? null : DescriptionBox.Text.Trim()
             };
 

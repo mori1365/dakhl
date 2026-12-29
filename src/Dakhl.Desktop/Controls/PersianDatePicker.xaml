@@ -172,7 +172,14 @@
                     </Border>
 
                     <Grid Margin="2,8,2,0">
-                        <Button x:Name="ClearButton"
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="تقویم هجری شمسی"
+                                   HorizontalAlignment="Right" VerticalAlignment="Center"
+                                   FontSize="10.5" Foreground="{DynamicResource MutedBrush}"/>
+                        <Button Grid.Column="1" x:Name="ClearButton"
                                 Height="28"
                                 Padding="12,0"
                                 HorizontalAlignment="Left"
@@ -180,11 +187,6 @@
                                 Style="{StaticResource GhostButton}"
                                 Click="Clear_Click"
                                 ToolTip="حذف تاریخ انتخاب‌شده"/>
-                        <TextBlock Text="تقویم هجری شمسی"
-                                   HorizontalAlignment="Right"
-                                   VerticalAlignment="Center"
-                                   FontSize="10.5"
-                                   Foreground="{DynamicResource MutedBrush}"/>
                     </Grid>
                 </StackPanel>
             </Border>

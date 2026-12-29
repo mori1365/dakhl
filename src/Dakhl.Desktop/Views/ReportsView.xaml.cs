@@ -46,6 +46,10 @@ public partial class ReportsView : UserControl, IRefreshablePage
         CashFromPicker.SelectedDate = yearStart;
         CashToPicker.SelectedDate = DateTime.Today;
         CloseYearDatePicker.SelectedDate = DateTime.Today;
+        JournalFromPicker.SelectedDate = PersianDateUtil.StartOfMonth(DateTime.Today);
+        JournalToPicker.SelectedDate = DateTime.Today;
+        MonthlyFromPicker.SelectedDate = yearStart;
+        MonthlyToPicker.SelectedDate = DateTime.Today;
         AuditFromPicker.SelectedDate = DateTime.Today.AddDays(-30);
         AuditToPicker.SelectedDate = DateTime.Today;
     }
@@ -54,7 +58,190 @@ public partial class ReportsView : UserControl, IRefreshablePage
     {
         await Task.WhenAll(LoadTrialAsync(), LoadProfitLossAsync(), LoadBalanceSheetAsync(), LoadVatAsync(),
             LoadAgingAsync(), LoadSalesAsync(), LoadCashFlowAsync(), LoadTreasuryAccountsAsync(),
-            LoadClosingsAsync(), LoadAuditAsync());
+            LoadClosingsAsync(), LoadJournalAsync(), LoadMonthlyProfitAsync(), LoadAuditAsync());
+    }
+
+    private async void RangePreset_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: string preset } || ReportTabs.SelectedItem is not TabItem { Name: var tab })
+            return;
+
+        var today = DateTime.Today;
+        DateTime start, end;
+        switch (preset)
+        {
+            case "month":
+                start = PersianDateUtil.StartOfMonth(today);
+                end = today;
+                break;
+            case "prevMonth":
+                var previous = PersianDateUtil.AddMonths(today, -1);
+                start = PersianDateUtil.StartOfMonth(previous);
+                end = PersianDateUtil.EndOfMonth(previous);
+                break;
+            case "quarter":
+                start = PersianDateUtil.StartOfQuarter(today);
+                end = today;
+                break;
+            case "year":
+                start = PersianDateUtil.StartOfYear(today);
+                end = today;
+                break;
+            default:
+                return;
+        }
+
+        switch (tab)
+        {
+            case "TrialTab":
+                TrialDatePicker.SelectedDate = end;
+                break;
+            case "PlTab":
+                PlFromPicker.SelectedDate = start;
+                PlToPicker.SelectedDate = end;
+                break;
+            case "BsTab":
+                BsDatePicker.SelectedDate = end;
+                break;
+            case "VatTab":
+                VatFromPicker.SelectedDate = start;
+                VatToPicker.SelectedDate = end;
+                break;
+            case "AgingTab":
+                AgingDatePicker.SelectedDate = end;
+                break;
+            case "SalesTab":
+                SalesFromPicker.SelectedDate = start;
+                SalesToPicker.SelectedDate = end;
+                break;
+            case "CashTab":
+                CashFromPicker.SelectedDate = start;
+                CashToPicker.SelectedDate = end;
+                break;
+            case "GpTab":
+                GpFromDatePicker.SelectedDate = start;
+                GpToDatePicker.SelectedDate = end;
+                await LoadGrossProfitAsync();
+                break;
+            case "InvProfitTab":
+                InvProfitFromPicker.SelectedDate = start;
+                InvProfitToPicker.SelectedDate = end;
+                await LoadInvoiceProfitAsync();
+                break;
+            case "CloseYearTab":
+                CloseYearDatePicker.SelectedDate = end;
+                break;
+            case "AuditTab":
+                AuditFromPicker.SelectedDate = start;
+                AuditToPicker.SelectedDate = end;
+                await LoadAuditAsync();
+                break;
+            case "JournalTab":
+                JournalFromPicker.SelectedDate = start;
+                JournalToPicker.SelectedDate = end;
+                await LoadJournalAsync();
+                break;
+            case "MonthlyProfitTab":
+                MonthlyFromPicker.SelectedDate = start;
+                MonthlyToPicker.SelectedDate = end;
+                await LoadMonthlyProfitAsync();
+                break;
+        }
+    }
+
+    private async Task LoadJournalAsync()
+    {
+        try
+        {
+            if (JournalFromPicker.SelectedDate is not DateTime from || JournalToPicker.SelectedDate is not DateTime to)
+                return;
+            if (from > to) (from, to) = (to, from);
+            var entries = await AppServices.Journals.GetAllAsync(from, to, JournalSearch.Text);
+            JournalGrid.ItemsSource = entries;
+            JournalCountText.Text = $"{UiFormat.Number(entries.Count)} سند";
+        }
+        catch (Exception ex)
+        {
+            UiMessage.Error("بارگذاری دفتر روزنامه با خطا مواجه شد:\n" + ex.Message);
+        }
+    }
+
+    private async void JournalFilter_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded) return;
+        await LoadJournalAsync();
+    }
+
+    private async void JournalSearch_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (!IsLoaded) return;
+        await LoadJournalAsync();
+    }
+
+    private void JournalGrid_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (JournalGrid.SelectedItem is not JournalEntry entry) return;
+        new JournalViewWindow(entry.Id) { Owner = Window.GetWindow(this) }.ShowDialog();
+    }
+
+    private async void LoadMonthlyProfit_Click(object sender, RoutedEventArgs e) => await LoadMonthlyProfitAsync();
+
+    private async Task LoadMonthlyProfitAsync()
+    {
+        try
+        {
+            if (MonthlyFromPicker.SelectedDate is not DateTime from || MonthlyToPicker.SelectedDate is not DateTime to)
+                return;
+            if (from > to) (from, to) = (to, from);
+            var rows = new List<MonthlyProfitRow>();
+            var cursor = PersianDateUtil.StartOfMonth(from);
+            var guard = 0;
+            while (cursor <= to && guard++ < 60)
+            {
+                var monthStart = cursor < from ? from : cursor;
+                var monthEnd = PersianDateUtil.EndOfMonth(cursor);
+                if (monthEnd > to) monthEnd = to;
+                if (monthStart <= monthEnd)
+                {
+                    var report = await AppServices.Accounts.GetProfitLossAsync(monthStart, monthEnd);
+                    var margin = report.Revenue == 0
+                        ? "—"
+                        : UiFormat.Percent(Math.Round(report.Profit * 100m / report.Revenue, 1));
+                    rows.Add(new MonthlyProfitRow
+                    {
+                        MonthLabel = $"{PersianDateUtil.Year(cursor):0000}/{PersianDateUtil.Month(cursor):00}",
+                        Revenue = report.Revenue,
+                        Expenses = report.Expenses,
+                        Profit = report.Profit,
+                        MarginText = margin
+                    });
+                }
+                cursor = PersianDateUtil.AddMonths(cursor, 1);
+            }
+            MonthlyProfitGrid.ItemsSource = rows;
+        }
+        catch (Exception ex)
+        {
+            UiMessage.Error("محاسبه گزارش سود ماهانه با خطا مواجه شد:\n" + ex.Message);
+        }
+    }
+
+    private static (DateTime From, DateTime To) PreviousPeriod(DateTime from, DateTime to)
+    {
+        var days = Math.Max(1, (to - from).Days + 1);
+        var previousTo = from.AddDays(-1);
+        return (previousTo.AddDays(-(days - 1)), previousTo);
+    }
+
+    private static string BuildCompareText(decimal current, decimal previous, out string detail)
+    {
+        var difference = current - previous;
+        var percent = Math.Abs(previous) > 0.009m
+            ? Math.Abs(difference) * 100m / Math.Abs(previous)
+            : (Math.Abs(current) > 0.009m ? 100m : 0m);
+        var percentText = UiFormat.Percent(Math.Round(percent, 1));
+        detail = $"دوره قبل: {UiFormat.MoneyWithUnit(previous)}\nتغییر: {UiFormat.MoneyWithUnit(Math.Abs(difference))}";
+        return $"نسبت به دوره قبل: {(difference >= 0 ? "▲" : "▼")} {percentText}";
     }
 
     private async Task LoadTrialAsync()
@@ -98,6 +285,12 @@ public partial class ReportsView : UserControl, IRefreshablePage
             ProfitCaptionText.Text = profit >= 0 ? "سود دوره" : "زیان دوره";
             ProfitTotalText.Text = UiFormat.Money(Math.Abs(profit));
             ProfitTotalText.Foreground = (System.Windows.Media.Brush)FindResource(profit >= 0 ? "PrimaryDarkBrush" : "DangerBrush");
+
+            var (previousFrom, previousTo) = PreviousPeriod(from, to);
+            var previous = await AppServices.Accounts.GetProfitLossAsync(previousFrom, previousTo);
+            var previousProfit = previous.Revenue - previous.Expenses;
+            PlCompareText.Text = BuildCompareText(profit, previousProfit, out var plDetail);
+            PlCompareText.ToolTip = $"{plDetail}\nبازه قبل: {UiFormat.Date(previousFrom)} تا {UiFormat.Date(previousTo)}";
         }
         catch (Exception ex)
         {
@@ -190,6 +383,11 @@ public partial class ReportsView : UserControl, IRefreshablePage
             SalesNetText.Text = UiFormat.Money(_salesReport.NetSales);
             SalesTaxText.Text = UiFormat.Money(_salesReport.TotalTax);
             SalesInvoiceCountText.Text = $"{UiFormat.Number(_salesReport.InvoiceCount)} فاکتور";
+
+            var (previousFrom, previousTo) = PreviousPeriod(from, to);
+            var previous = await AppServices.Accounts.GetSalesReportAsync(previousFrom, previousTo);
+            SalesCompareText.Text = BuildCompareText(_salesReport.NetSales, previous.NetSales, out var salesDetail);
+            SalesCompareText.ToolTip = $"{salesDetail}\nبازه قبل: {UiFormat.Date(previousFrom)} تا {UiFormat.Date(previousTo)}";
         }
         catch (Exception ex)
         {
@@ -679,7 +877,9 @@ public partial class ReportsView : UserControl, IRefreshablePage
         if (sender is not DataGrid grid || grid.SelectedItem is not SalesReportRow row || row.Id <= 0) return;
         new ProductStatementWindow(row.Id) { Owner = Window.GetWindow(this) }.ShowDialog();
     }
-    private async void LoadGrossProfit_Click(object sender, RoutedEventArgs e)
+    private async void LoadGrossProfit_Click(object sender, RoutedEventArgs e) => await LoadGrossProfitAsync();
+
+    private async Task LoadGrossProfitAsync()
     {
         try
         {
@@ -741,7 +941,9 @@ public partial class ReportsView : UserControl, IRefreshablePage
         return rows;
     }
 
-    private async void LoadInvoiceProfit_Click(object sender, RoutedEventArgs e)
+    private async void LoadInvoiceProfit_Click(object sender, RoutedEventArgs e) => await LoadInvoiceProfitAsync();
+
+    private async Task LoadInvoiceProfitAsync()
     {
         try
         {
@@ -841,6 +1043,15 @@ public sealed class ClosingRow
     public string DateText { get; set; } = "";
     public string Description { get; set; } = "";
     public decimal Amount { get; set; }
+}
+
+public sealed class MonthlyProfitRow
+{
+    public string MonthLabel { get; set; } = "";
+    public decimal Revenue { get; set; }
+    public decimal Expenses { get; set; }
+    public decimal Profit { get; set; }
+    public string MarginText { get; set; } = "";
 }
 
 public sealed class TreasuryAccountRow

@@ -19,12 +19,17 @@
             <Border Grid.Row="0" Background="{DynamicResource SurfaceBrush}" CornerRadius="16,16,0,0" Padding="24,18"
                     MouseLeftButtonDown="Header_MouseLeftButtonDown">
                 <Grid>
-                    <StackPanel HorizontalAlignment="Right">
-                        <TextBlock x:Name="HeaderTitle" Text="ثبت شخص جدید" FontSize="18" FontWeight="Bold"/>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" HorizontalAlignment="Right">
+                        <TextBlock x:Name="HeaderTitle" Text="ثبت شخص جدید" FontSize="18" FontWeight="Bold"
+                                   TextTrimming="CharacterEllipsis"/>
                         <TextBlock x:Name="HeaderSubtitle" Text="اطلاعات هویتی و ارتباطی طرف حساب" Style="{StaticResource MutedText}"
-                                   Margin="0,4,0,0"/>
+                                   Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
                     </StackPanel>
-                    <Button Style="{StaticResource WindowCloseButton}" Content="✕" HorizontalAlignment="Left"
+                    <Button Grid.Column="1" Style="{StaticResource WindowCloseButton}" Content="✕" HorizontalAlignment="Left"
                             Click="Cancel_Click"/>
                 </Grid>
             </Border>
@@ -134,10 +139,14 @@
                             <TextBlock Text="یادداشت و وضعیت" Style="{StaticResource SectionTitle}" Margin="0,0,0,14"/>
                             <TextBox x:Name="NotesBox" Style="{StaticResource MultilineInput}" MaxLength="800"/>
                             <Grid Margin="0,14,0,0">
-                                <CheckBox x:Name="ActiveCheck" Content="این طرف حساب فعال است" IsChecked="True"
-                                          Foreground="{DynamicResource TextBrush}" FontSize="12"/>
-                                <StackPanel x:Name="BalancePanel" Orientation="Horizontal" HorizontalAlignment="Left"
-                                            Visibility="Collapsed">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <CheckBox Grid.Column="0" x:Name="ActiveCheck" Content="این طرف حساب فعال است" IsChecked="True"
+                                          Foreground="{DynamicResource TextBrush}" FontSize="12" VerticalAlignment="Center"/>
+                                <StackPanel Grid.Column="1" x:Name="BalancePanel" Orientation="Horizontal" HorizontalAlignment="Left"
+                                            Margin="12,0,0,0" Visibility="Collapsed">
                                     <TextBlock Text="مانده فعلی: " Style="{StaticResource MutedText}" VerticalAlignment="Center"/>
                                     <TextBlock x:Name="BalanceText" FontSize="12.5" FontWeight="SemiBold" Margin="3,0,0,0"
                                                FlowDirection="LeftToRight" VerticalAlignment="Center"/>
@@ -151,9 +160,13 @@
             <Border Grid.Row="2" Background="{DynamicResource SurfaceBrush}" CornerRadius="0,0,16,16" Padding="24,15"
                     BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0">
                 <Grid>
-                    <TextBlock Text="فیلدهای ستاره‌دار الزامی هستند" Style="{StaticResource MutedText}"
-                               VerticalAlignment="Center" HorizontalAlignment="Right"/>
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="فیلدهای ستاره‌دار الزامی هستند" Style="{StaticResource MutedText}"
+                               VerticalAlignment="Center" HorizontalAlignment="Right" TextWrapping="Wrap" Margin="0,0,12,0"/>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
                         <Button Style="{StaticResource SecondaryButton}" Content="انصراف" Width="98" Click="Cancel_Click"
                                 Margin="0,0,8,0"/>
                         <Button x:Name="SaveButton" Style="{StaticResource PrimaryButton}" Content="ذخیره اطلاعات" Width="140"

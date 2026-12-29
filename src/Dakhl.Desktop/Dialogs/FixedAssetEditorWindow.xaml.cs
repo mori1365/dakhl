@@ -19,6 +19,7 @@ public partial class FixedAssetEditorWindow : Window
         CostBox.TextChanged += OnAmountChanged;
         SalvageBox.TextChanged += OnAmountChanged;
         LifeBox.TextChanged += OnAmountChanged;
+        MethodCombo.SelectionChanged += OnAmountChanged;
     }
 
     public FixedAssetEditorWindow(int assetId) : this()
@@ -55,6 +56,7 @@ public partial class FixedAssetEditorWindow : Window
             CostBox.Text = UiFormat.Money(asset.Cost);
             SalvageBox.Text = UiFormat.Money(asset.SalvageValue);
             LifeBox.Text = UiFormat.Number(asset.UsefulLifeMonths);
+            SelectMethod(asset.DepreciationMethod);
             ActiveCheck.IsChecked = asset.IsActive;
             NotesBox.Text = FaText.Digits(asset.Notes ?? "");
             AccumulatedText.Text = "استهلاک ثبت‌شده تاکنون: " + UiFormat.Money(asset.AccumulatedDepreciation);
@@ -67,17 +69,47 @@ public partial class FixedAssetEditorWindow : Window
         }
     }
 
-    private decimal MonthlyDepreciation =>
-        int.TryParse(Dakhl.Domain.FaText.NormalizeDigits(LifeBox.Text), out var life) && life > 0
-            ? Math.Round(Math.Max(0m, UiFormat.ParseAmount(CostBox.Text) - UiFormat.ParseAmount(SalvageBox.Text)) / life, 2)
-            : 0m;
+    private DepreciationMethod SelectedMethod =>
+        MethodCombo.SelectedItem is ComboBoxItem { Tag: string tag } && int.TryParse(tag, out var value)
+            ? (DepreciationMethod)value
+            : DepreciationMethod.StraightLine;
 
-    private void OnAmountChanged(object sender, TextChangedEventArgs e) => UpdateHint();
+    private void SelectMethod(DepreciationMethod method)
+    {
+        foreach (var item in MethodCombo.Items.OfType<ComboBoxItem>())
+        {
+            if (item.Tag is string tag && int.TryParse(tag, out var value) && value == (int)method)
+            {
+                MethodCombo.SelectedItem = item;
+                return;
+            }
+        }
+    }
+
+    private void Method_Changed(object sender, SelectionChangedEventArgs e) => UpdateHint();
+
+    private decimal EstimatedDepreciation
+    {
+        get
+        {
+            var asset = new FixedAsset
+            {
+                Cost = UiFormat.ParseAmount(CostBox.Text),
+                SalvageValue = UiFormat.ParseAmount(SalvageBox.Text),
+                UsefulLifeMonths = int.TryParse(Dakhl.Domain.FaText.NormalizeDigits(LifeBox.Text), out var life) ? life : 0,
+                DepreciationMethod = SelectedMethod,
+                AccumulatedDepreciation = 0m
+            };
+            return asset.DepreciationForElapsedMonths(0);
+        }
+    }
+
+    private void OnAmountChanged(object sender, EventArgs e) => UpdateHint();
 
     private void UpdateHint()
     {
         if (DepreciationHint is null) return;
-        DepreciationHint.Text = "استهلاک ماهانه: " + UiFormat.MoneyWithUnit(MonthlyDepreciation);
+        DepreciationHint.Text = "استهلاک دوره: " + UiFormat.MoneyWithUnit(EstimatedDepreciation);
     }
 
     private async void Save_Click(object sender, RoutedEventArgs e)
@@ -117,6 +149,7 @@ public partial class FixedAssetEditorWindow : Window
                 Cost = cost,
                 SalvageValue = UiFormat.ParseAmount(SalvageBox.Text),
                 UsefulLifeMonths = life,
+                DepreciationMethod = SelectedMethod,
                 IsActive = ActiveCheck.IsChecked == true,
                 Notes = string.IsNullOrWhiteSpace(NotesBox.Text) ? null : FaText.NormalizeDigits(NotesBox.Text).Trim()
             };

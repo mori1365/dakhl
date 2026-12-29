@@ -76,7 +76,7 @@ public interface IChequeService
     Task<List<Cheque>> GetAllAsync(ChequeDirection? direction = null, ChequeStatus? status = null, string? search = null);
     Task<ChequeSummary> GetSummaryAsync();
     Task<ServiceResult<int>> SaveManualAsync(Cheque cheque);
-    Task<ServiceResult> ClearAsync(int chequeId, int bankAccountId, DateTime date);
+    Task<ServiceResult> ClearAsync(int chequeId, int bankAccountId, DateTime date, decimal? amount = null);
     Task<ServiceResult> BounceAsync(int chequeId, string? reason = null);
     Task<ServiceResult> CancelAsync(int chequeId);
     Task<ServiceResult<int>> UpdateManualAsync(Cheque cheque);
@@ -208,6 +208,7 @@ public interface IFixedAssetService
     Task<ServiceResult<int>> SaveAsync(FixedAsset asset);
     Task<ServiceResult> DeleteAsync(int id);
     Task<ServiceResult<decimal>> RunDepreciationAsync(DateTime periodDate);
+    Task<ServiceResult> DisposeAsync(int id, DateTime disposalDate, decimal proceeds);
 }
 
 public interface IPayrollService
@@ -219,9 +220,27 @@ public interface IPayrollService
 
 public interface IInventoryService
 {
-    Task<List<Product>> GetStockAsync(string? search = null, bool includeZero = false, bool includeInactive = false);
+    Task<List<Product>> GetStockAsync(string? search = null, bool includeZero = false, bool includeInactive = false,
+        int? warehouseId = null);
     Task<List<InventoryMovement>> GetMovementsAsync(int? productId = null, DateTime? fromDate = null,
-        DateTime? toDate = null, string? search = null, int limit = 500);
+        DateTime? toDate = null, string? search = null, int limit = 500, int? warehouseId = null);
     Task<decimal> GetStockQuantityAsync(int productId);
-    Task<ServiceResult> AdjustAsync(int productId, decimal countedQuantity, DateTime date, string? reason);
+    Task<decimal> GetWarehouseStockQuantityAsync(int productId, int? warehouseId = null);
+    Task<List<Warehouse>> GetWarehousesAsync(bool includeInactive = false);
+    Task<ServiceResult<int>> SaveWarehouseAsync(Warehouse warehouse);
+    Task<ServiceResult> DeleteWarehouseAsync(int id);
+    Task<ServiceResult> TransferAsync(int productId, int fromWarehouseId, int toWarehouseId, decimal quantity,
+        DateTime date, string? description = null);
+    Task<ServiceResult> AdjustAsync(int productId, decimal countedQuantity, DateTime date, string? reason,
+        int? warehouseId = null, string? serialNumber = null, DateTime? expiryDate = null);
+}
+
+
+public interface IPurchaseOrderService
+{
+    Task<List<PurchaseOrder>> GetAllAsync(string? search = null);
+    Task<PurchaseOrder?> GetByIdAsync(int id);
+    Task<ServiceResult<int>> SaveAsync(PurchaseOrder order);
+    Task<ServiceResult> ReceiveAsync(int orderId, DateTime date, int? warehouseId = null);
+    Task<ServiceResult> CancelAsync(int orderId);
 }

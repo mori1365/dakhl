@@ -20,12 +20,16 @@
             <Border Grid.Row="0" Background="{DynamicResource SurfaceBrush}" CornerRadius="16,16,0,0" Padding="22,15"
                     MouseLeftButtonDown="Header_MouseLeftButtonDown">
                 <Grid>
-                    <StackPanel>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
                         <TextBlock Text="انتخاب بانک" FontSize="17" FontWeight="Bold"/>
                         <TextBlock Text="بانک موردنظر را از فهرست بانک‌های ایران انتخاب کنید"
                                    Style="{StaticResource MutedText}" Margin="0,4,0,0"/>
                     </StackPanel>
-                    <Button Style="{StaticResource WindowCloseButton}" Content="✕" HorizontalAlignment="Left"
+                    <Button Grid.Column="1" Style="{StaticResource WindowCloseButton}" Content="✕" HorizontalAlignment="Left"
                             Click="Close_Click"/>
                 </Grid>
             </Border>
@@ -124,11 +128,16 @@
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
-                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                        <TextBlock Text="انتخاب شما:" Style="{StaticResource MutedText}" VerticalAlignment="Center"/>
-                        <TextBlock x:Name="SelectedBankText" Text="بانکی انتخاب نشده است" FontSize="11"
-                                   FontWeight="SemiBold" Margin="6,0,0,0" VerticalAlignment="Center"/>
-                    </StackPanel>
+                    <Grid Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="انتخاب شما:" Style="{StaticResource MutedText}" VerticalAlignment="Center"/>
+                        <TextBlock Grid.Column="1" x:Name="SelectedBankText" Text="بانکی انتخاب نشده است" FontSize="11"
+                                   FontWeight="SemiBold" Margin="6,0,0,0" VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis"/>
+                    </Grid>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Left">
                         <Button Style="{StaticResource SecondaryButton}" Content="انصراف" Width="92"
                                 Click="Close_Click" Margin="0,0,8,0"/>

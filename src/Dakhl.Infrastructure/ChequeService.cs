@@ -75,9 +75,9 @@ public sealed class ChequeService : IChequeService
         cmd.CommandText = """
             INSERT INTO cheques(number, serial, sayad_id, direction, status, party_id, bank_name, account_number,
                 amount, issue_date, due_date, invoice_id, installment_id, bank_account_id, description,
-                journal_entry_id, settlement_journal_id, created_at, settled_at)
+                journal_entry_id, settlement_journal_id, created_at, settled_at, is_guarantee, settled_amount)
             VALUES($number, $serial, $sayad, $direction, 1, $party, $bank, $account, $amount, $issue, $due,
-                $invoice, $installment, $bankAccount, $desc, NULL, NULL, $created, NULL);
+                $invoice, $installment, $bankAccount, $desc, NULL, NULL, $created, NULL, $isGuarantee, 0);
             SELECT last_insert_rowid();
             """;
         cmd.Parameters.AddWithValue("$number", cheque.Number.Trim());
@@ -95,6 +95,7 @@ public sealed class ChequeService : IChequeService
         cmd.Parameters.AddWithValue("$bankAccount", (object?)cheque.BankAccountId ?? DBNull.Value);
         cmd.Parameters.AddWithValue("$desc", (object?)cheque.Description ?? DBNull.Value);
         cmd.Parameters.AddWithValue("$created", SqliteRead.Iso(DateTime.Now));
+        cmd.Parameters.AddWithValue("$isGuarantee", cheque.IsGuarantee ? 1 : 0);
         var id = Convert.ToInt32(await cmd.ExecuteScalarAsync());
 
         if (cheque.InstallmentId is > 0)
@@ -111,7 +112,7 @@ public sealed class ChequeService : IChequeService
         return ServiceResult<int>.Ok(id);
     }
 
-    public async Task<ServiceResult> ClearAsync(int chequeId, int bankAccountId, DateTime date)
+    public async Task<ServiceResult> ClearAsync(int chequeId, int bankAccountId, DateTime date, decimal? amount = null)
     {
         if (!AccessSession.Can(Permission.ManageCheques)) return ServiceResult.Fail(AccessSession.DeniedMessage);
         await using var c = await _database.OpenAsync();
@@ -130,23 +131,28 @@ public sealed class ChequeService : IChequeService
         {
             if (await r.ReadAsync()) cheque = Mappers.Cheque(r);
         }
-        if (cheque is null) return ServiceResult.Fail("چک یافت نشد.");
-        if (cheque.Status != ChequeStatus.Pending) return ServiceResult.Fail("فقط چک در جریان قابل وصول است.");
+        if (cheque is null) return ServiceResult.Fail("چک پیدا نشد.");
+        if (cheque.Status != ChequeStatus.Pending) return ServiceResult.Fail("فقط چک در انتظار وصول قابل وصول است.");
         if (cheque.PartyId is null) return ServiceResult.Fail("طرف حساب چک مشخص نیست.");
 
-        var account = await TreasuryWriter.ResolveCashAccountAsync(c, tx, null, bankAccountId);
-        if (account is null) return ServiceResult.Fail("حساب بانکی مقصد معتبر نیست.");
+        var settleAmount = Math.Round(amount ?? cheque.RemainingAmount, 2);
+        if (settleAmount <= 0) return ServiceResult.Fail("مبلغ وصول باید بزرگتر از صفر باشد.");
+        if (settleAmount > cheque.RemainingAmount + 0.009m) return ServiceResult.Fail("مبلغ وصول از مانده چک بیشتر است.");
 
-        var description = $"{(cheque.Direction == ChequeDirection.Received ? "وصول" : "پاس شدن")} چک شماره {cheque.Number} — {cheque.PartyName}";
+        var account = await TreasuryWriter.ResolveCashAccountAsync(c, tx, null, bankAccountId);
+        if (account is null) return ServiceResult.Fail("حساب مقصد پیدا نشد یا نامعتبر است.");
+
+        var isFinal = settleAmount >= cheque.RemainingAmount - 0.009m;
+        var description = $"{(cheque.Direction == ChequeDirection.Received ? "وصول" : "پرداخت")} {(isFinal ? "چک" : "بخشی از چک")} شماره {cheque.Number} - {cheque.PartyName}";
         (int TxId, int JournalId) result;
         if (cheque.Direction == ChequeDirection.Received)
-            result = await TreasuryWriter.ReceiveAsync(c, tx, date, cheque.PartyId.Value, cheque.Amount,
+            result = await TreasuryWriter.ReceiveAsync(c, tx, date, cheque.PartyId.Value, settleAmount,
                 account, cheque.InvoiceId, cheque.Id, cheque.InstallmentId, description, JournalSource.Cheque, cheque.Id);
         else
-            result = await TreasuryWriter.PayAsync(c, tx, date, cheque.PartyId.Value, cheque.Amount,
+            result = await TreasuryWriter.PayAsync(c, tx, date, cheque.PartyId.Value, settleAmount,
                 account, cheque.InvoiceId, cheque.Id, cheque.InstallmentId, description, JournalSource.Cheque, cheque.Id);
 
-        if (cheque.InstallmentId is > 0)
+        if (cheque.InstallmentId is > 0 && isFinal)
         {
             var ins = c.CreateCommand();
             ins.Transaction = tx;
@@ -178,20 +184,24 @@ public sealed class ChequeService : IChequeService
             updateInvoice.CommandText = """
                 UPDATE invoices SET paid_amount = MIN(total, paid_amount + $amount) WHERE id=$id;
                 """;
-            updateInvoice.Parameters.AddWithValue("$amount", Money.Param(cheque.Amount));
+            updateInvoice.Parameters.AddWithValue("$amount", Money.Param(settleAmount));
             updateInvoice.Parameters.AddWithValue("$id", cheque.InvoiceId.Value);
             await updateInvoice.ExecuteNonQueryAsync();
         }
 
+        var newSettled = Math.Round(cheque.SettledAmount + settleAmount, 2);
+        var final = newSettled >= cheque.Amount - 0.009m;
         var update = c.CreateCommand();
         update.Transaction = tx;
         update.CommandText = """
-            UPDATE cheques SET status=2, settlement_journal_id=$journal, settled_at=$date,
-                bank_account_id=$bank WHERE id=$id;
+            UPDATE cheques SET status=$status, settlement_journal_id=$journal, settled_at=$date,
+                bank_account_id=$bank, settled_amount=$settled WHERE id=$id;
             """;
+        update.Parameters.AddWithValue("$status", final ? 2 : 1);
         update.Parameters.AddWithValue("$journal", result.JournalId);
         update.Parameters.AddWithValue("$date", SqliteRead.Iso(date));
         update.Parameters.AddWithValue("$bank", bankAccountId);
+        update.Parameters.AddWithValue("$settled", Money.Param(newSettled));
         update.Parameters.AddWithValue("$id", cheque.Id);
         await update.ExecuteNonQueryAsync();
         await tx.CommitAsync();
@@ -255,7 +265,7 @@ public sealed class ChequeService : IChequeService
         cmd.CommandText = """
             UPDATE cheques SET number=$number, serial=$serial, sayad_id=$sayad, direction=$direction, party_id=$party,
                 bank_name=$bank, account_number=$account, amount=$amount, issue_date=$issue, due_date=$due,
-                bank_account_id=$bankAccount, description=$desc WHERE id=$id;
+                bank_account_id=$bankAccount, description=$desc, is_guarantee=$isGuarantee WHERE id=$id;
             """;
         cmd.Parameters.AddWithValue("$number", cheque.Number.Trim());
         cmd.Parameters.AddWithValue("$serial", (object?)cheque.Serial ?? DBNull.Value);
@@ -269,6 +279,7 @@ public sealed class ChequeService : IChequeService
         cmd.Parameters.AddWithValue("$due", SqliteRead.Iso(cheque.DueDate));
         cmd.Parameters.AddWithValue("$bankAccount", (object?)cheque.BankAccountId ?? DBNull.Value);
         cmd.Parameters.AddWithValue("$desc", (object?)cheque.Description ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("$isGuarantee", cheque.IsGuarantee ? 1 : 0);
         cmd.Parameters.AddWithValue("$id", cheque.Id);
         await cmd.ExecuteNonQueryAsync();
         await tx.CommitAsync();

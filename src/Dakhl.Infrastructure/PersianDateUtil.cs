@@ -55,4 +55,14 @@ public static class PersianDateUtil
         var start = Calendar.ToDateTime(year, month, 1, 0, 0, 0, 0);
         return (start, start.AddMonths(1).AddDays(-1));
     }
+
+    public static DateTime StartOfQuarter(DateTime date)
+    {
+        var year = Year(date);
+        var quarterStartMonth = ((Month(date) - 1) / 3) * 3 + 1;
+        return Calendar.ToDateTime(year, quarterStartMonth, 1, 0, 0, 0, 0);
+    }
+
+    public static DateTime EndOfQuarter(DateTime date) =>
+        StartOfQuarter(date).AddMonths(3).AddDays(-1);
 }

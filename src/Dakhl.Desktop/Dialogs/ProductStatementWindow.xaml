@@ -21,11 +21,16 @@
             <Border Grid.Row="0" Background="{DynamicResource SurfaceBrush}" CornerRadius="16,16,0,0" Padding="24,17"
                     MouseLeftButtonDown="Header_MouseLeftButtonDown">
                 <Grid>
-                    <StackPanel HorizontalAlignment="Right">
-                        <TextBlock x:Name="HeaderTitle" Text="صورت‌حساب کالا / خدمت" FontSize="18" FontWeight="Bold"/>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" HorizontalAlignment="Right">
+                        <TextBlock x:Name="HeaderTitle" Text="صورت‌حساب کالا / خدمت" FontSize="18" FontWeight="Bold"
+                                   TextTrimming="CharacterEllipsis"/>
                         <TextBlock x:Name="HeaderSubtitle" Style="{StaticResource MutedText}" Margin="0,4,0,0"/>
                     </StackPanel>
-                    <Button Style="{StaticResource WindowCloseButton}" Content="✕" HorizontalAlignment="Left"
+                    <Button Grid.Column="1" Style="{StaticResource WindowCloseButton}" Content="✕" HorizontalAlignment="Left"
                             Click="Close_Click"/>
                 </Grid>
             </Border>

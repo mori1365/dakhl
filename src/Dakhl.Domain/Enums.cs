@@ -63,7 +63,15 @@ public enum JournalSource
     Closing = 7,
     Depreciation = 8,
     Payroll = 9,
-    Inventory = 10
+    Inventory = 10,
+    AssetDisposal = 11
+}
+
+public enum DepreciationMethod
+{
+    StraightLine = 0,
+    DecliningBalance = 1,
+    SumOfYearsDigits = 2
 }
 
 public enum ChequeDirection
@@ -117,6 +125,14 @@ public enum InventoryMovementType
 {
     In = 1,
     Out = 2
+}
+
+public enum PurchaseOrderStatus
+{
+    Draft = 0,
+    Ordered = 1,
+    Received = 2,
+    Cancelled = 3
 }
 
 public enum UserRole

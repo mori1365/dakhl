@@ -18,7 +18,11 @@
             <Border Grid.Row="0" Background="{DynamicResource SurfaceBrush}" CornerRadius="16,16,0,0" Padding="22,15"
                     MouseLeftButtonDown="Header_MouseLeftButtonDown">
                 <Grid>
-                    <StackPanel>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock x:Name="TitleText" Text="طرح اقساط" FontSize="17" FontWeight="Bold"/>
                             <Border x:Name="StatusBadge" Style="{StaticResource Badge}" Margin="10,0,0,0">
@@ -27,7 +31,7 @@
                         </StackPanel>
                         <TextBlock x:Name="SubtitleText" Text="" Style="{StaticResource MutedText}" Margin="0,4,0,0"/>
                     </StackPanel>
-                    <Button Style="{StaticResource WindowCloseButton}" Content="✕" HorizontalAlignment="Left"
+                    <Button Grid.Column="1" Style="{StaticResource WindowCloseButton}" Content="✕" HorizontalAlignment="Left"
                             Click="Close_Click"/>
                 </Grid>
             </Border>
@@ -155,9 +159,14 @@
             <Border Grid.Row="2" Background="{DynamicResource SurfaceBrush}" CornerRadius="0,0,16,16" Padding="22,13"
                     BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0">
                 <Grid>
-                    <TextBlock Text="پرداخت هر قسط به‌صورت خودکار سند حسابداری و دریافت/پرداخت خزانه ایجاد می‌کند"
-                               Style="{StaticResource MutedText}" VerticalAlignment="Center"/>
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="پرداخت هر قسط به‌صورت خودکار سند حسابداری و دریافت/پرداخت خزانه ایجاد می‌کند"
+                               Style="{StaticResource MutedText}" VerticalAlignment="Center"
+                               TextWrapping="Wrap" Margin="0,0,12,0"/>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
                         <Button x:Name="CancelPlanButton" Style="{StaticResource DangerButton}" Width="130" Content="لغو طرح"
                                 Click="CancelPlan_Click" Margin="0,0,8,0"/>
                         <Button Style="{StaticResource SecondaryButton}" Width="95" Content="بستن" Click="Close_Click"/>

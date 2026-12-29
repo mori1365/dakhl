@@ -11,7 +11,11 @@
         </Grid.RowDefinitions>
 
         <Grid Grid.Row="0" Margin="0,0,0,14">
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0" Orientation="Horizontal" HorizontalAlignment="Right">
                 <Button Style="{StaticResource PrimaryButton}" Click="New_Click">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="+" FontSize="17" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"/>
@@ -26,17 +30,18 @@
                     </StackPanel>
                 </Button>
             </StackPanel>
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+            <WrapPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center"
+                       Margin="12,0,0,0">
                 <controls:SearchBox x:Name="Search" Width="240" Placeholder="جستجوی کد، نام یا دسته..."
-                                    TextChanged="Search_TextChanged" Margin="0,0,8,0"/>
+                                    TextChanged="Search_TextChanged" Margin="0,0,8,4"/>
                 <CheckBox x:Name="IncludeInactiveCheck" Content="نمایش غیرفعال‌ها" VerticalAlignment="Center"
-                          Margin="0,0,14,0" Click="Filter_Changed"/>
+                          Margin="0,0,14,4" Click="Filter_Changed"/>
                 <TextBlock Text="دوره استهلاک" Style="{StaticResource MutedText}" VerticalAlignment="Center"
-                           Margin="0,0,8,0"/>
-                <controls:PersianDatePicker x:Name="DepreciationDatePicker" Width="140" Margin="0,0,8,0"/>
+                           Margin="0,0,8,4"/>
+                <controls:PersianDatePicker x:Name="DepreciationDatePicker" Width="140" Margin="0,0,8,4"/>
                 <Button Style="{StaticResource SecondaryButton}" Content="ثبت استهلاک ماه" Click="Depreciate_Click"
-                        Height="36"/>
-            </StackPanel>
+                        Height="36" Margin="0,0,0,4"/>
+            </WrapPanel>
         </Grid>
 
         <UniformGrid Grid.Row="1" Columns="4" Margin="0,0,0,14">
@@ -132,24 +137,27 @@
                                 </Style>
                             </DataGridTextColumn.ElementStyle>
                         </DataGridTextColumn>
+                        <DataGridTextColumn Header="روش استهلاک" Binding="{Binding MethodName}" Width="115"
+                                            ElementStyle="{StaticResource MutedCell}"/>
                         <DataGridTemplateColumn Header="وضعیت" Width="85">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <Border Style="{StaticResource Badge}"
-                                            Background="{Binding IsActive, Converter={StaticResource ActiveBg}}"
-                                            Visibility="{Binding IsActive, Converter={StaticResource BoolVisibility}}">
-                                        <TextBlock Text="فعال" FontSize="10"
-                                                   Foreground="{Binding IsActive, Converter={StaticResource ActiveFg}}"/>
+                                            Background="{DynamicResource SurfaceAltBrush}">
+                                        <TextBlock Text="{Binding StatusName}" FontSize="10"
+                                                   Foreground="{DynamicResource MutedBrush}"/>
                                     </Border>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn Header="عملیات" Width="150">
+                        <DataGridTemplateColumn Header="عملیات" Width="200">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <StackPanel Orientation="Horizontal">
                                         <Button Style="{StaticResource GhostButton}" Content="ویرایش" Tag="{Binding Id}"
                                                 Click="Edit_Click" Margin="0,0,2,0"/>
+                                        <Button Style="{StaticResource GhostButton}" Content="واگذاری" Tag="{Binding Id}"
+                                                Click="Dispose_Click" Margin="0,0,2,0"/>
                                         <Button Style="{StaticResource GhostButton}" Content="حذف" Tag="{Binding Id}"
                                                 Click="Delete_Click" Foreground="{DynamicResource DangerBrush}"/>
                                     </StackPanel>

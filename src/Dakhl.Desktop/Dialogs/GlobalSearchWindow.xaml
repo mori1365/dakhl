@@ -103,9 +103,14 @@
 
             <Border Grid.Row="2" Padding="20,12" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0">
                 <Grid>
-                    <TextBlock x:Name="EmptyText" Text="نتیجه‌ای پیدا نشد" FontSize="10.5"
-                               Foreground="{DynamicResource MutedBrush}" Visibility="Collapsed"/>
-                    <TextBlock Text="↑ ↓ انتخاب   ·   Enter باز کردن   ·   Esc بستن" FontSize="10"
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" x:Name="EmptyText" Text="نتیجه‌ای پیدا نشد" FontSize="10.5"
+                               Foreground="{DynamicResource MutedBrush}" Visibility="Collapsed"
+                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,12,0"/>
+                    <TextBlock Grid.Column="1" Text="↑ ↓ انتخاب   ·   Enter باز کردن   ·   Esc بستن" FontSize="10"
                                Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Left"/>
                 </Grid>
             </Border>

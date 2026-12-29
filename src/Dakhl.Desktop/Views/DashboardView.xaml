@@ -36,11 +36,16 @@
                         </Grid.RowDefinitions>
 
                         <Grid Grid.Row="0">
-                            <StackPanel HorizontalAlignment="Right">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" HorizontalAlignment="Right">
                                 <TextBlock Text="روند فروش و خرید" Style="{StaticResource SectionTitle}"/>
                                 <TextBlock Text="شش ماه اخیر — مبالغ به ریال" Style="{StaticResource MutedText}" Margin="0,4,0,0"/>
                             </StackPanel>
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Top">
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Top"
+                                        Margin="12,0,0,0">
                                 <Border Background="{DynamicResource PrimarySoftBrush}" CornerRadius="20" Padding="9,4">
                                     <StackPanel Orientation="Horizontal">
                                         <Ellipse Width="7" Height="7" Fill="{DynamicResource PrimaryBrush}" VerticalAlignment="Center"/>
@@ -123,8 +128,14 @@
                         </Border>
 
                         <Grid Grid.Row="2" Margin="0,12,0,0">
-                            <TextBlock x:Name="ChartSummaryText" Style="{StaticResource MutedText}" HorizontalAlignment="Right"/>
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" x:Name="ChartSummaryText" Style="{StaticResource MutedText}"
+                                       HorizontalAlignment="Right" VerticalAlignment="Center"
+                                       TextTrimming="CharacterEllipsis" Margin="0,0,12,0"/>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Left">
                                 <TextBlock Text="بیشترین فروش:" Style="{StaticResource MutedText}"/>
                                 <TextBlock x:Name="ChartMaxText" FontSize="11.5" FontWeight="SemiBold" Margin="4,0,0,0"/>
                             </StackPanel>
@@ -148,7 +159,11 @@
                         <TextBlock Grid.Row="1" Text="جمع دارایی‌های نقدی و بانکی" Style="{StaticResource MutedText}" Margin="0,4,0,0"/>
 
                         <Grid Grid.Row="2" Margin="0,20,0,0">
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Orientation="Horizontal" HorizontalAlignment="Right">
                                 <Border Width="24" Height="24" CornerRadius="8" Background="{DynamicResource InfoSoftBrush}">
                                     <TextBlock Text="ب" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource InfoBrush}"
                                                HorizontalAlignment="Center" VerticalAlignment="Center"/>
@@ -156,14 +171,19 @@
                                 <TextBlock Text="موجودی بانک‌ها" FontSize="11" Foreground="{DynamicResource MutedBrush}"
                                            Margin="7,0,0,0" VerticalAlignment="Center"/>
                             </StackPanel>
-                            <TextBlock x:Name="BankAmountText" HorizontalAlignment="Left" FontSize="12.5" FontWeight="SemiBold"
-                                       VerticalAlignment="Center" FlowDirection="LeftToRight"
+                            <TextBlock Grid.Column="1" x:Name="BankAmountText" HorizontalAlignment="Left" FontSize="12.5" FontWeight="SemiBold"
+                                       VerticalAlignment="Center" FlowDirection="LeftToRight" Margin="12,0,0,0"
+                                       MaxWidth="220" TextTrimming="CharacterEllipsis"
                                        ToolTip="{Binding RelativeSource={RelativeSource Self}, Path=Text}"/>
                         </Grid>
                         <ProgressBar x:Name="BankBar" Grid.Row="3" Height="7" Margin="0,8,0,14" Foreground="{DynamicResource InfoBrush}"/>
 
                         <Grid Grid.Row="4" Margin="0,0,0,0">
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Orientation="Horizontal" HorizontalAlignment="Right">
                                 <Border Width="24" Height="24" CornerRadius="8" Background="{DynamicResource PrimarySoftBrush}">
                                     <TextBlock Text="ص" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource PrimaryDarkBrush}"
                                                HorizontalAlignment="Center" VerticalAlignment="Center"/>
@@ -171,8 +191,9 @@
                                 <TextBlock Text="موجودی صندوق‌ها" FontSize="11" Foreground="{DynamicResource MutedBrush}"
                                            Margin="7,0,0,0" VerticalAlignment="Center"/>
                             </StackPanel>
-                            <TextBlock x:Name="CashAmountText" HorizontalAlignment="Left" FontSize="12.5" FontWeight="SemiBold"
-                                       VerticalAlignment="Center" FlowDirection="LeftToRight"
+                            <TextBlock Grid.Column="1" x:Name="CashAmountText" HorizontalAlignment="Left" FontSize="12.5" FontWeight="SemiBold"
+                                       VerticalAlignment="Center" FlowDirection="LeftToRight" Margin="12,0,0,0"
+                                       MaxWidth="220" TextTrimming="CharacterEllipsis"
                                        ToolTip="{Binding RelativeSource={RelativeSource Self}, Path=Text}"/>
                         </Grid>
                         <ProgressBar x:Name="CashBar" Grid.Row="5" Height="7" Margin="0,8,0,0" Foreground="{DynamicResource PrimaryBrush}"/>
@@ -247,12 +268,16 @@
                             <RowDefinition Height="*"/>
                         </Grid.RowDefinitions>
                         <Grid Grid.Row="0" Margin="0,0,0,12">
-                            <StackPanel HorizontalAlignment="Right">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" HorizontalAlignment="Right">
                                 <TextBlock Text="آخرین فاکتورها" Style="{StaticResource SectionTitle}"/>
                                 <TextBlock Text="آخرین اسناد صادر و ثبت شده" Style="{StaticResource MutedText}" Margin="0,4,0,0"/>
                             </StackPanel>
-                            <Button Style="{StaticResource GhostButton}" Content="مشاهده همه ←" HorizontalAlignment="Left"
-                                    VerticalAlignment="Top" Click="Invoices_Click"/>
+                            <Button Grid.Column="1" Style="{StaticResource GhostButton}" Content="مشاهده همه ←" HorizontalAlignment="Left"
+                                    VerticalAlignment="Top" Click="Invoices_Click" Margin="12,0,0,0"/>
                         </Grid>
                         <DataGrid x:Name="RecentInvoicesGrid" Grid.Row="1" RowHeight="46" MouseDoubleClick="RecentInvoicesGrid_MouseDoubleClick">
                             <DataGrid.Columns>

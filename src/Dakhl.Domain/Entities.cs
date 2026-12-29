@@ -1,4 +1,4 @@
-namespace Dakhl.Domain;
+﻿namespace Dakhl.Domain;
 
 public sealed class Account
 {
@@ -100,6 +100,20 @@ public sealed class Product
     public override string ToString() => Display;
 }
 
+public sealed class Warehouse
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public bool IsDefault { get; set; }
+    public bool IsActive { get; set; } = true;
+    public DateTime CreatedAt { get; set; } = DateTime.Now;
+
+    public string Display => Name;
+    public string StatusName => IsActive ? "فعال" : "غیرفعال";
+    public string DefaultName => IsDefault ? "پیش‌فرض" : "—";
+    public override string ToString() => Name;
+}
+
 public sealed class InventoryMovement
 {
     public int Id { get; set; }
@@ -107,6 +121,8 @@ public sealed class InventoryMovement
     public int ProductId { get; set; }
     public string ProductName { get; set; } = string.Empty;
     public string ProductCode { get; set; } = string.Empty;
+    public int? WarehouseId { get; set; }
+    public string WarehouseName { get; set; } = string.Empty;
     public InventoryMovementType Type { get; set; }
     public decimal Quantity { get; set; }
     public decimal UnitCost { get; set; }
@@ -115,10 +131,14 @@ public sealed class InventoryMovement
     public int? SourceId { get; set; }
     public string? Description { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.Now;
+    public string? SerialNumber { get; set; }
+    public DateTime? ExpiryDate { get; set; }
+    public decimal RemainingQuantity { get; set; }
 
     public bool IsIn => Type == InventoryMovementType.In;
     public decimal SignedQuantity => IsIn ? Quantity : -Quantity;
     public string TypeName => IsIn ? "ورود" : "خروج";
+    public string ExpiryDateText => ExpiryDate.HasValue ? FaText.Date(ExpiryDate.Value) : "—";
     public string DateText => FaText.Date(MovementDate);
     public string SourceName => SourceType switch
     {
@@ -128,10 +148,47 @@ public sealed class InventoryMovement
         "purchase_return" => "برگشت از خرید",
         "adjustment" => "اصلاح موجودی",
         "opening" => "موجودی اولیه",
+        "transfer" => "انتقال انبار",
         _ => "—"
     };
 }
 
+
+public sealed class PurchaseOrder
+{
+    public int Id { get; set; }
+    public string Number { get; set; } = string.Empty;
+    public DateTime OrderDate { get; set; } = DateTime.Today;
+    public DateTime? ExpectedDate { get; set; }
+    public int? PartyId { get; set; }
+    public string PartyName { get; set; } = string.Empty;
+    public PurchaseOrderStatus Status { get; set; } = PurchaseOrderStatus.Draft;
+    public string? Description { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.Now;
+    public List<PurchaseOrderLine> Lines { get; set; } = new();
+
+    public decimal TotalAmount => Lines.Sum(x => x.LineTotal);
+    public string StatusName => Status switch
+    {
+        PurchaseOrderStatus.Draft => "پیش‌نویس",
+        PurchaseOrderStatus.Ordered => "سفارش داده شده",
+        PurchaseOrderStatus.Received => "دریافت شده",
+        PurchaseOrderStatus.Cancelled => "باطل شده",
+        _ => "-"
+    };
+}
+
+public sealed class PurchaseOrderLine
+{
+    public int Id { get; set; }
+    public int PurchaseOrderId { get; set; }
+    public int? ProductId { get; set; }
+    public string ProductName { get; set; } = string.Empty;
+    public string Description { get; set; } = string.Empty;
+    public decimal Quantity { get; set; } = 1;
+    public decimal UnitPrice { get; set; }
+    public decimal LineTotal => Math.Round(Quantity * UnitPrice, 2);
+}
 public sealed class JournalEntry
 {
     public int Id { get; set; }
@@ -323,14 +380,19 @@ public sealed class Cheque
     public int? SettlementJournalId { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.Now;
     public DateTime? SettledAt { get; set; }
+    public bool IsGuarantee { get; set; }
+    public decimal SettledAmount { get; set; }
 
+    public decimal RemainingAmount => Math.Max(0, Amount - SettledAmount);
     public string DirectionName => Direction == ChequeDirection.Received ? "دریافتی" : "پرداختی";
+    public string TypeName => IsGuarantee ? "ضمانتی" : "عادی";
     public string StatusName => Status switch
     {
-        ChequeStatus.Pending => "در جریان",
+        ChequeStatus.Pending when SettledAmount > 0 && SettledAmount < Amount => "وصول جزئی",
+        ChequeStatus.Pending => "در انتظار",
         ChequeStatus.Cleared => "وصول شده",
         ChequeStatus.Bounced => "برگشتی",
-        ChequeStatus.Cancelled => "ابطال شده",
+        ChequeStatus.Cancelled => "باطل شده",
         _ => "-"
     };
     public bool IsOverdue => Status == ChequeStatus.Pending && DueDate.Date < DateTime.Today;
@@ -538,14 +600,41 @@ public sealed class FixedAsset
     public DateTime? LastDepreciationDate { get; set; }
     public bool IsActive { get; set; } = true;
     public string? Notes { get; set; }
+    public DepreciationMethod DepreciationMethod { get; set; } = DepreciationMethod.StraightLine;
+    public DateTime? DisposalDate { get; set; }
+    public decimal DisposalAmount { get; set; }
+    public int? DisposalJournalId { get; set; }
 
-    public decimal MonthlyDepreciation => UsefulLifeMonths > 0
-        ? Math.Round((Cost - SalvageValue) / UsefulLifeMonths, 2)
-        : 0m;
+    public decimal MonthlyDepreciation => DepreciationForElapsedMonths(0);
     public decimal DepreciableBase => Math.Max(0m, Cost - SalvageValue);
     public decimal BookValue => Math.Max(0m, Cost - AccumulatedDepreciation);
     public decimal RemainingDepreciation => Math.Max(0m, DepreciableBase - AccumulatedDepreciation);
-    public string StatusName => IsActive ? "فعال" : "غیرفعال";
+
+    public decimal DepreciationForElapsedMonths(int elapsedMonths)
+    {
+        if (UsefulLifeMonths <= 0 || DepreciableBase <= 0) return 0m;
+        switch (DepreciationMethod)
+        {
+            case DepreciationMethod.DecliningBalance:
+                var declineRate = 2m / UsefulLifeMonths;
+                return Math.Round(BookValue * declineRate, 2);
+            case DepreciationMethod.SumOfYearsDigits:
+                var remaining = Math.Max(1, UsefulLifeMonths - Math.Max(0, elapsedMonths));
+                var weightSum = UsefulLifeMonths * (UsefulLifeMonths + 1m) / 2m;
+                return Math.Round(DepreciableBase * remaining / weightSum, 2);
+            default:
+                return Math.Round(DepreciableBase / UsefulLifeMonths, 2);
+        }
+    }
+
+    public string MethodName => DepreciationMethod switch
+    {
+        DepreciationMethod.DecliningBalance => "نزولی",
+        DepreciationMethod.SumOfYearsDigits => "مجموع ارقام سنوات",
+        _ => "خط مستقیم"
+    };
+    public bool IsDisposed => DisposalDate is not null;
+    public string StatusName => IsDisposed ? "واگذار شده" : IsActive ? "فعال" : "غیرفعال";
 }
 
 public sealed class RecurringInvoice
@@ -622,12 +711,17 @@ public sealed class PayrollEntry
     public string PartyName { get; set; } = string.Empty;
     public decimal BaseSalary { get; set; }
     public decimal Allowances { get; set; }
+    public decimal Overtime { get; set; }
+    public decimal Insurance { get; set; }
+    public decimal Tax { get; set; }
     public decimal Deductions { get; set; }
+    public decimal LeaveDays { get; set; }
     public string? Description { get; set; }
     public int? JournalEntryId { get; set; }
 
-    public decimal Gross => BaseSalary + Allowances;
-    public decimal Net => Gross - Deductions;
+    public decimal Gross => BaseSalary + Allowances + Overtime;
+    public decimal TotalDeductions => Deductions + Insurance + Tax;
+    public decimal Net => Gross - TotalDeductions;
     public string DateText => FaText.Date(PayDate);
     public string NetText => FaText.Number(Net);
 }

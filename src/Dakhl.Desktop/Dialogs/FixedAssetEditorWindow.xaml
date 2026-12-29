@@ -19,12 +19,16 @@
             <Border Grid.Row="0" Background="{DynamicResource SurfaceBrush}" CornerRadius="16,16,0,0" Padding="22,15"
                     MouseLeftButtonDown="Header_MouseLeftButtonDown">
                 <Grid>
-                    <StackPanel>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
                         <TextBlock x:Name="HeaderTitle" Text="ثبت دارایی ثابت" FontSize="17" FontWeight="Bold"/>
                         <TextBlock x:Name="HeaderSubtitle" Text="دارایی را با بهای تمام‌شده و عمر مفید ثبت کنید"
                                    Style="{StaticResource MutedText}" Margin="0,4,0,0"/>
                     </StackPanel>
-                    <Button Style="{StaticResource WindowCloseButton}" Content="✕" HorizontalAlignment="Left"
+                    <Button Grid.Column="1" Style="{StaticResource WindowCloseButton}" Content="✕" HorizontalAlignment="Left"
                             Click="Close_Click"/>
                 </Grid>
             </Border>
@@ -80,13 +84,23 @@
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="12"/>
-                                <ColumnDefinition Width="2*"/>
+                                <ColumnDefinition Width="1.4*"/>
+                                <ColumnDefinition Width="12"/>
+                                <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
                                 <TextBlock Text="عمر مفید (ماه) *" Style="{StaticResource FieldLabel}"/>
                                 <TextBox x:Name="LifeBox" FlowDirection="LeftToRight" TextAlignment="Right" Text="۶۰"/>
                             </StackPanel>
-                            <StackPanel Grid.Column="2" VerticalAlignment="Bottom" Margin="0,0,0,6">
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="روش استهلاک" Style="{StaticResource FieldLabel}"/>
+                                <ComboBox x:Name="MethodCombo" SelectionChanged="Method_Changed">
+                                    <ComboBoxItem Content="خط مستقیم" Tag="0" IsSelected="True"/>
+                                    <ComboBoxItem Content="نزولی (مانده نزولی)" Tag="1"/>
+                                    <ComboBoxItem Content="مجموع ارقام سنوات" Tag="2"/>
+                                </ComboBox>
+                            </StackPanel>
+                            <StackPanel Grid.Column="4" VerticalAlignment="Bottom" Margin="0,0,0,6">
                                 <CheckBox x:Name="ActiveCheck" Content="دارایی فعال است" IsChecked="True"/>
                             </StackPanel>
                         </Grid>
@@ -98,7 +112,7 @@
 
                         <Border Background="{DynamicResource InfoSoftBrush}" CornerRadius="9" Padding="12,8" Margin="0,14,0,0">
                             <StackPanel>
-                                <TextBlock Text="استهلاک ماهانه بر مبنای روش خط مستقیم محاسبه می‌شود:"
+                                <TextBlock Text="استهلاک دوره جاری بر مبنای روش انتخاب‌شده محاسبه می‌شود:"
                                            FontSize="10.5" Foreground="{DynamicResource InfoBrush}"/>
                                 <TextBlock x:Name="DepreciationHint" Text="—" FontSize="11" FontWeight="SemiBold"
                                            Foreground="{DynamicResource InfoBrush}" FlowDirection="LeftToRight"

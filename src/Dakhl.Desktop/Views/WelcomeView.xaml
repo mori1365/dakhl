@@ -143,7 +143,23 @@
 
                 <!-- Brand + date -->
                 <Grid Grid.Row="0">
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Border Grid.Column="0" HorizontalAlignment="Right" VerticalAlignment="Center" Background="#26FFFFFF"
+                            BorderBrush="#3DFFFFFF" BorderThickness="1" CornerRadius="20" Padding="13,7">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Width="13" Height="13" Stretch="Uniform"
+                                  Data="M4,5 H20 V21 H4 Z M4,9 H20 M8,3 V7 M16,3 V7"
+                                  Stroke="#DCE6F8" StrokeThickness="1.6" StrokeStartLineCap="Round"
+                                  StrokeEndLineCap="Round" StrokeLineJoin="Round" Fill="Transparent"
+                                  VerticalAlignment="Center"/>
+                            <TextBlock x:Name="WelcomeDateText" Text="" FontSize="11" Foreground="#E5EBF8"
+                                       Margin="7,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Border>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Left" Margin="12,0,0,0">
                         <Border Width="40" Height="40" CornerRadius="13" Background="#2EFFFFFF"
                                 BorderBrush="#45FFFFFF" BorderThickness="1">
                             <TextBlock Text="د" FontSize="20" FontWeight="Bold" Foreground="White"
@@ -156,19 +172,6 @@
                                        Margin="0,2,0,0"/>
                         </StackPanel>
                     </StackPanel>
-
-                    <Border HorizontalAlignment="Right" VerticalAlignment="Center" Background="#26FFFFFF"
-                            BorderBrush="#3DFFFFFF" BorderThickness="1" CornerRadius="20" Padding="13,7">
-                        <StackPanel Orientation="Horizontal">
-                            <Path Width="13" Height="13" Stretch="Uniform"
-                                  Data="M4,5 H20 V21 H4 Z M4,9 H20 M8,3 V7 M16,3 V7"
-                                  Stroke="#DCE6F8" StrokeThickness="1.6" StrokeStartLineCap="Round"
-                                  StrokeEndLineCap="Round" StrokeLineJoin="Round" Fill="Transparent"
-                                  VerticalAlignment="Center"/>
-                            <TextBlock x:Name="WelcomeDateText" Text="" FontSize="11" Foreground="#E5EBF8"
-                                       Margin="7,0,0,0" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </Border>
                 </Grid>
 
                 <!-- Greeting + shortcuts -->

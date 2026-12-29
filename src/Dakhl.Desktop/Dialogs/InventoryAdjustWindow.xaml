@@ -20,12 +20,16 @@
             <Border Grid.Row="0" Background="{DynamicResource SurfaceBrush}" CornerRadius="16,16,0,0" Padding="22,15"
                     MouseLeftButtonDown="Header_MouseLeftButtonDown">
                 <Grid>
-                    <StackPanel>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
                         <TextBlock Text="اصلاح موجودی انبار" FontSize="17" FontWeight="Bold"/>
                         <TextBlock Text="موجودی شمارش‌شده را ثبت کنید؛ اختلاف به‌صورت خودکار سند انبار می‌گیرد"
                                    Style="{StaticResource MutedText}" Margin="0,4,0,0"/>
                     </StackPanel>
-                    <Button Style="{StaticResource WindowCloseButton}" Content="✕" HorizontalAlignment="Left"
+                    <Button Grid.Column="1" Style="{StaticResource WindowCloseButton}" Content="✕" HorizontalAlignment="Left"
                             Click="Close_Click"/>
                 </Grid>
             </Border>
@@ -34,6 +38,12 @@
                 <Border Style="{StaticResource Card}" Padding="20" Margin="22,16,22,12">
                     <StackPanel>
                         <StackPanel>
+                            <TextBlock Text="انبار *" Style="{StaticResource FieldLabel}"/>
+                            <ComboBox x:Name="WarehouseCombo" DisplayMemberPath="Display" SelectedValuePath="Id"
+                                      SelectionChanged="Warehouse_Changed"/>
+                        </StackPanel>
+
+                        <StackPanel Margin="0,13,0,0">
                             <TextBlock Text="کالا *" Style="{StaticResource FieldLabel}"/>
                             <ComboBox x:Name="ProductCombo" DisplayMemberPath="Display" SelectedValuePath="Id"
                                       SelectionChanged="Product_SelectionChanged"/>
@@ -78,10 +88,26 @@
                             </StackPanel>
                         </Grid>
 
+                                                <Grid Margin="0,13,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="12"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="شماره سریال (اختیاری)" Style="{StaticResource FieldLabel}"/>
+                                <TextBox x:Name="SerialBox" MaxLength="120"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="تاریخ انقضا (اختیاری)" Style="{StaticResource FieldLabel}"/>
+                                <controls:PersianDatePicker x:Name="ExpiryPicker"/>
+                            </StackPanel>
+                        </Grid>
+
                         <StackPanel Margin="0,13,0,0">
-                            <TextBlock Text="علت اصلاح" Style="{StaticResource FieldLabel}"/>
+                            <TextBlock Text="علت تعدیل" Style="{StaticResource FieldLabel}"/>
                             <TextBox x:Name="ReasonBox" Height="70" Style="{StaticResource MultilineInput}"
-                                     MaxLength="300" Text="شمارش دوره‌ای انبار"/>
+                                     MaxLength="300" Text="تعدیل دستی موجودی"/>
                         </StackPanel>
 
                         <Border Background="{DynamicResource InfoSoftBrush}" CornerRadius="9" Padding="12,8" Margin="0,14,0,0">

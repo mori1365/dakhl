@@ -193,7 +193,9 @@ internal static class Mappers
             JournalEntryId = SqliteRead.IntNull(r, "journal_entry_id"),
             SettlementJournalId = SqliteRead.IntNull(r, "settlement_journal_id"),
             CreatedAt = SqliteRead.Date(r, "created_at"),
-            SettledAt = SqliteRead.DateNull(r, "settled_at")
+            SettledAt = SqliteRead.DateNull(r, "settled_at"),
+            IsGuarantee = HasColumn(r, "is_guarantee") && SqliteRead.Int(r, "is_guarantee") == 1,
+            SettledAmount = HasColumn(r, "settled_amount") ? SqliteRead.Money(r, "settled_amount") : 0m
         };
     }
 
@@ -310,7 +312,7 @@ internal static class Mappers
         };
     }
 
-    private static bool HasColumn(SqliteDataReader reader, string name)
+    internal static bool HasColumn(SqliteDataReader reader, string name)
     {
         for (var i = 0; i < reader.FieldCount; i++)
             if (string.Equals(reader.GetName(i), name, StringComparison.OrdinalIgnoreCase))

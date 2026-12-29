@@ -10,7 +10,9 @@ public partial class InventoryAdjustWindow : Window
 {
     private readonly int _initialProductId;
     private List<Product> _products = new();
+    private List<Warehouse> _warehouses = new();
     private Product? _selected;
+    private bool _loading;
 
     public InventoryAdjustWindow(int productId = 0)
     {
@@ -24,17 +26,57 @@ public partial class InventoryAdjustWindow : Window
     {
         try
         {
-            _products = await AppServices.Inventory.GetStockAsync(null, true);
+            _loading = true;
+            _warehouses = await AppServices.Inventory.GetWarehousesAsync();
+            WarehouseCombo.ItemsSource = _warehouses;
+            var defaultWarehouse = _warehouses.FirstOrDefault(x => x.IsDefault) ?? _warehouses.FirstOrDefault();
+            if (defaultWarehouse is not null)
+                WarehouseCombo.SelectedValue = defaultWarehouse.Id;
+            _loading = false;
+            await LoadProductsAsync();
+        }
+        catch (Exception ex)
+        {
+            _loading = false;
+            UiMessage.Error("بارگذاری کالاهای انبار ناموفق بود:\n" + ex.Message);
+        }
+    }
+
+    private async Task LoadProductsAsync()
+    {
+        try
+        {
+            _loading = true;
+            var warehouseId = WarehouseCombo.SelectedValue as int? ?? 0;
+            var selectedId = _initialProductId > 0 ? _initialProductId : ProductCombo.SelectedValue as int? ?? 0;
+            _products = await AppServices.Inventory.GetStockAsync(null, true, false,
+                warehouseId > 0 ? warehouseId : null);
             ProductCombo.ItemsSource = _products;
-            if (_initialProductId > 0)
-                ProductCombo.SelectedValue = _initialProductId;
+            if (selectedId > 0 && _products.Any(x => x.Id == selectedId))
+                ProductCombo.SelectedValue = selectedId;
             else if (_products.Count > 0)
                 ProductCombo.SelectedIndex = 0;
+            else
+            {
+                _selected = null;
+                CurrentStockText.Text = "—";
+            }
         }
         catch (Exception ex)
         {
             UiMessage.Error("بارگذاری کالاهای انبار ناموفق بود:\n" + ex.Message);
         }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async void Warehouse_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded || _loading) return;
+        await LoadProductsAsync();
+        UpdateDifference();
     }
 
     private void Product_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -85,11 +127,15 @@ public partial class InventoryAdjustWindow : Window
         }
 
         var counted = UiFormat.ParseAmount(CountedBox.Text);
+        var warehouseId = WarehouseCombo.SelectedValue as int?;
         SaveButton.IsEnabled = false;
         try
         {
+            var serial = string.IsNullOrWhiteSpace(SerialBox.Text) ? null : FaText.NormalizeDigits(SerialBox.Text).Trim();
+            DateTime? expiry = ExpiryPicker.SelectedDate;
             var result = await AppServices.Inventory.AdjustAsync(productId, counted, date,
-                string.IsNullOrWhiteSpace(ReasonBox.Text) ? null : FaText.NormalizeDigits(ReasonBox.Text).Trim());
+                string.IsNullOrWhiteSpace(ReasonBox.Text) ? null : FaText.NormalizeDigits(ReasonBox.Text).Trim(),
+                warehouseId, serial, expiry);
             if (!result.Success)
             {
                 UiMessage.Error(result.Error ?? "ثبت اصلاح موجودی انجام نشد.");

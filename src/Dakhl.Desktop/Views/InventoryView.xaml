@@ -12,13 +12,26 @@
 
         <!-- Page toolbar -->
         <Grid Grid.Row="0" Margin="0,0,0,14">
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0" Orientation="Horizontal" HorizontalAlignment="Right">
                 <Button Style="{StaticResource PrimaryButton}" Click="Adjust_Click">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="+" FontSize="17" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"/>
                         <TextBlock Text="اصلاح موجودی" Margin="7,0,0,0" VerticalAlignment="Center"/>
                     </StackPanel>
                 </Button>
+                <Button Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Click="Transfer_Click">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="⇄" FontSize="14" Foreground="{DynamicResource PrimaryBrush}" Margin="0,0,6,0"
+                                   VerticalAlignment="Center"/>
+                        <TextBlock Text="انتقال بین انبارها" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+                <Button Style="{StaticResource GhostButton}" Margin="8,0,0,0" Click="Warehouses_Click" Content="انبارها"/>
+                <Button Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Click="PurchaseOrders_Click" Content="سفارش خرید"/>
                 <Button Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Click="Refresh_Click">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="↻" FontSize="15" Foreground="{DynamicResource PrimaryBrush}" Margin="0,0,6,0"
@@ -27,14 +40,19 @@
                     </StackPanel>
                 </Button>
             </StackPanel>
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
-                <Border Width="28" Height="28" CornerRadius="8" Background="{DynamicResource InfoSoftBrush}">
+            <Grid Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Border Grid.Column="0" Width="28" Height="28" CornerRadius="8" Background="{DynamicResource InfoSoftBrush}">
                     <TextBlock Text="▦" FontSize="13" Foreground="{DynamicResource InfoBrush}"
                                HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Border>
-                <TextBlock Text="ورود و خروج کالاها به‌صورت خودکار از فاکتورها ثبت می‌شود"
-                           Style="{StaticResource MutedText}" Margin="8,0,0,0" VerticalAlignment="Center"/>
-            </StackPanel>
+                <TextBlock Grid.Column="1" Text="ورود و خروج کالاها به‌صورت خودکار از فاکتورها ثبت می‌شود"
+                           Style="{StaticResource MutedText}" Margin="8,0,0,0" VerticalAlignment="Center"
+                           TextWrapping="Wrap"/>
+            </Grid>
         </Grid>
 
         <!-- Summary cards -->
@@ -130,6 +148,9 @@
                                                 Placeholder="جستجوی نام، کد، دسته یا بارکد..."
                                                 TextChanged="StockSearch_TextChanged" HorizontalAlignment="Right"/>
                             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <ComboBox x:Name="WarehouseFilter" Width="165" DisplayMemberPath="Display"
+                                          SelectedValuePath="Id" Margin="0,0,8,0"
+                                          SelectionChanged="WarehouseFilter_Changed"/>
                                 <CheckBox x:Name="IncludeZeroCheck" Content="نمایش اقلام بدون موجودی"
                                           FontSize="11" Checked="StockFilter_Changed" Unchecked="StockFilter_Changed"/>
                             </StackPanel>
@@ -278,17 +299,22 @@
 
                     <Border Grid.Row="0" Style="{StaticResource Card}" Padding="12" Margin="0,0,0,10">
                         <Grid>
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <WrapPanel Grid.Column="0" Orientation="Horizontal" HorizontalAlignment="Right">
                                 <TextBlock Text="از تاریخ" Style="{StaticResource MutedText}" VerticalAlignment="Center"
-                                           Margin="0,0,8,0"/>
-                                <controls:PersianDatePicker x:Name="FromPicker" Width="135" Margin="0,0,10,0"
+                                           Margin="0,0,8,4"/>
+                                <controls:PersianDatePicker x:Name="FromPicker" Width="135" Margin="0,0,10,4"
                                                             SelectedDateChanged="MovementFilter_Changed"/>
                                 <TextBlock Text="تا تاریخ" Style="{StaticResource MutedText}" VerticalAlignment="Center"
-                                           Margin="0,0,8,0"/>
-                                <controls:PersianDatePicker x:Name="ToPicker" Width="135" Margin="0,0,10,0"
+                                           Margin="0,0,8,4"/>
+                                <controls:PersianDatePicker x:Name="ToPicker" Width="135" Margin="0,0,10,4"
                                                             SelectedDateChanged="MovementFilter_Changed"/>
-                            </StackPanel>
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                            </WrapPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Left"
+                                        VerticalAlignment="Center" Margin="12,0,0,0">
                                 <controls:SearchBox x:Name="MovementSearch" Width="240"
                                                     Placeholder="جستجوی کالا یا شرح گردش..."
                                                     TextChanged="MovementSearch_TextChanged"/>
@@ -310,6 +336,8 @@
                                     <DataGridTextColumn Header="تاریخ" Binding="{Binding DateText, Converter={StaticResource Digits}}" Width="105"
                                                         ElementStyle="{StaticResource MutedCell}"/>
                                     <DataGridTextColumn Header="کالا" Binding="{Binding ProductName, Converter={StaticResource Digits}}" Width="*" MinWidth="160"/>
+                                    <DataGridTextColumn Header="انبار" Binding="{Binding WarehouseName, Converter={StaticResource Digits}}" Width="110"
+                                                        ElementStyle="{StaticResource MutedCell}"/>
                                     <DataGridTemplateColumn Header="نوع" Width="70">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
@@ -355,6 +383,10 @@
                                             </Style>
                                         </DataGridTextColumn.ElementStyle>
                                     </DataGridTextColumn>
+                                    <DataGridTextColumn Header="سریال" Binding="{Binding SerialNumber, Converter={StaticResource Digits}}" Width="110"
+                                                        ElementStyle="{StaticResource CellText}"/>
+                                    <DataGridTextColumn Header="انقضا" Binding="{Binding ExpiryDateText, Converter={StaticResource Digits}}" Width="95"
+                                                        ElementStyle="{StaticResource CellText}"/>
                                     <DataGridTextColumn Header="منبع" Binding="{Binding SourceName, Converter={StaticResource Digits}}" Width="105"
                                                         ElementStyle="{StaticResource MutedCell}"/>
                                     <DataGridTextColumn Header="شرح" Binding="{Binding Description, Converter={StaticResource Digits}}" Width="*" MinWidth="120"

@@ -1,0 +1,118 @@
+<Window x:Class="Dakhl.Desktop.Dialogs.PurchaseOrdersWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:Dakhl.Desktop.Controls"
+        Title="سفارش‌های خرید" Width="980" Height="680" WindowStyle="None" AllowsTransparency="True"
+        Background="Transparent" ResizeMode="CanResize" WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False" FlowDirection="RightToLeft" FontFamily="{StaticResource AppFont}"
+        PreviewKeyDown="Window_PreviewKeyDown">
+    <Border Background="{DynamicResource BackgroundBrush}" CornerRadius="16" BorderBrush="{DynamicResource DialogBorderBrush}" BorderThickness="1">
+        <Grid Margin="16">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <Grid Grid.Row="0" Margin="0,0,0,10">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                    <TextBlock Text="سفارش‌های خرید" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource TextBrush}"/>
+                    <TextBlock Text="ثبت سفارش خرید، دریافت به انبار (FIFO/موجودی)" Style="{StaticResource MutedText}" Margin="0,4,0,0"/>
+                </StackPanel>
+                <Button Grid.Column="1" Style="{StaticResource GhostButton}" Content="بستن" Click="Close_Click"/>
+            </Grid>
+
+            <Border Grid.Row="1" Style="{StaticResource Card}" Padding="12" Margin="0,0,0,10">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="1.2*"/>
+                        <ColumnDefinition Width="10"/>
+                        <ColumnDefinition Width="1.2*"/>
+                        <ColumnDefinition Width="10"/>
+                        <ColumnDefinition Width="1*"/>
+                        <ColumnDefinition Width="10"/>
+                        <ColumnDefinition Width="1*"/>
+                        <ColumnDefinition Width="10"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="تأمین‌کننده" Style="{StaticResource FieldLabel}"/>
+                        <ComboBox x:Name="PartyCombo" DisplayMemberPath="Display" SelectedValuePath="Id"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="کالا" Style="{StaticResource FieldLabel}"/>
+                        <ComboBox x:Name="ProductCombo" DisplayMemberPath="Display" SelectedValuePath="Id"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="4">
+                        <TextBlock Text="تعداد" Style="{StaticResource FieldLabel}"/>
+                        <TextBox x:Name="QtyBox" Text="۱" FlowDirection="LeftToRight" TextAlignment="Right"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="6">
+                        <TextBlock Text="فی (ریال)" Style="{StaticResource FieldLabel}"/>
+                        <TextBox x:Name="PriceBox" Text="۰" FlowDirection="LeftToRight" TextAlignment="Right"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="8" VerticalAlignment="Bottom" Orientation="Horizontal">
+                        <Button Style="{StaticResource SecondaryButton}" Content="افزودن ردیف" Click="AddLine_Click" Margin="0,0,8,0"/>
+                        <Button Style="{StaticResource PrimaryButton}" Content="ثبت سفارش" Click="Save_Click"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <Grid Grid.Row="2">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.2*"/>
+                    <ColumnDefinition Width="10"/>
+                    <ColumnDefinition Width="2*"/>
+                </Grid.ColumnDefinitions>
+
+                <Border Style="{StaticResource Card}" Padding="0" Grid.Column="0">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <TextBlock Text="ردیف‌های سفارش جدید" FontWeight="SemiBold" Margin="12"/>
+                        <DataGrid x:Name="LinesGrid" Grid.Row="1" AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True" HeadersVisibility="Column" Margin="8,0,8,8">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="کالا" Binding="{Binding ProductName}" Width="*"/>
+                                <DataGridTextColumn Header="تعداد" Binding="{Binding Quantity}" Width="80"/>
+                                <DataGridTextColumn Header="فی" Binding="{Binding UnitPrice, StringFormat=N0}" Width="110"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Grid>
+                </Border>
+
+                <Border Style="{StaticResource Card}" Padding="0" Grid.Column="2">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <StackPanel Orientation="Horizontal" Margin="12">
+                            <TextBlock Text="سفارش‌های ثبت‌شده" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            <Button Style="{StaticResource SecondaryButton}" Content="دریافت به انبار" Margin="10,0,0,0" Click="Receive_Click"/>
+                            <Button Style="{StaticResource GhostButton}" Content="ابطال" Margin="6,0,0,0" Click="Cancel_Click"/>
+                            <Button Style="{StaticResource GhostButton}" Content="بروزرسانی" Margin="6,0,0,0" Click="Refresh_Click"/>
+                        </StackPanel>
+                        <DataGrid x:Name="OrdersGrid" Grid.Row="1" AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True" HeadersVisibility="Column" Margin="8,0,8,8">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="شماره" Binding="{Binding Number}" Width="100"/>
+                                <DataGridTextColumn Header="تاریخ" Binding="{Binding OrderDate, StringFormat=yyyy/MM/dd}" Width="100"/>
+                                <DataGridTextColumn Header="تأمین‌کننده" Binding="{Binding PartyName}" Width="*"/>
+                                <DataGridTextColumn Header="وضعیت" Binding="{Binding StatusName}" Width="110"/>
+                                <DataGridTextColumn Header="جمع (ریال)" Binding="{Binding TotalAmount, StringFormat=N0}" Width="120"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <TextBlock Grid.Row="3" x:Name="StatusText" Style="{StaticResource MutedText}" Margin="4,8,0,0"/>
+        </Grid>
+    </Border>
+</Window>

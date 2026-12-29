@@ -205,4 +205,91 @@ public partial class ChequesView : UserControl, IRefreshablePage
         UiMessage.Info("چک ابطال شد.");
         await RefreshAsync();
     }
+
+    private async void Import_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "ورود چک از فایل",
+            Filter = "فایل‌های چک (*.csv;*.xlsx)|*.csv;*.xlsx|CSV (*.csv)|*.csv|Excel (*.xlsx)|*.xlsx|همه فایل‌ها (*.*)|*.*"
+        };
+        if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
+
+        try
+        {
+            var ext = System.IO.Path.GetExtension(dialog.FileName);
+            var (headers, rows) = string.Equals(ext, ".xlsx", StringComparison.OrdinalIgnoreCase)
+                ? XlsxImport.Read(dialog.FileName)
+                : CsvImport.Read(dialog.FileName);
+            if (rows.Count == 0) { UiMessage.Error("فایل خالی است."); return; }
+
+            int Col(params string[] names) => CsvImport.IndexOf(headers, names);
+            var cNumber = Col("number", "شماره", "شماره چک");
+            var cParty = Col("party", "party_name", "طرف حساب", "نام طرف حساب");
+            var cDir = Col("direction", "نوع", "جهت");
+            var cAmount = Col("amount", "مبلغ");
+            var cDue = Col("due_date", "due", "سررسید", "تاریخ سررسید");
+            var cIssue = Col("issue_date", "issue", "تاریخ صدور");
+            var cBank = Col("bank_name", "bank", "بانک", "نام بانک");
+            var cSerial = Col("serial", "سریال");
+            var cAccount = Col("account_number", "account", "شماره حساب");
+            var cGuarantee = Col("is_guarantee", "guarantee", "ضمانتی");
+            var cDesc = Col("description", "desc", "توضیحات");
+
+            if (cNumber < 0 || cAmount < 0 || cBank < 0)
+            {
+                UiMessage.Error("فایل باید حداقل ستون‌های شماره، مبلغ و نام بانک را داشته باشد.");
+                return;
+            }
+
+            var parties = await AppServices.Parties.GetAllAsync();
+            var ok = 0; var fail = 0; var errors = new List<string>();
+            foreach (var row in rows)
+            {
+                try
+                {
+                    var number = CsvImport.Text(row, cNumber);
+                    var bank = CsvImport.Text(row, cBank);
+                    var amount = CsvImport.Amount(row, cAmount);
+                    if (string.IsNullOrWhiteSpace(number) || string.IsNullOrWhiteSpace(bank) || amount <= 0) { fail++; continue; }
+
+                    var partyName = CsvImport.Text(row, cParty);
+                    var party = parties.FirstOrDefault(p => string.Equals(p.Name, partyName, StringComparison.OrdinalIgnoreCase))
+                                ?? parties.FirstOrDefault(p => p.Name.Contains(partyName, StringComparison.OrdinalIgnoreCase));
+                    if (party is null) { fail++; errors.Add($"طرف حساب پیدا نشد: {partyName}"); continue; }
+
+                    var dirText = CsvImport.Text(row, cDir);
+                    var direction = dirText.Contains("پرداخت") || dirText.Equals("2") || dirText.Equals("issued", StringComparison.OrdinalIgnoreCase)
+                        ? ChequeDirection.Issued : ChequeDirection.Received;
+                    var due = DateTime.TryParse(CsvImport.Text(row, cDue), out var d1) ? d1 : DateTime.Today;
+                    var issue = DateTime.TryParse(CsvImport.Text(row, cIssue), out var d2) ? d2 : due;
+
+                    var cheque = new Cheque
+                    {
+                        Number = FaText.NormalizeDigits(number),
+                        Serial = string.IsNullOrWhiteSpace(CsvImport.Text(row, cSerial)) ? null : FaText.NormalizeDigits(CsvImport.Text(row, cSerial)),
+                        Direction = direction,
+                        PartyId = party.Id,
+                        BankName = FaText.NormalizeDigits(bank),
+                        AccountNumber = string.IsNullOrWhiteSpace(CsvImport.Text(row, cAccount)) ? null : FaText.NormalizeDigits(CsvImport.Text(row, cAccount)),
+                        Amount = amount,
+                        IssueDate = issue,
+                        DueDate = due,
+                        Description = string.IsNullOrWhiteSpace(CsvImport.Text(row, cDesc)) ? null : CsvImport.Text(row, cDesc),
+                        IsGuarantee = CsvImport.Bool(row, cGuarantee, false)
+                    };
+                    var result = await AppServices.Cheques.SaveManualAsync(cheque);
+                    if (result.Success) ok++; else { fail++; errors.Add(result.Error ?? number); }
+                }
+                catch (Exception ex) { fail++; errors.Add(ex.Message); }
+            }
+
+            UiMessage.Info($"ورود چک انجام شد.\nموفق: {ok}\nناموفق: {fail}" + (errors.Count > 0 ? "\n\n" + string.Join("\n", errors.Take(8)) : ""));
+            await RefreshAsync();
+        }
+        catch (Exception ex)
+        {
+            UiMessage.Error("خواندن فایل ناموفق بود:\n" + ex.Message);
+        }
+    }
 }

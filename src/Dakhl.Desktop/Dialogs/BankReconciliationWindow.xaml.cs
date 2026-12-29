@@ -131,18 +131,21 @@ public partial class BankReconciliationWindow : Window
 
         var dialog = new Microsoft.Win32.OpenFileDialog
         {
-            Title = "انتخاب فایل صورت‌حساب بانکی (CSV)",
-            Filter = "فایل CSV (*.csv)|*.csv|همه فایل‌ها (*.*)|*.*",
+            Title = "انتخاب فایل صورت‌حساب بانکی (CSV/XLSX)",
+            Filter = "فایل‌های صورت‌حساب (*.csv;*.xlsx)|*.csv;*.xlsx|CSV (*.csv)|*.csv|Excel (*.xlsx)|*.xlsx|همه فایل‌ها (*.*)|*.*",
             CheckFileExists = true
         };
         if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
 
         try
         {
-            var (headers, rows) = CsvImport.Read(dialog.FileName);
+            var ext = System.IO.Path.GetExtension(dialog.FileName);
+            var (headers, rows) = string.Equals(ext, ".xlsx", StringComparison.OrdinalIgnoreCase)
+                ? XlsxImport.Read(dialog.FileName)
+                : CsvImport.Read(dialog.FileName);
             if (rows.Count == 0)
             {
-                UiMessage.Error("فایل CSV خالی است یا ردیف داده ندارد.");
+                UiMessage.Error("فایل صورت‌حساب خالی است یا ردیف داده ندارد.");
                 return;
             }
 

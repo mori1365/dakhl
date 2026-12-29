@@ -12,6 +12,7 @@ public partial class InventoryView : UserControl, IRefreshablePage
     private List<Product> _stock = new();
     private List<InventoryMovement> _movements = new();
     private int? _selectedProductId;
+    private bool _suppressWarehouseFilter;
 
     public InventoryView()
     {
@@ -25,6 +26,7 @@ public partial class InventoryView : UserControl, IRefreshablePage
     {
         try
         {
+            await LoadWarehousesAsync();
             await LoadStockAsync();
             await LoadMovementsAsync();
         }
@@ -34,9 +36,24 @@ public partial class InventoryView : UserControl, IRefreshablePage
         }
     }
 
+    private async Task LoadWarehousesAsync()
+    {
+        var warehouses = await AppServices.Inventory.GetWarehousesAsync();
+        var selected = WarehouseFilter.SelectedValue as int? ?? 0;
+        var options = new List<Warehouse> { new() { Id = 0, Name = "همه انبارها" } };
+        options.AddRange(warehouses);
+        _suppressWarehouseFilter = true;
+        WarehouseFilter.ItemsSource = options;
+        WarehouseFilter.SelectedValue = options.Any(x => x.Id == selected) ? selected : 0;
+        _suppressWarehouseFilter = false;
+    }
+
     private async Task LoadStockAsync()
     {
-        _stock = await AppServices.Inventory.GetStockAsync(null, IncludeZeroCheck.IsChecked == true);
+        var warehouseId = WarehouseFilter?.SelectedValue as int?;
+        if (warehouseId is <= 0) warehouseId = null;
+        _stock = await AppServices.Inventory.GetStockAsync(null, IncludeZeroCheck.IsChecked == true,
+            false, warehouseId);
         ApplyStockFilter();
         UpdateSummary();
     }
@@ -103,6 +120,32 @@ public partial class InventoryView : UserControl, IRefreshablePage
     {
         if (!IsLoaded) return;
         await LoadStockAsync();
+    }
+
+    private async void WarehouseFilter_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded || _suppressWarehouseFilter) return;
+        await LoadStockAsync();
+    }
+
+    private async void Transfer_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new WarehouseTransferWindow { Owner = Window.GetWindow(this) };
+        if (dialog.ShowDialog() == true) await RefreshAsync();
+    }
+
+
+    private async void PurchaseOrders_Click(object sender, RoutedEventArgs e)
+    {
+        var win = new PurchaseOrdersWindow { Owner = Window.GetWindow(this) };
+        win.ShowDialog();
+        await RefreshAsync();
+    }
+    private async void Warehouses_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new WarehouseManagerWindow { Owner = Window.GetWindow(this) };
+        dialog.ShowDialog();
+        await RefreshAsync();
     }
 
     private void MovementSearch_TextChanged(object sender, TextChangedEventArgs e) => ApplyMovementFilter();
